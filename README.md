@@ -26,3 +26,8 @@ sqpg new probe -t template.terminal.cpp --package package.sqgame
 In the new workspace, `import sqgame;`.
 
 A kit bridges something outside squared; a package is squared code itself.
+
+## License
+
+CC BY-SA 3.0, as Cataclysm: Dark Days Ahead's code is: see [LICENSE](LICENSE).
+A game built on this package is shared under the same license.

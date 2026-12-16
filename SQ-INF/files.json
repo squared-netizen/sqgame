@@ -1,0 +1,47 @@
+{
+  ".gitignore": {
+    "class": "generated",
+    "origin": "template.package",
+    "sha256": "5dc1cdcb5b4708cff0735f2a7f61dca22e28f04e62e6ca54ea0958f8d527e2e5"
+  },
+  "AGENTS.md": {
+    "class": "seeded",
+    "origin": "template.package",
+    "sha256": "329c466ea8952e1c645aaba76d62035f91e913660cc460e77f9525873236b7f5"
+  },
+  "README.md": {
+    "class": "seeded",
+    "origin": "template.package",
+    "sha256": "0bede3a1273ef0ea41e2ac2d7302a5c06af3843ed5b3ab98338637f1c54510a8"
+  },
+  "build.lua": {
+    "class": "seeded",
+    "origin": "template.package",
+    "sha256": "069d90031556bd278e7f7cb2363587bf30e22b565eeda55d2ab8290c5eb04ca7"
+  },
+  "cartridge/README.md": {
+    "class": "seeded",
+    "origin": "template.package",
+    "sha256": "23231616d1caacd148ea69cb4b3c3618a013d1bc6f5b20c109217d0fddcc233c"
+  },
+  "cartridge/SQ-INF/manifest.json": {
+    "class": "seeded",
+    "origin": "template.package",
+    "sha256": "6f63d8cac7bc649cf0b7b32ee1eec0ed6f67aa8534f23199ba8996daa168e2f5"
+  },
+  "cartridge/tree/sq/build/package_sqgame.lua": {
+    "class": "seeded",
+    "origin": "template.package",
+    "sha256": "6da355e71eaeefe1ab134ac1047aa8e0639add9b7b2fa302d7dd226fafb05a9b"
+  },
+  "cartridge/tree/sq_pkg/sqgame/sqgame.cppm": {
+    "class": "seeded",
+    "origin": "template.package",
+    "sha256": "38a764a7af838d7d3c50ef32c7e5b1fe2838609fbd7fcbf114abf6bfee7bca47"
+  },
+  "sq/build/cartridge.lua": {
+    "class": "generated",
+    "origin": "template.package",
+    "sha256": "fc63e270d9a14722901aab20c5f9aa6255cbc4fbd8515e2ad50badc0a4fbd629"
+  }
+}

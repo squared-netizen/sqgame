@@ -1,0 +1,41 @@
+{
+  "format": "squared-cartridge",
+  "format_version": 3,
+  "kind": "workspace",
+  "id": "local.sqgame",
+  "version": "0.1.0",
+  "title": "sqgame",
+  "consumers": {
+    "square": {
+      "made_from": {
+        "generator": "squared-pg@0.1.0-alpha.9",
+        "template": "template.package@0.1.0",
+        "kits": [],
+        "packages": [],
+        "framework": "1.0.0"
+      },
+      "roles": {
+        "build": "build",
+        "cartridge": "cartridge",
+        "dist": "dist",
+        "package": "cartridge/tree",
+        "app": "cartridge"
+      }
+    },
+    "squared_pg": {
+      "parameters": {
+        "description": "The game engine from Cataclysm: DDA",
+        "project_name": "sqgame",
+        "namespace": "sqgame",
+        "working_directory": "cartridge",
+        "generator_version": "0.1.0-alpha.9",
+        "template_id": "template.package",
+        "template_version": "0.1.0",
+        "framework_version": "1.0.0",
+        "kit_list": "none",
+        "package_list": "none"
+      },
+      "working_directory": "cartridge"
+    }
+  }
+}

@@ -7,5 +7,9 @@ sqgame is adapted from the engine of Cataclysm: Dark Days Ahead
 licensed under the same license. Changes: the engine is taken apart from the
 game and rewritten as C++23 modules on the squared framework.
 
+sqgame's tilesets (cartridge/tree/sq_app/assets/sqgame/tilesets) are from
+CDDA-Tilesets (https://github.com/I-am-Erk/CDDA-Tilesets), by its
+contributors, under the same license: their README.md there credits them.
+
 A work that includes sqgame, such as a game built on package.sqgame, is an
 adaptation and must be shared under the same license.

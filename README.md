@@ -27,6 +27,15 @@ In the new workspace, `import sqgame;`.
 
 A kit bridges something outside squared; a package is squared code itself.
 
+## Tilesets
+
+The UltiCa tilesets (UltimateCataclysm, Ultica_iso and Chibi_Ultica) are in
+`cartridge/tree/sq_app/assets/sqgame/tilesets/`, so a game made with this
+package has them in its `sq_app/assets/`. `tools/compose.lua` builds a
+tileset's sheets from its sources, in Lua alone (it is CDDA's compose.py,
+rewritten), and `tools/tilesets.lua` refreshes all three: see the README
+beside them.
+
 ## License
 
 CC BY-SA 3.0, as Cataclysm: Dark Days Ahead's code is: see [LICENSE](LICENSE).

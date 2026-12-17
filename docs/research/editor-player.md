@@ -346,8 +346,8 @@ Player opinion could not be read here (see the sources table).
 ### 5.5 What sqgame takes
 
 - Maps at more than one scale: galaxy, star system, body surface, ship
-  interior. How the z-level tile map constraint applies to the first two
-  is a question for Jesse.
+  interior, all on tiles (Jesse: "But i want tiles and turn based play").
+  Whether the first two need z-levels is a question for Jesse.
 - Ships as entities built from parts: the same shape as CDDA's vehicles
   and as the plan's fine-detail entities.
 - Survey as the way the map is revealed.

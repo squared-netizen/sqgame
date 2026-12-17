@@ -1,10 +1,10 @@
 # Plan: sqgame, a story engine with an editor and a player
 
 Status: **vision revised from Jesse's words of 2026-12-17 (evening); not yet
-confirmed.** The earlier vision (an editor and player on CDDA's engine,
-confirmed the same afternoon) is replaced by this one. Nothing is built
-until Sprint 1, a review of every system, is done and Jesse has accepted
-it. Process: squared `docs/guidelines/planning.md`.
+confirmed. Decided: rewrite the engine (Jesse, 2026-12-17).** The earlier
+vision (an editor and player on CDDA's engine, confirmed the same
+afternoon) is replaced by this one. Nothing is built until Sprint 1, a
+review of every system, is done and Jesse has accepted it. Process: squared `docs/guidelines/planning.md`.
 
 Research: [../research/editor-player.md](../research/editor-player.md)
 (EasyRPG's editor and player, CDDA's systems and their sizes, rewrite
@@ -81,42 +81,57 @@ Cleaned up (for Jesse to confirm or correct):
 > - **Nothing is written by guesswork.** Before any engine code, every
 >   API, system and system boundary is reviewed and written down.
 
-## Open decision: rewrite the engine or port CDDA's
+## Decision: rewrite the engine
 
-Jesse is open to either. The research (section 4) gives the costs; in
-short:
+Jesse chose the rewrite on 2026-12-17 ("Rewrite the engine"). sqgame's
+engine is written from the ground up, each system after its review in
+Sprint 1, with CDDA as the main reference and EasyRPG and Aurora 4X where
+they apply. No CDDA code is copied in. The first game is a small game of
+our own with CDDA's kind of gameplay, not vanilla CDDA.
 
-| | Port CDDA's engine | Rewrite the engine |
+**Fixed for the rewrite:** Jesse, the same day: "But i want tiles and turn
+based play." Every game on the engine is played on tiles and in turns,
+and that includes the space game: a galaxy and a star system are tile
+maps too, and space travel and combat run in turns, never in real time.
+These sit with the other hard constraints (a z-level tile map for every
+world, entities at fine detail) and no system design may relax them.
+
+### Not chosen: porting CDDA's engine
+
+Kept here so the reasons are not lost (research section 4 has the
+details):
+
+- It starts from about 640,000 lines of C++ that break squared's rules:
+  CDDA throws exceptions, uses global state and is not built as named
+  modules.
+- CDDA's rules live largely in its C++ (`game.cpp` alone is 11,690
+  lines), so the general, EasyRPG-like engine would mean pulling them out
+  one by one.
+- Space exploration would be a large addition to a survival game's code.
+- What it gave, vanilla CDDA running early, no longer outweighs these now
+  that the vision is a general story engine.
+
+| | Port CDDA's engine (not chosen) | Rewrite the engine (chosen) |
 | --- | --- | --- |
 | What we start from | About 640,000 lines of CDDA C++ in `src/`, plus its content | Nothing; CDDA, EasyRPG and Aurora 4X as references |
-| Vanilla CDDA as the proof | Yes, early | Only with a loader that reads CDDA's JSON and re-creates the rules its C++ holds, which is most of the work; otherwise a small first game of our own |
-| General engine (EasyRPG-like) | No at first; CDDA's rules are spread through its C++ (`game.cpp` alone is 11,690 lines) and have to be pulled out later | Yes from the start; rules are data, the engine holds the constraints |
-| squared's rules (`-fno-exceptions`, sq.errors, RAM first, named modules) | Broken until the port is rewritten piece by piece; CDDA throws exceptions | Met from the first line |
-| Space exploration later | Large engine additions to a survival game's code | A planned system from Sprint 1 |
+| Vanilla CDDA as the proof | Yes, early | No; a small first game of our own (a CDDA JSON reader stays a "Could") |
+| General engine (EasyRPG-like) | Only after pulling rules out of the C++ | From the start; rules are data, the engine holds the constraints |
+| squared's rules (`-fno-exceptions`, sq.errors, RAM first, named modules) | Broken until rewritten piece by piece | Met from the first line |
+| Space exploration later | Large engine additions | A planned system from Sprint 1 |
 | Time to something playable | Shortest | Longest |
-| Every system reviewed | Reviewed as found, then changed | Reviewed and designed before code |
-| Licence | CDDA's, CC BY-SA 3.0, because its code and content are in it | Open again: no CDDA code or content means sqgame can choose |
-
-The suggestion is to **rewrite**, with CDDA as the main reference and
-Sprint 1 reviewing each of its systems before ours is designed. It fits
-"more EasyRPG and less hard-coded CDDA", the space game and squared's own
-rules. Its cost is that vanilla CDDA stops being the proof of concept; the
-proof becomes a small first game of our own with CDDA's kind of gameplay.
-This is question 1 below, and Sprints 2 onward wait on it.
+| Licence | CDDA's, CC BY-SA 3.0 | Jesse's choice (question 2) |
 
 ## End goal
-
-Written for the suggested rewrite. Where the port would differ, it says
-so.
 
 ### Must (the first game)
 
 - **The system review done and accepted** (Sprint 1): every system, its
   API and its boundaries written down in `docs/design/` and accepted by
   Jesse before its code starts.
-- **The engine's hard constraints held in code**: a z-level tile map for
-  every world; entities modelled at fine detail (body parts, materials,
-  contents, parts that wear and break); turn-based time.
+- **The engine's hard constraints held in code**: tiles and turn-based
+  play in every game, space included (Jesse, 2026-12-17); a z-level tile
+  map for every world; entities modelled at fine detail (body parts,
+  materials, contents, parts that wear and break).
 - **Universe and Campaign cartridges.** Two cartridge kinds, packed as
   `.sq`. A campaign names the universe it needs and its version; the
   player loads one universe and one campaign together; a save records
@@ -135,7 +150,7 @@ so.
 - **Touch.** Playable with one hand on the phone through squared's input
   (one key, one act), with keyboard commands for a keyboard.
 - **A small first game** with CDDA's kind of gameplay, as a universe and a
-  campaign made in the editor. (With the port: vanilla CDDA instead.)
+  campaign made in the editor.
 - **RAM and frame time recorded** on the phone, player and debug builds.
 
 ### Should (the editor)
@@ -161,15 +176,15 @@ so.
 - **The space game's systems**: maps at more than one scale (a galaxy of
   star systems linked by jump points, a star system, a body's surface, a
   ship's interior as a z-level tile map), survey that reveals what is there,
-  ships built from components, colonies and production, all turn-based.
-  Question 4 asks how the tile map constraint applies to space.
+  ships built from components, colonies and production, all on tiles and
+  in turns. Question 3 asks how z-levels apply to the galaxy and star
+  system maps.
 - Hot reload of changed data into the running debug engine.
 - A packaging command that bundles a universe and a campaign as a player
   install.
 - Add-on cartridges that patch a universe (new entities, a rules change)
   without being a campaign, like Foundry's modules and CDDA's mods.
-- A reader for CDDA's JSON, if vanilla CDDA is still wanted after the
-  rewrite.
+- A reader for CDDA's JSON, if vanilla CDDA is still wanted later.
 
 ### Extension options
 
@@ -195,9 +210,9 @@ too), so sqgame's docs make no promise about it. (Not legal advice.)
 
 ### The licence line
 
-With the port, sqgame stays under CDDA's licence, CC BY-SA 3.0 (Jesse
-agreed 2026-12-15). With the rewrite, no CDDA code or content is in sqgame,
-and its licence is Jesse's choice again (question 3). Either way the engine
+CC BY-SA 3.0 was agreed on 2026-12-15 because sqgame was to carry CDDA's
+code. With the rewrite, no CDDA code or content is in sqgame, so its
+licence is Jesse's choice again (question 2). Either way the engine
 is its own program; sqIDE starts it and talks to it and does not link it,
 so sqIDE keeps its own licence. This is the line EasyRPG draws between its
 editor and player.
@@ -244,8 +259,6 @@ names in CDDA's `src/`, so groups overlap a little):
   such as the cartridge kinds).
 - Done when: all twenty notes are accepted by Jesse, and the boundaries
   between them are drawn in one map of the systems.
-- This sprint is the same for the port: the notes then describe CDDA's
-  systems as they are and what the port changes.
 
 ### Sprint 2: The core, headless
 
@@ -255,7 +268,7 @@ tile map with z-levels, turns, save and load. No screen; tests only.
 - Repos: sqgame, squared.
 - Done when: a universe and a campaign cartridge load, a map with z-levels
   is built and saved, and it reloads identical; RAM recorded.
-- Waits on: question 1 and the Sprint 1 notes.
+- Waits on: the Sprint 1 notes for these systems.
 
 ### Sprint 3: Entities at fine detail
 
@@ -274,7 +287,7 @@ hand, the game loop.
 - Repos: sqgame, squared.
 - Done when: on Jesse's phone the first game runs from title to a saved and
   reloaded game, with RAM and frame time recorded in this plan.
-- Waits on: question 5 (which phone and its RAM).
+- Waits on: question 4 (which phone and its RAM).
 
 ### Sprint 5: The editor runs the game
 
@@ -312,20 +325,12 @@ A sprite editor screen for the universe's tileset.
 - Done when: a sprite drawn on the phone shows for a new entity in the
   game.
 
-### If Jesse chooses the port
-
-Sprint 1 stays. Sprints 2 to 4 become: CDDA builds under squared's tools
-(clang, libc++, sqmake, its test suite passing); a squared frontend in
-place of CDDA's SDL and curses layer (about 15,700 lines); vanilla CDDA on
-the phone. Universe and campaign then start as CDDA's mod and scenario
-data, and the general engine comes later by pulling rules out of the C++.
-
 ## Tasks
 
 - Replace the template placeholder in
   `cartridge/tree/sq_pkg/sqgame/sqgame.cppm` when Sprint 2 starts.
 - Change the cartridge's description ("The game engine from Cataclysm:
-  DDA") and licence once question 1 and question 3 are answered.
+  DDA") now, and its licence once question 2 is answered.
 - Propose the `universe` and `campaign` cartridge kinds in squared's
   extension plan.
 - Write the plugin cartridge (`plugin.sqgame`) with its commands and
@@ -337,26 +342,22 @@ data, and the general engine comes later by pulling rules out of the C++.
 
 ## Questions for Jesse
 
-1. **Rewrite or port:** the suggestion is to rewrite the engine, with
-   CDDA, EasyRPG and Aurora 4X as references, and give up vanilla CDDA as
-   the proof of concept. Is that the choice, or should sqgame port CDDA's
-   engine and run vanilla CDDA first?
-2. **The first game** (with the rewrite): a small game of our own with
-   CDDA's kind of gameplay, or a reader for CDDA's JSON so its content runs
-   where the engine supports it?
-3. **The licence** (with the rewrite): CC BY-SA 3.0 was agreed because
+1. **The first game:** a small game of our own with CDDA's kind of
+   gameplay (the plan's default), or a reader for CDDA's JSON so its
+   content runs where the engine supports it?
+2. **The licence:** CC BY-SA 3.0 was agreed because
    sqgame carried CDDA. Keep it, or choose another for an engine with no
    CDDA code?
-4. **Space and the tile map:** is a star system or a galaxy also a tile map
-   (a coarse grid with one z-level), or does the z-level tile map
-   constraint apply to surfaces and ship interiors only?
-5. **The phone for the first game:** which device and how much RAM?
-6. **More hard constraints:** besides the z-level tile map, fine-detail
+3. **Space and z-levels:** space is on tiles, as you said. Do the galaxy
+   and star system maps also need z-levels, or is one level enough there,
+   with z-levels on surfaces and ship interiors?
+4. **The phone for the first game:** which device and how much RAM?
+5. **More hard constraints:** besides the z-level tile map, fine-detail
    entities and turns, which others? Candidates: one map grid size for all
    games, deterministic turns (same save and inputs give the same result),
    every entity saved whole.
-7. **Universe, campaign and add-ons:** is a third kind, an add-on that
+6. **Universe, campaign and add-ons:** is a third kind, an add-on that
    changes a universe without being a story (Foundry's modules, CDDA's
    mods), wanted from the start, or later?
-8. **The editor and the engine:** the editor starts the debug engine as its
+7. **The editor and the engine:** the editor starts the debug engine as its
    own program (EasyRPG's way), not inside sqIDE. Is that split right?

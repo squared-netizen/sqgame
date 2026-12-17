@@ -100,7 +100,10 @@ world, entities at fine detail) and no system design may relax them.
 Tiled, turn-based space is well tried: Starfinder's starship combat and
 Star Fleet Battles both put ships on a hex map and run turns (research
 section 5.6), so the galaxy and star system maps are single-level tile
-maps, and z-levels stay on surfaces and ship interiors.
+maps, and z-levels stay on surfaces and ship interiors. Jesse chose
+squares for space too (2026-12-17), so the engine has one grid kind for
+every map; review entry 20 adapts the hex games' facing and turning rules
+to squares.
 
 ### Not chosen: porting CDDA's engine
 
@@ -284,8 +287,8 @@ itself. Question 8 asks whether these sprints come before the editor's.
   ships built from components with crew at stations, colonies and
   production, all on tiles and in turns. The galaxy and star system maps
   are single-level tile maps; a ship's turn runs in fixed phases
-  (Starfinder's engineering, helm and gunnery are the reference). Question
-  3 asks whether space uses hexes or squares.
+  (Starfinder's engineering, helm and gunnery are the reference). Space
+  uses squares like every other map (Jesse, 2026-12-17).
 - **Deeper cognition** (the notes' phase 8): planning, self-audit and
   reflection with budgets, and traits that change with experience or
   across generations.
@@ -499,10 +502,8 @@ dialogue acts written as text by grammars that vary with the speaker.
 2. **The licence:** CC BY-SA 3.0 was agreed because
    sqgame carried CDDA. Keep it, or choose another for an engine with no
    CDDA code?
-3. **Hexes or squares in space:** Starfinder and Star Fleet Battles use
-   hexes, which give six even facings; CDDA's ground map uses squares.
-   One grid kind across the engine keeps it to one way of doing things.
-   Squares everywhere, or hexes for space maps?
+3. **Hexes or squares in space:** answered 2026-12-17: squares, the same
+   grid as every other map.
 4. **The phone for the first game:** which device and how much RAM?
 5. **More hard constraints:** besides the z-level tile map, fine-detail
    entities and turns, which others? Candidates: one map grid size for all

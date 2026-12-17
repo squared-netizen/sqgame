@@ -410,9 +410,9 @@ set in the Star Fleet Universe, an offshoot of Star Trek:
   within one turn.
 - Ships with crew at stations and systems that break one at a time are the
   fine-detail entities the plan already asks for.
-- Open: both use hexes, while CDDA's ground map uses squares. One grid
-  kind across the engine keeps it to one way of doing things; hexes give
-  six even facings in space. A question for Jesse.
+- Both use hexes, while CDDA's ground map uses squares. Jesse chose
+  squares for space too (2026-12-17), so the engine keeps one grid kind;
+  the space review note adapts facing and turning to squares.
 
 ## 6. Setting and story: Universe and Campaign
 

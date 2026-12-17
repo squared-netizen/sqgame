@@ -21,6 +21,8 @@ Sources read (all as data, nothing run):
 | Aurora 4X: the unofficial manual (erikevenson.github.io/aurora-manual) | read 2026-12-17 | not stated |
 | Neverwinter Nights wiki, Hakpack page (nwn.fandom.com) | read 2026-12-17 | |
 | Foundry VTT glossary (foundryvtt.com/article/glossary) | read 2026-12-17 | |
+| Starfinder starship combat (aonsrd.com) | read 2026-12-17 | |
+| Star Fleet Battles article (wikiwand.com, a Wikipedia mirror) | read 2026-12-17 | |
 
 Not read: the EasyRPG community forum threads and the R48 editor, both
 found by search; reddit and Stack Overflow, which the network setting
@@ -57,6 +59,8 @@ EasyRPG and Aurora 4X is therefore thin here.
   rewriting meets squared's rules and gives a general engine, but vanilla
   CDDA then needs a reader that re-creates the rules CDDA's C++ holds.
   CDDA splits into about twenty systems; the plan reviews each before code.
+- **Tiled space** (section 5.6): Starfinder's starship combat and Star
+  Fleet Battles both run ship combat on a hex map in turns, on one level.
 - **Aurora 4X** (section 5) models a galaxy of star systems joined by jump
   points that survey finds, ships built from components, and colonies. Its
   time moves in player-chosen steps that stop on events, which maps well
@@ -347,7 +351,7 @@ Player opinion could not be read here (see the sources table).
 
 - Maps at more than one scale: galaxy, star system, body surface, ship
   interior, all on tiles (Jesse: "But i want tiles and turn based play").
-  Whether the first two need z-levels is a question for Jesse.
+  Section 5.6 shows tiled space is well tried.
 - Ships as entities built from parts: the same shape as CDDA's vehicles
   and as the plan's fine-detail entities.
 - Survey as the way the map is revealed.
@@ -355,6 +359,60 @@ Player opinion could not be read here (see the sources table).
   that end a turn early.
 - A SpaceMaster-like console in the editor.
 - Not taken: real time, its interface, any of its content.
+
+### 5.6 Tiled, turn-based space: Starfinder and Star Fleet Battles
+
+Jesse, 2026-12-17: "Starfinder had a good tile based space play. They got
+the idea from old startrek tabletops. so its a general thing." Read: the
+Starfinder starship combat rules on Archives of Nethys (aonsrd.com, the
+"Starship Combat" page), and the Star Fleet Battles article on Wikiwand (a
+Wikipedia mirror). Not read: Star Fleet Battles' own rulebook (the copies
+found were a table of contents or a document site), and the history of
+where Starfinder's rules came from, so that lineage is Jesse's, not
+checked here.
+
+**Starfinder starship combat:**
+
+- A hex grid; each ship takes one hex whatever its size; hexes have no
+  fixed distance.
+- Six facings, one per hex side. Facing sets the firing arcs, the shield
+  quadrants and the direction of travel.
+- Each round runs three phases in order: engineering (repairs, power),
+  helm (pilots move, lowest Piloting roll first, so the order changes each
+  round; science officers act here too), gunnery (shots in helm order;
+  damage lands only after every shot, so a ship hit this phase still
+  fires).
+- Movement: speed is hexes per round in a straight line. A turn is 60
+  degrees, and a ship must move a set number of hexes between turns by its
+  manoeuvrability (clumsy 4, poor 3, average 2, good 1, perfect 0).
+- Crew stations: one captain, one pilot, a gunner per weapon mount, any
+  number of engineers and science officers. Critical hits disable one
+  system (life support, sensors, weapons, engines, power core).
+
+**Star Fleet Battles** (Stephen V. Cole, 1979; Amarillo Design Bureau),
+set in the Star Fleet Universe, an offshoot of Star Trek:
+
+- Counters for ships, shuttles, seeking weapons and terrain on a hex map.
+- Not "I go, you go": each turn is split into 32 impulses, and a chart
+  says on which impulses a ship moves by its speed, one hex at a time.
+- Running a whole fleet means a lot of record keeping.
+
+**What sqgame takes:**
+
+- Space is a tile map, as Jesse asked; both games show it works for ship
+  combat. Both put space on one level, so the galaxy and star system maps
+  can be single-level tile maps, with z-levels kept for surfaces and ship
+  interiors.
+- A round of fixed phases (Starfinder's engineering, helm, gunnery; Aurora's
+  ordered steps) fits the engine's turns.
+- Movement inside a turn on a chart, as Star Fleet Battles does it, is the
+  turn-based form of Aurora's sub-pulses: faster ships step more often
+  within one turn.
+- Ships with crew at stations and systems that break one at a time are the
+  fine-detail entities the plan already asks for.
+- Open: both use hexes, while CDDA's ground map uses squares. One grid
+  kind across the engine keeps it to one way of doing things; hexes give
+  six even facings in space. A question for Jesse.
 
 ## 6. Setting and story: Universe and Campaign
 
@@ -414,3 +472,7 @@ advice.
   contents page, read 2026-12-17.
 - Neverwinter Nights wiki: Hakpack, read 2026-12-17.
 - Foundry VTT: glossary, read 2026-12-17.
+- Starfinder: "Starship Combat" on Archives of Nethys (aonsrd.com), read
+  2026-12-17.
+- Star Fleet Battles: Wikiwand's copy of the Wikipedia article, read
+  2026-12-17.

@@ -95,6 +95,10 @@ and that includes the space game: a galaxy and a star system are tile
 maps too, and space travel and combat run in turns, never in real time.
 These sit with the other hard constraints (a z-level tile map for every
 world, entities at fine detail) and no system design may relax them.
+Tiled, turn-based space is well tried: Starfinder's starship combat and
+Star Fleet Battles both put ships on a hex map and run turns (research
+section 5.6), so the galaxy and star system maps are single-level tile
+maps, and z-levels stay on surfaces and ship interiors.
 
 ### Not chosen: porting CDDA's engine
 
@@ -176,9 +180,11 @@ details):
 - **The space game's systems**: maps at more than one scale (a galaxy of
   star systems linked by jump points, a star system, a body's surface, a
   ship's interior as a z-level tile map), survey that reveals what is there,
-  ships built from components, colonies and production, all on tiles and
-  in turns. Question 3 asks how z-levels apply to the galaxy and star
-  system maps.
+  ships built from components with crew at stations, colonies and
+  production, all on tiles and in turns. The galaxy and star system maps
+  are single-level tile maps; a ship's turn runs in fixed phases
+  (Starfinder's engineering, helm and gunnery are the reference). Question
+  3 asks whether space uses hexes or squares.
 - Hot reload of changed data into the running debug engine.
 - A packaging command that bundles a universe and a campaign as a player
   install.
@@ -253,7 +259,7 @@ names in CDDA's `src/`, so groups overlap a little):
 | 17 | Rendering and tilesets | 21,500 |
 | 18 | UI and input | 45,900 |
 | 19 | The debug console and test play | 18,200 |
-| 20 | Space: galaxy, jump points, survey, ship design, colonies (Aurora 4X as reference) | none in CDDA |
+| 20 | Space: galaxy, jump points, survey, ship design, ship combat on tiles, colonies (Aurora 4X, Starfinder and Star Fleet Battles as references) | none in CDDA |
 
 - Repos: sqgame (the notes), squared (where a note finds something shared,
   such as the cartridge kinds).
@@ -348,9 +354,10 @@ A sprite editor screen for the universe's tileset.
 2. **The licence:** CC BY-SA 3.0 was agreed because
    sqgame carried CDDA. Keep it, or choose another for an engine with no
    CDDA code?
-3. **Space and z-levels:** space is on tiles, as you said. Do the galaxy
-   and star system maps also need z-levels, or is one level enough there,
-   with z-levels on surfaces and ship interiors?
+3. **Hexes or squares in space:** Starfinder and Star Fleet Battles use
+   hexes, which give six even facings; CDDA's ground map uses squares.
+   One grid kind across the engine keeps it to one way of doing things.
+   Squares everywhere, or hexes for space maps?
 4. **The phone for the first game:** which device and how much RAM?
 5. **More hard constraints:** besides the z-level tile map, fine-detail
    entities and turns, which others? Candidates: one map grid size for all

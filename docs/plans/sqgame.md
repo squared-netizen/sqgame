@@ -1,8 +1,9 @@
 # Plan: sqgame, an editor and player on CDDA's engine
 
-Status: **draft, 2026-12-17.** The vision below is cleaned up from Jesse's
-words of 2026-12-17 and waits for him to confirm it. Nothing in this plan
-is built until he does. Process: squared `docs/guidelines/planning.md`.
+Status: **vision confirmed by Jesse, 2026-12-17.** The vision below is
+cleaned up from Jesse's words of 2026-12-17; he confirmed it the same day
+("your summary looks good"). The open questions at the end still decide
+the sprints that wait on them. Process: squared `docs/guidelines/planning.md`.
 
 Research: [../research/editor-player.md](../research/editor-player.md)
 (EasyRPG's editor and player, CDDA's content and builds, fan game
@@ -33,7 +34,7 @@ Earlier scope, 2026-12-16: "the plugin should add a tile map editor screen
 and some extra game specific commands to the code and gui editor. When the
 run command is used another screen the game screen should launch."
 
-Cleaned up (for Jesse to confirm):
+Cleaned up (confirmed 2026-12-17):
 
 > sqgame is an editor and a player for games built on CDDA's engine, set up
 > the way EasyRPG and RPG Maker are.
@@ -216,9 +217,10 @@ A sprite editor screen for tileset sheets: draw, pick from the sheet, write
 
 ## Questions for Jesse
 
-1. **Does the cleaned-up vision match what you want?** In particular: the
-   editor starts the debug engine as its own program (EasyRPG's way), not
-   inside sqIDE.
+1. **The editor and the engine:** the confirmed vision has the editor
+   start the debug engine as its own program (EasyRPG's way), not inside
+   sqIDE. Is that split right, or should any engine view live inside
+   sqIDE?
 2. **Exceptions:** CDDA's code uses C++ exceptions and squared is moving
    off them. Can the ported engine keep them while it is its own program,
    or must the port remove them?

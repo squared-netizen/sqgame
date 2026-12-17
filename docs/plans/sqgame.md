@@ -1,169 +1,243 @@
-# Plan: sqgame, and its sqIDE plugin
+# Plan: sqgame, an editor and player on CDDA's engine
 
-Status: **draft, 2026-12-17.** The vision below is drafted from Jesse's
-words and waits for him to confirm or correct it. Nothing in this plan is
-built until it does. Process: squared `docs/guidelines/planning.md`.
+Status: **draft, 2026-12-17.** The vision below is cleaned up from Jesse's
+words of 2026-12-17 and waits for him to confirm it. Nothing in this plan
+is built until he does. Process: squared `docs/guidelines/planning.md`.
 
-Research: [../research/sqgame.md](../research/sqgame.md). The plugin side
-rests on squared's extension plan (squared `docs/plans/extensions.md`).
+Research: [../research/editor-player.md](../research/editor-player.md)
+(EasyRPG's editor and player, CDDA's content and builds, fan game
+licences) and [../research/sqgame.md](../research/sqgame.md) (CDDA's engine,
+map editing, tile map editors). The plugin side rests on squared's
+extension plan (squared `docs/plans/extensions.md`).
 
-## Vision (draft, for Jesse to confirm)
+## Vision
 
-Jesse's words this draws on:
+Jesse's words, 2026-12-17:
 
-- 2026-12-17: "We started sqgame without a clear spec or end goal."
-- 2026-12-15: the first plugin is "sqgame engine (which is just the
-  underlying engine from the game cdda)". Asked about the licence: "i am ok
-  with sqgame being under the same licence".
-- 2026-12-16: "the plugin should add a tile map editor screen and some
-  extra game specific commands to the code and gui editor. When the run
-  command is used another screen the game screen should launch."
+> My vision is an EasyRPG style editor player setup. sqIDE with the sqgame
+> plugin turns into the editor. while a dedicated player runs games on the
+> engine. I want CDDA gameplay, the turn based maps, depth, etc.
+>
+> As proof of concept i want to get this setup to run vanilla CDDA. As a
+> layered approach, where the raw engine in the editor is a debug build and
+> the player is optimized for speed. The editor will allow complete control
+> over every aspect of the engine, mod authoring, sprite drawing, etc. I
+> also want users to be able to add entities and change mechanics.
+>
+> Part of my vision for sqgame is to take the cdda engine and re implement
+> games that i love. like fallout, and endless sky. As fan fiction. Changes
+> like that would require mostly content changes instead of actual rule
+> changes since the engine mostly supports what would be needed and more.
 
-Drafted vision:
+Earlier scope, 2026-12-16: "the plugin should add a tile map editor screen
+and some extra game specific commands to the code and gui editor. When the
+run command is used another screen the game screen should launch."
 
-> sqgame is CDDA's engine made into a squared package: the parts of CDDA
-> that make a tile world work (coordinates, time, ids and JSON data,
-> field of view, pathfinding, maps and mapgen), rewritten where CDDA's
-> code is tied to its game, and reading CDDA's own data formats. In sqIDE,
-> the sqgame plugin adds a tile map editor that opens and saves CDDA map
-> files and draws them with CDDA tilesets on the phone, game commands in
-> the Code and GUI editors, and Run, which opens the game on the map being
-> edited. The editor alone is useful to CDDA modders, who have no working
-> map editor today.
+Cleaned up (for Jesse to confirm):
+
+> sqgame is an editor and a player for games built on CDDA's engine, set up
+> the way EasyRPG and RPG Maker are.
+>
+> - **The editor** is sqIDE with the sqgame plugin. It runs a debug build of
+>   the engine and gives complete control over it: maps, mods, sprites,
+>   entities and game mechanics, plus game commands in the Code and GUI
+>   editors and a tile map editor screen. Run opens the game screen on what
+>   is being edited.
+> - **The player** is a separate program that runs finished games on a build
+>   of the engine made for speed.
+> - **The gameplay** is CDDA's: turn-based, on tile maps with z-levels and
+>   depth.
+> - **The proof of concept** is this setup running vanilla CDDA.
+> - **Later**, the same engine runs fan reimplementations of games Jesse
+>   loves, such as Endless Sky, made mostly by changing content rather than
+>   rules.
 
 ## End goal
 
-### Must
+### Must (the proof of concept)
 
-- Open, view and save CDDA JSON mapgen (24x24 and multiples, nested
-  chunks), palettes resolved, saved without reformatting the file.
-- Draw with CDDA tilesets: multitiles, `looks_like`, rotations, random
-  variations, ASCII fallback; missing ids marked.
-- Paint by meaning (a symbol or an id), the layer chosen for you.
-- Touch: one finger paints, two pan and pinch, long press picks, the mode
-  always visible, undo one tap away, stamps and fills.
-- Run: the game as its own program, opened on the current map; saving in
-  sqIDE reloads it.
-- Tilesets repacked for phones: pages of at most 2048 or 4096 pixels,
-  loaded on demand, under a RAM budget (UltiCa decodes to 87 MB today).
+- **The engine ported whole.** CDDA's `src/` builds under clang and sqmake
+  as sqgame's engine. CDDA's platform layer (SDL tiles and curses, about
+  15,700 lines) is replaced by a squared frontend; the rest of the game is
+  kept as it is.
+- **The player.** A separate program, built optimized (`-O3`, LTO), that
+  runs vanilla CDDA from its own `data/json` on the phone: title, new
+  character, play, save, load.
+- **The editor's engine.** The same engine built for debugging (`-Og`,
+  symbols, sanitizers on request), started by sqIDE in test play.
+- **Run and Run here** in sqIDE: start the debug engine on the current map
+  and tile, the way RPG Maker's editor starts its player.
+- **CDDA's debug menu and map editor reachable from sqIDE.** Its 107 debug
+  actions appear in sqIDE's Commands search while the game runs.
+- **Mods as CDDA has them**: a folder with `modinfo.json`, CDDA's load
+  order, `copy-from`, `extend`, `delete`. Vanilla CDDA is the `core` mod.
+- **Touch.** The game playable with one hand on the phone through squared's
+  input (one key, one act), with CDDA's keyboard commands still there for a
+  keyboard.
+- **RAM and frame time recorded** for vanilla CDDA on the phone, player and
+  debug builds.
 
-### Should
+### Should (the editor)
 
-- Symbol view beside the tile view; an editable legend.
-- Validation: undefined symbols, out-of-bounds coordinates, unknown ids.
-- Stamps captured from the map; copy and paste with rotation.
-- Iso tilesets in the game.
-- Game commands in sqIDE: new map, validate, run, repack tileset.
+- **The tile map editor screen** (Dec 16 scope): opens and saves CDDA
+  mapgen JSON without reformatting it, draws it with CDDA tilesets, paints
+  by symbol or id, undo, stamps, fills.
+- **Mod authoring**: a mod tree, new mod from a template, load order shown,
+  JSON checked against what the engine loads.
+- **Entity forms**: monsters, items, terrain and furniture edited as forms
+  over their JSON, with `copy-from` shown as inherited values.
+- **Mechanics**: EOCs and external options edited in the Code editor, with
+  completion and checks from game commands.
+- **Sprite drawing**: a sprite editor screen that draws tiles and writes
+  them into a tileset's sheets and `tile_config.json`.
+- **Tilesets a phone can hold**: sheets repacked into pages of at most 2048
+  or 4096 pixels, loaded on demand (UltiCa decodes to 87 MB today).
+- **Game commands** in the Code and GUI editors (Dec 16 scope): new map,
+  new mod, validate, run, run here, repack tileset.
 
 ### Could
 
-- Overmap view, overmap specials, z-levels in the editor.
-- Previewing random `place_nested` results by rolling them.
-- Compressed (ETC2) sheets.
-- Import and export of Tiled maps.
+- Hot reload of changed JSON into the running debug engine.
+- Overmap and overmap specials in the editor; z-levels in the tile map
+  editor.
+- An iso tileset in the player.
+- A packaging command that bundles a game (engine, mods, tileset) as a
+  player install.
+- A total-conversion template: a mod set that replaces `core` instead of
+  adding to it.
 
 ### Extension options
 
-- **Mods as data**, CDDA's way: a folder with `modinfo.json`, loaded in
-  order, `copy-from`, `extend`, `delete`.
-- **Lua 5.4** only for small, stable surfaces (a mapgen function that
-  returns rows, an event hook), in squared's shared sandbox. CDDA removed
-  its Lua because its bindings broke constantly.
-- **Plugin commands and settings** through squared's extension facilities
-  (`plugin.sqgame.` keys).
+- **Content (data layer)**: CDDA's own mods. Everything a game adds or
+  changes, entities and mechanics included, is a mod.
+- **Editor (plugin layer)**: the sqgame plugin registers screens (tile map,
+  sprites, entity forms), commands and `plugin.sqgame.` settings through
+  squared's extension facilities.
+- **Engine scripting**: Lua 5.4 only for small, stable hooks in squared's
+  shared sandbox, if EOCs are not enough. CDDA removed its Lua because its
+  bindings broke constantly, so this waits for a second real use.
+- **Engine code**: rule changes the data cannot express are C++ changes to
+  sqgame's engine, edited in sqIDE's Code editor and rebuilt.
 
 ### The licence line
 
 sqgame is under CDDA's licence, CC BY-SA 3.0 (Jesse agreed 2026-12-15).
-The game and engine run as their own program. The tile map editor screen
-in sqIDE is written fresh and reads CDDA's formats as data, so sqIDE keeps
-its own licence. See the research, section 4.3. This rests on question 3.
-
-## Scope of the first release (proposed)
-
-Option 1 of the research: the tile map editor in sqIDE first, then a game
-that loads one map and lets you walk it with field of view. No monsters,
-no items beyond showing them. Options 2 (a playable slice of CDDA's world)
-and 3 (CDDA content running on sqgame) come after, if wanted.
+The engine, in both its builds, is its own program. The editor screens in
+sqIDE are written fresh and read CDDA's formats as data, so sqIDE keeps its
+own licence; sqIDE starts the engine and talks to it, it does not link it.
+This is the same line EasyRPG draws between its editor and player.
 
 ## Sprints
 
-### Sprint 1: Tilesets a phone can hold
+### Sprint 1: CDDA builds under squared's tools
 
-A Lua repacker (the composer exists) from CDDA sheets to squared atlas
-pages of at most 2048 pixels, and per-map sprite subsets. RAM measured for
-UltiCa, Chibi_Ultica and Ultica_iso.
+CDDA's `src/` and its tests building with clang, libc++ and sqmake as a
+desktop program, still with CDDA's own curses frontend, to separate build
+problems from platform problems.
 
-- Repos: sqgame.
-- Waits on: question 5 (default tileset).
+- Repos: sqgame, sqmake.
+- Done when: CDDA's own test suite passes in the sqmake build; build time,
+  binary size and RAM at the title screen are recorded for the debug and
+  release builds.
+- Waits on: question 2 (exceptions).
 
-### Sprint 2: Read and write CDDA mapgen
+### Sprint 2: A squared frontend
 
-A squared-side reader and writer for mapgen JSON: `rows`, `terrain`,
-`furniture`, `fill_ter`, `palettes` with includes and override order,
-nested chunks and `place_*` as markers. Saving keeps key order and CDDA's
-JSON style. Tested by round-tripping every file in CDDA's `mapgen/house`.
+Replace `sdltiles.cpp`, `cata_tiles.cpp` and the curses files with a squared
+frontend: CDDA's window and text calls drawn with squared, the tile map
+drawn with tilesets repacked for phones, input through squared's command
+model.
 
-- Repos: sqgame (format code, MIT-clean if it lives in sqIDE; see
-  question 3), sqIDE.
-- Waits on: questions 1 and 2.
+- Repos: sqgame, squared (anything shared, such as atlas pages).
+- Done when: vanilla CDDA starts, makes a character and plays on the
+  desktop through the squared frontend.
 
-### Sprint 3: The tile map editor screen
+### Sprint 3: Vanilla CDDA on the phone (the proof of concept)
 
-The screen, under squared's extension plan: a `tilemap` screen kind in
-sqIDE configured by sqgame's plugin cartridge (or another answer to
-question 7). Symbol and tile views, painting, stamps, fills, eyedropper by
-long press, undo, validation.
+The player build on Android: touch input, one-hand play, saves in the app's
+storage, RAM within the phone's budget.
 
-- Repos: sqIDE, sqgame (the cartridge), squared (the extension plan's
-  sprints 1 to 3).
+- Repos: sqgame, squared.
+- Done when: on Jesse's phone, vanilla CDDA runs from title to a saved and
+  reloaded game, with RAM and frame time recorded in this plan.
+- Waits on: question 4 (which phone and its RAM).
+
+### Sprint 4: The editor runs the game
+
+The sqgame plugin in sqIDE: Run and Run here start the debug engine in test
+play on the current map and tile; the debug menu's actions and map editor
+show in sqIDE's Commands search; the game screen opens as its own tab.
+
+- Repos: sqIDE, sqgame (the plugin cartridge), squared (the extension
+  plan's sprints).
+- Done when: from sqIDE, Run here starts the game on a chosen map tile and
+  a debug action run from sqIDE (for example spawning an item) shows in
+  the game.
+
+### Sprint 5: The tile map editor screen
+
+The Dec 16 screen, now reading and writing through the shared format
+library: CDDA mapgen JSON, palettes, nested chunks, tilesets.
+
+- Repos: sqIDE, sqgame.
 - Done when: a CDDA house map opens, is edited and saves byte-identical
-  outside the edit; drawing stays within the frame budget on the phone.
+  outside the edit, and Run here opens it in the game.
 
-### Sprint 4: The free core
+### Sprint 6: Mods and entities
 
-Port the closed core the research measured (49 units, about 17,700 lines):
-coordinates, calendar, units, rng, ids, `generic_factory` on squared's data
-loading, shadowcasting, simple pathfinding. Thin rewrites of the 18 units
-it needs a few functions from (`json`, `debug`, `options`, `output`).
+Mod tree, new mod, load order, entity forms with inheritance, EOC and
+external option editing with checks from the engine.
 
-- Repos: sqgame.
-- Done when: CDDA's own tests for those units pass under clang and
-  sqmake, without exceptions where squared has moved off them.
+- Repos: sqIDE, sqgame.
+- Done when: a new mod made only in sqIDE adds a monster and an item, and
+  both appear in the game started by Run.
 
-### Sprint 5: Walk the map
+### Sprint 7: Sprite drawing
 
-A small map of terrain and furniture, a game screen with field of view and
-movement, started by Run from sqIDE on the current map, reloaded on save.
+A sprite editor screen for tileset sheets: draw, pick from the sheet, write
+`tile_config.json`, repack.
 
-- Repos: sqgame, sqIDE (Run action from the plugin).
-- Waits on: questions 4 and 6.
+- Repos: sqIDE, sqgame, sqgui (if its drawing tools are shared).
+- Done when: a new sprite drawn on the phone shows for a new entity in the
+  game.
 
 ## Tasks
 
-- Replace the template placeholder in `cartridge/tree/sq_pkg/sqgame/sqgame.cppm`
-  once Sprint 4 starts.
-- Add the `sqgame` program answering `describe`, `call` and `health`.
+- Replace the template placeholder in
+  `cartridge/tree/sq_pkg/sqgame/sqgame.cppm` when Sprint 1 starts.
+- Add CDDA's source to sqgame with where it came from (repository and
+  commit) and its `LICENSE.txt`.
 - Write the plugin cartridge (`plugin.sqgame`) with its commands and
   settings section.
-- Record tileset RAM and map frame times in this plan.
+- Record build times, binary sizes, RAM and frame times in this plan as
+  each sprint measures them.
+- Keep the first research's tileset work (the composer in Lua, the UltiCa
+  measurements); Sprint 2 uses it.
 
 ## Questions for Jesse
 
-1. **What is sqgame for?** Making new CDDA-like games, editing CDDA's own
-   content (maps for CDDA mods), or a general tile engine? This decides
-   whether we keep CDDA's formats exactly or only borrow them.
-2. **The map format:** read and write CDDA mapgen JSON as it is, or a
-   squared format that CDDA maps are imported from?
-3. **The licence line:** is the game a separate program under CC BY-SA
-   while the editor lives in sqIDE under its own licence? The alternative
-   puts CC BY-SA code inside sqIDE.
-4. **The first game screen:** top-down only, or iso too (the 149 MB
-   tileset)?
-5. **Which tileset is the default**, and should a workspace carry all three
-   (37 MB) or one?
-6. **Is walking a map with field of view enough for the first Run**, or
-   does it need monsters?
-7. **The editor screen:** a screen kind sqIDE provides and the plugin
-   configures (proposed), or a screen sqIDE opens for map files with no
-   plugin hook?
+1. **Does the cleaned-up vision match what you want?** In particular: the
+   editor starts the debug engine as its own program (EasyRPG's way), not
+   inside sqIDE.
+2. **Exceptions:** CDDA's code uses C++ exceptions and squared is moving
+   off them. Can the ported engine keep them while it is its own program,
+   or must the port remove them?
+3. **How closely to follow CDDA:** port one fixed CDDA commit and change it
+   freely, or keep sqgame able to take CDDA's later changes? The second
+   means keeping the platform layer as the only big change.
+4. **The phone for the proof of concept:** which device and how much RAM?
+   Vanilla CDDA loads all its JSON at start.
+5. **Endless Sky:** its code and text are GPL-3.0 or later and its images
+   mostly CC BY-SA 4.0, so a fan game mixing it with CDDA's content most
+   likely has to be GPLv3 as a whole. It is also real-time space travel
+   and combat, so it needs engine features (ships, space, real-time
+   combat) beyond content. Is that still the second game, and is GPLv3
+   for that game acceptable? (Not legal advice; worth checking.)
+6. **Fallout:** it is a commercial game, so this plan covers only engine
+   and editor features any total conversion needs (factions, item sets,
+   map sets, dialogue, a new setting). Fallout's names, characters, art,
+   maps and writing are not planned and do not go in these repos. Is that
+   the right line?
+7. **The first research's questions** (the map format, the default
+   tileset, top-down or iso) still stand where they apply to Sprints 2 and
+   5; see `../research/sqgame.md`.

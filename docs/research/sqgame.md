@@ -4,8 +4,9 @@ Date: 2026-12-17
 Status: Research, for the plan. Nothing here is decided.
 
 Later the same day Jesse set the vision as an EasyRPG-style editor and
-player that runs vanilla CDDA first. That changes the scope options below:
-see [editor-player.md](editor-player.md), section 4.
+player that runs vanilla CDDA first, and that evening he opened the
+choice between rewriting the engine and porting CDDA's. Both change the
+scope options below: see [editor-player.md](editor-player.md), section 4.
 
 Scope set by Jesse: sqgame is "just the underlying engine from the game
 cdda". The plugin "should add a tile map editor screen and some extra game

@@ -1,10 +1,13 @@
-# Research: an editor and player pair on CDDA's engine
+# Research: an editor and player, CDDA's systems, and a story engine
 
-Status: research for the sqgame plan, 2026-12-17. It adds to
-[sqgame.md](sqgame.md), which looked at CDDA's engine, map editing and
-tile map editors. This document looks at what Jesse's vision of
-2026-12-17 needs: an EasyRPG-style editor and player, with vanilla CDDA
-as the first proof.
+Status: research for the sqgame plan, 2026-12-17, revised the same
+evening. It adds to [sqgame.md](sqgame.md), which looked at CDDA's engine,
+map editing and tile map editors. Sections 1 to 3 look at Jesse's first
+vision of 2026-12-17: an EasyRPG-style editor and player, with vanilla
+CDDA as the first proof. Sections 4 to 6 follow his later words the same
+day: a general engine with hard constraints, rewrite or port, space
+exploration in the style of Aurora 4X, and Universe and Campaign
+cartridges.
 
 Sources read (all as data, nothing run):
 
@@ -15,11 +18,17 @@ Sources read (all as data, nothing run):
 | liblcf (github.com/EasyRPG/liblcf) | 98460e4, 2026-12-15 | MIT |
 | easyrpg.org/player and easyrpg.org/editor | read 2026-12-17 | |
 | Cataclysm-DDA (github.com/CleverRaven/Cataclysm-DDA) | 741d5c4, 2026-12-17 (no `data/mods` content) | CC BY-SA 3.0 |
-| Endless Sky (github.com/endless-sky/endless-sky) | 5ce50d2, 2026-12-16 | see section 5 |
+| Aurora 4X: the unofficial manual (erikevenson.github.io/aurora-manual) | read 2026-12-17 | not stated |
+| Neverwinter Nights wiki, Hakpack page (nwn.fandom.com) | read 2026-12-17 | |
+| Foundry VTT glossary (foundryvtt.com/article/glossary) | read 2026-12-17 | |
 
 Not read: the EasyRPG community forum threads and the R48 editor, both
 found by search; reddit and Stack Overflow, which the network setting
-does not allow. What users say about EasyRPG is therefore thin here.
+does not allow; Aurora 4X's own forum, and a reddit thread on Aurora 4X
+through a mirror site, which was refused. Aurora 4X is closed source, so
+its code was not read; section 5 rests on one unofficial manual, which
+marks some of its own claims as unverified. What players say about
+EasyRPG and Aurora 4X is therefore thin here.
 
 ## Summary
 
@@ -43,11 +52,22 @@ does not allow. What users say about EasyRPG is therefore thin here.
 - CDDA ships a debug menu of 107 actions in 7 groups and an in-game map
   editor. These are the "complete control" an editor needs, already
   written; the editor's job is to reach them from sqIDE.
-- Endless Sky's code and data text are GPL-3.0 or later, its images mostly
-  CC BY-SA 4.0. A fan game mixing its data with CDDA's (CC BY-SA 3.0)
-  most likely has to be released under GPLv3. Fallout is a commercial
-  game: this plan covers engine features for total conversions, not
-  Fallout content.
+- **Rewrite or port** (section 4): porting keeps 640,000 lines that break
+  squared's rules (exceptions, globals) and hold CDDA's rules in C++;
+  rewriting meets squared's rules and gives a general engine, but vanilla
+  CDDA then needs a reader that re-creates the rules CDDA's C++ holds.
+  CDDA splits into about twenty systems; the plan reviews each before code.
+- **Aurora 4X** (section 5) models a galaxy of star systems joined by jump
+  points that survey finds, ships built from components, and colonies. Its
+  time moves in player-chosen steps that stop on events, which maps well
+  onto turns. Its SpaceMaster mode is the "complete control" console.
+- **Setting and story** (section 6): tabletop tools split rules, setting
+  and adventure; Foundry VTT splits system, world and modules; Neverwinter
+  Nights splits hak paks from modules. RPG Maker and EasyRPG keep one
+  project per game. A Universe and a Campaign cartridge follow the first
+  group.
+- Endless Sky is out: Jesse does not want its code. Fallout and films are
+  for users' own cartridges; sqgame ships none of their content.
 
 ## 1. The EasyRPG and RPG Maker model
 
@@ -196,51 +216,185 @@ For sqgame this means three things, not two:
 | Maps | Mapgen JSON; in-game editmap | sqIDE: the tile map editor screen (Dec 16 scope) |
 | Debug | Debug menu, editmap, debug build | The debug engine, driven from sqIDE |
 
-## 4. The first research, revisited
+## 4. Rewrite or port
 
-Still true from sqgame.md: the tile map editor screen, tilesets repacked for
-phones, the licence line as a process line, play mode as its own program,
-and mods as data. What changes:
+Jesse's later words: "more EasyRPG and less hard coded CDDA", "open to a
+complete rewrite of the engine and content", and "if we rewrite it from
+the ground we are going to have to go over every api, system and system
+boundary."
 
-- The proof of concept is vanilla CDDA, so the engine is ported whole
-  rather than a free core rewritten.
-- Scope option 3 ("CDDA content running on sqgame") becomes the first
-  milestone rather than the last.
-- The game screen Run opens is the debug engine, not a small new game.
+### 4.1 CDDA's systems and their sizes
 
-## 5. Fan games: licences
+Rough line counts from CDDA's `src/` at 741d5c4, grouped by file name, so
+the groups overlap a little. They show where the work is, not exact
+boundaries.
 
-Nothing in this section is legal advice; it is what the licence files say,
-for Jesse to check.
+| System | Files (by name) | Lines, about |
+| --- | --- | --- |
+| Ids, JSON loading, mods | `json*`, `generic_factory`, `init`, `mod_manager`, `string_id`, `int_id` | 9,800 |
+| Coordinates | `coordinates`, `point`, `map_scale` | 3,900 |
+| The tile map, fields, light | `map`, `submap`, `mapbuffer`, `lightmap`, `shadowcasting`, `field*` | 12,800 |
+| The overmap | `overmap*`, `omdata` | 19,600 |
+| Map generation | `mapgen*` | 13,000 |
+| Time and weather | `calendar`, `weather*` | 4,100 |
+| Creatures, characters, NPCs, monsters | `creature*`, `character*`, `avatar*`, `npc*`, `monster*`, `mon*` | 91,700 |
+| Items | `item*`, `iuse*`, `itype` | 64,900 |
+| Vehicles | `veh*`, `vpart*` | 29,400 |
+| Combat | `melee`, `ranged`, `ballistics`, `projectile`, `explosion`, `damage` | 11,500 |
+| Crafting, construction, activities | `craft*`, `recipe*`, `requirements`, `construction*`, `activity*` | 50,600 |
+| EOCs, conditions, dialogue | `effect_on_condition`, `condition`, `talker*`, `dialogue*`, `math_parser*` | 17,100 |
+| AI and pathfinding | `behavior*`, `npcmove`, `monmove`, `pathfinding` | 13,400 |
+| UI and input | `ui*`, `input*`, `*_ui`, `*menu*`, `output` | 45,900 |
+| Rendering | `sdltiles`, `cata_tiles`, `*curses*`, `sdl_*` | 21,500 |
+| Saving | `savegame*`, `*serialize*` | 8,100 |
+| Sound | `sounds`, `sdlsound` | 3,200 |
+| Debug | `debug*`, `editmap` | 18,200 |
+| The game loop | `game`, `do_turn`, `handle_action`, `action` | 18,800 |
 
-### 5.1 Endless Sky
+The part of `data/json` in the clone read (furniture, terrain, mapgen,
+palettes and the top-level files) holds 712 files, about 256,000 lines and
+13,152 objects of 148 distinct types. The full content set is larger:
+items and monsters were not in the clone.
 
-From its `copyright` file at 5ce50d2:
+### 4.2 What each path costs
 
-| Files | Licence |
-| --- | --- |
-| Code and data text (`Files: *`) | GPL-3.0 or later |
-| Images | Mostly CC BY-SA 4.0 (161 entries); also CC0 (119), public domain (72), CC BY-SA 3.0 (19), CC BY 4.0 (6), CC BY 3.0 (5), Unsplash licence (2) |
-| Sounds | Public domain (from freesound.org) |
+**Port CDDA's engine.**
 
-- CDDA's content is CC BY-SA 3.0, whose adaptations may be shared under a
-  later version (4.0). Creative Commons lists CC BY-SA 4.0 as one-way
-  compatible with GPLv3. So a game that mixes Endless Sky's GPL data with
-  CDDA's content most likely has to be released under GPLv3 as a whole.
-- The two Unsplash-licensed images carry a restriction on selling unaltered
-  copies; leaving them out is simplest.
-- Endless Sky is real-time space trading and combat. CDDA's engine is
-  turn-based on a ground tile map. A reimplementation needs ships, space
-  travel and a different combat model, so it is more than a content change.
-  That is a question for Jesse, not a finding against the idea.
+- Keeps all of 4.1. Vanilla CDDA runs early; the platform layer (about
+  15,700 lines) is the only part replaced first.
+- Breaks squared's rules until rewritten: CDDA throws C++ exceptions, uses
+  global state (`get_map()`, `get_avatar()`, the `game` object), and is not
+  built as named modules.
+- Many rules live in C++, not data: the game loop alone is 18,800 lines.
+  "More EasyRPG" means pulling each rule out over time.
+- Space exploration has no home: CDDA has vehicles on a ground map, not
+  star systems.
+- Licence: CC BY-SA 3.0, CDDA's, stays.
 
-### 5.2 Fallout
+**Rewrite the engine.**
 
-Fallout is a commercial game whose names, characters, art, maps and
-writing belong to its owner. This research and the plan cover only engine
-and editor features that any total conversion needs (new factions, item
-sets, map sets, dialogue, a different setting). They do not plan Fallout
-content, and none goes in these repos.
+- Every system is designed against squared's rules from the start, after
+  its review: `-fno-exceptions`, sq.errors, RAM first, named modules.
+- The engine holds the hard constraints (z-level tile map, fine-detail
+  entities, turns) and takes rules from data, the EasyRPG way.
+- Space is a planned system, not an addition.
+- Content has to be written: the first game is our own. Running vanilla
+  CDDA would need a reader for CDDA's JSON and re-creating the behaviour
+  of its 148 or more types and of the rules its C++ holds. That is most of
+  the port's size again, so it is a "Could", not the proof.
+- Longest to something playable.
+- Licence: no CDDA code or content, so Jesse can choose.
+
+### 4.3 What the first research said
+
+Still true from sqgame.md: the tile map editor screen, tilesets repacked
+for phones, play mode as its own program, and content as data. Its free
+core of about 17,700 lines was the first sketch of a rewrite; the review
+sprint replaces that sketch with a note per system.
+
+## 5. Space exploration: Aurora 4X
+
+Aurora 4X is a free, closed-source space strategy game by Steve Walmsley,
+written in C# since 2020 (Visual Basic 6 before), keeping its data in a
+SQLite database. What follows is from the unofficial manual, sections 1.1,
+2.3, 18.2 and 18.5; it marks some of its own claims as unverified.
+
+### 5.1 What it models
+
+- **Star systems joined by jump points**, found by survey ships. Systems
+  are generated when first reached: one to four stars by spectral class,
+  with planets, moons, asteroids and comets.
+- **Bodies** with atmosphere, gravity, temperature and mineral deposits;
+  minerals show only after a geological survey.
+- **Colonies** that need supply and may take decades to become habitable;
+  terraforming; population; industry and mining.
+- **Research** across hundreds of technologies.
+- **Ships built from components**: engines, armour, weapons, sensors, fuel,
+  cargo, crew quarters. "A ship is an engineering project rather than a
+  menu choice."
+- **Combat** at the level of single weapon mounts, missiles and point
+  defence; ground forces; fuel, maintenance and supply; diplomacy.
+
+### 5.2 How time moves
+
+The player picks a step from 5 seconds to 30 days. The game works through
+the step in slices (5-second slices near combat) in a fixed order: weapons
+recharge, movement, sensors, fire control, fire, point defence, damage,
+status, production, population, events. Events stop time whatever the step:
+a contact, a launch, ships under fire, arrival, construction or research
+done, a survey done.
+
+For sqgame this is close to turns already: a turn can stand for a chosen
+length of time, with the same fixed order of phases, and events end the
+turn early. Jesse asked for "turn based 2d", and this keeps Aurora's
+scales without real time.
+
+### 5.3 SpaceMaster mode
+
+A mode with no fog of war that can create and delete systems, change jump
+points, edit bodies and minerals, spawn and move ships, set damage and
+fuel, change races, grant technologies and create officers. It is used for
+testing, debugging, building scenarios and refereeing. This is the same
+idea as CDDA's debug menu and the plan's debug console.
+
+### 5.4 What players and the manual say
+
+The manual says the interface "prioritizes function over visual polish",
+that it is "not a casual game", and compares its depth to Dwarf Fortress.
+Player opinion could not be read here (see the sources table).
+
+### 5.5 What sqgame takes
+
+- Maps at more than one scale: galaxy, star system, body surface, ship
+  interior. How the z-level tile map constraint applies to the first two
+  is a question for Jesse.
+- Ships as entities built from parts: the same shape as CDDA's vehicles
+  and as the plan's fine-detail entities.
+- Survey as the way the map is revealed.
+- Turns that stand for a chosen time, phases in a fixed order, and events
+  that end a turn early.
+- A SpaceMaster-like console in the editor.
+- Not taken: real time, its interface, any of its content.
+
+## 6. Setting and story: Universe and Campaign
+
+Jesse, 2026-12-17: users load "a .sq cartridge containing the 'Universe'
+and maybe another containing the 'Campaign' to use table top
+terminology."
+
+### 6.1 How others split them
+
+| Tool | Rules | Setting | Story | Notes |
+| --- | --- | --- | --- | --- |
+| Tabletop games (general) | Core rulebook | Campaign setting book | Adventure or campaign module | Three layers; a group plays one adventure in one setting under one rule set |
+| Foundry VTT | Game System package | | World package | A World has exactly one System, which "cannot be changed" after; Modules add content and can be turned on and off |
+| Neverwinter Nights | The game | Hak paks (custom content) | Module | A module lists the haks it needs; a hak higher in the list wins; hak content overrides the module's own |
+| CDDA | The engine and `core` | Mods with `modinfo.json` and dependencies | Scenarios (start conditions) | A world is made with a mod list; saves belong to that world |
+| RPG Maker and EasyRPG | The engine | One project | Same project | Database and maps live in one project; no split |
+
+### 6.2 What sqgame takes
+
+- **Universe** = setting plus its rules data and entities (Jesse folds
+  tabletop rules and setting together). **Campaign** = the story: start
+  conditions, maps, placed entities, events, dialogue.
+- A campaign names the universe it needs, with a version, as a Foundry
+  World names its System and a NWN module names its haks.
+- An optional third kind, an add-on that patches a universe, as Foundry's
+  modules and CDDA's mods do. A question for Jesse.
+- Saves record the universe and campaign and their versions. A changed
+  universe can break a save (squared's extension research notes the same
+  for Endless Sky plugins), so the loader checks versions and a universe
+  may carry migrations.
+- Both are squared cartridges of their own kinds, packed as `.sq`, merged
+  by kind and id as squared's extension plan proposes.
+
+### 6.3 Users' own stories
+
+Fallout and films are commercial works. sqgame and its example content use
+none of their names, characters, art, maps or writing. A user's own
+cartridge is the user's own work and responsibility. Whether a fan rebuild
+is allowed depends on more than copying assets or code; this is not legal
+advice.
 
 ## Sources
 
@@ -254,4 +408,9 @@ content, and none goes in these repos.
   `doc/JSON/JSON_LOADING_ORDER.md`, `doc/JSON/JSON_INHERITANCE.md`,
   `doc/EFFECT_ON_CONDITION.md`, `src/debug_menu.cpp`, `src/editmap.cpp`,
   the platform files listed in 2.2.
-- Endless Sky: `copyright`.
+- Endless Sky: `copyright` (read for the first version of this document;
+  Endless Sky is no longer part of the plan).
+- Aurora 4X unofficial manual: sections 1.1, 2.3, 18.2, 18.5, and its
+  contents page, read 2026-12-17.
+- Neverwinter Nights wiki: Hakpack, read 2026-12-17.
+- Foundry VTT: glossary, read 2026-12-17.

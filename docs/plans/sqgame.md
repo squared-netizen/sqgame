@@ -10,7 +10,9 @@ Research: [../research/editor-player.md](../research/editor-player.md)
 (EasyRPG's editor and player, CDDA's systems and their sizes, rewrite
 against port, Aurora 4X, how other tools split setting from campaign) and
 [../research/sqgame.md](../research/sqgame.md) (CDDA's engine, map
-editing, tile map editors). The plugin side rests on squared's extension
+editing, tile map editors). Jesse's agent design notes:
+[../research/agent-architecture-notes.md](../research/agent-architecture-notes.md).
+The plugin side rests on squared's extension
 plan (squared `docs/plans/extensions.md`).
 
 ## Vision
@@ -125,6 +127,91 @@ details):
 | Time to something playable | Shortest | Longest |
 | Licence | CDDA's, CC BY-SA 3.0 | Jesse's choice (question 2) |
 
+## Jesse's agent architecture (design input)
+
+Jesse's notes of 2026-10-17 ([research copy](../research/agent-architecture-notes.md))
+propose how sqgame's people think, talk and remember, so that stories come
+out of the simulation rather than only from written scripts. He calls them
+design hypotheses; this plan treats them the same way. Each idea gets a
+review note in Sprint 1 and is tried in a small, repeatable world before it
+grows.
+
+What the notes propose, in short:
+
+- **One agent model** for the player character and every NPC: the same
+  personality, cognition, memory and behaviour machinery. The player's
+  choices go through the same action checks as an NPC's.
+- **Traits and values as biases, not rules**: Dark Tetrad and Light Triad
+  dimensions, other traits such as empathy and honesty, and Spiral
+  Dynamics colours as weighted value orientations, kept separate from
+  current state (hunger, panic), relationships, beliefs and goals.
+- **Cognitive modes with budgets**: a fast path (reflexes, habits), a slow
+  path (planning, memory, self-audit) and reflection after big events,
+  each costing time or a compute budget.
+- **HFSM and decision trees**: the state machine picks the domain
+  (survival, trade, combat, social, rest); trees and programs score the
+  choices inside it; an action interface checks and commits the result.
+- **A bounded behaviour VM**: evolved bytecode with a small, versioned
+  instruction set, instruction and memory limits, no host access, fixed
+  seeds and traces.
+- **Evolution in tiers**: validity, consistency with the agent, its goals,
+  social results, adaptation and diversity, judged over many scenarios.
+- **Dialogue acts before prose**: player text parsed by a PEG into intent;
+  an agent chooses an act (ask, promise, threaten, refuse); a PEG grammar
+  turns the act into words in that speaker's style.
+- **World history apart from memory**: an event graph of what happened,
+  with stable ids and causes, and each agent's own memories and beliefs of
+  it, which can be partial or wrong.
+- **A directed relationship graph**: A's view of B separate from B's view
+  of A, with several dimensions (liking, trust, attraction, fear, respect,
+  resentment) changed by evidence, never by fixed points.
+- **Decision traces**: why an agent acted, what it knew and how it learned
+  it, replayable from a seed.
+
+**Where each idea goes in the review** (Sprint 1's table below):
+
+| Idea in the notes | Review entry |
+| --- | --- |
+| One agent model, traits, values, state, goals, cognitive modes, HFSM, decision trees, the action interface | 21 (new); 13 keeps pathfinding and movement |
+| World history graph | 22 (new) |
+| Memories, beliefs, how news spreads | 23 (new) |
+| Relationship graph | 24 (new) |
+| Behaviour VM and evolution | 25 (new) |
+| Player text parsing and dialogue acts as text | 26 (new); 12 keeps authored events and dialogue |
+| Decision traces, replay, inspectors | 19 (widened) |
+| Fixed seeds, bounded work per turn | 6 (turns and the scheduler) |
+
+**How they fit the fixed rules.** Turns give the notes' budgets a natural
+unit: each agent gets a VM instruction limit and a cognition budget per
+turn, measured on the phone. A turn-based engine with fixed seeds can
+replay a run exactly, which the notes ask for and which question 5 already
+lists as a candidate hard constraint. RAM comes first in squared, so
+history needs the retention and summary rules the notes name before it
+can run for long.
+
+**How they fit the cartridges.** A universe holds the kinds of things: the
+trait and value dimensions it uses, agent templates, behaviour domains and
+trees, VM programs (trained offline and shipped as data), dialogue grammars
+and word lists. A campaign holds a starting point: named agents, the
+history that came before the story starts, and the relationships at the
+start. A save holds what play produced: new history, each agent's
+memories and beliefs, and the relationship graph.
+
+**How they fit the editor.** sqIDE gains an agent inspector in the debug
+console (traits, current domain, the last decision and its trace), a
+history browser, a relationship view, dialogue grammars edited in the Code
+editor, and training runs started from sqIDE against a saved scenario.
+sqedit already has a PEG engine with grammars for C, C++, INI and JSON;
+entry 26 decides whether that engine moves into squared so both can use
+it.
+
+**His build order.** The notes build in nine phases: a small deterministic
+world, hand-written behaviour, events and memory, relationships, the VM,
+evolution, PEG dialogue, deeper cognition, then the world at scale. Sprint
+3 below is his phases 1 and 2 on sqgame's own core; Sprints 9 to 11 are
+his phases 3 to 7; phase 8 is under Could, and phase 9 is the first game
+itself. Question 8 asks whether these sprints come before the editor's.
+
 ## End goal
 
 ### Must (the first game)
@@ -175,6 +262,20 @@ details):
 - **Game commands** in the Code and GUI editors (Dec 16 scope): new map,
   new universe, new campaign, validate, run, run here, pack.
 
+### Should (agents and emergent stories, from Jesse's notes)
+
+- **One agent model** for the player and NPCs, with traits and values as
+  data in the universe, and the player's acts checked like an NPC's.
+- **History, memories and beliefs kept apart**: what happened, and what
+  each agent saw, heard or worked out.
+- **A directed relationship graph** with several dimensions, changed by
+  evidence and traceable to it.
+- **Dialogue acts** chosen by agents and turned into text by PEG grammars;
+  player text parsed into the same acts.
+- **The bounded behaviour VM** with fixed seeds and traces, and offline
+  training runs.
+- **Decision traces** an author can read in sqIDE for any agent's last act.
+
 ### Could
 
 - **The space game's systems**: maps at more than one scale (a galaxy of
@@ -185,6 +286,9 @@ details):
   are single-level tile maps; a ship's turn runs in fixed phases
   (Starfinder's engineering, helm and gunnery are the reference). Question
   3 asks whether space uses hexes or squares.
+- **Deeper cognition** (the notes' phase 8): planning, self-audit and
+  reflection with budgets, and traits that change with experience or
+  across generations.
 - Hot reload of changed data into the running debug engine.
 - A packaging command that bundles a universe and a campaign as a player
   install.
@@ -231,8 +335,8 @@ For each system below, one design note in `docs/design/` that says: what
 the system owns; its API; its boundaries (what it reads from and writes to
 other systems, and what it must never touch); its data and file formats;
 its RAM budget; how the editor controls it; how CDDA does it (with the
-files and their sizes), and Aurora 4X or EasyRPG where they apply; and the
-decision. Each note goes to Jesse; a system's code starts only after he
+files and their sizes), and Aurora 4X, EasyRPG or Jesse's agent notes
+where they apply; and the decision. Each note goes to Jesse; a system's code starts only after he
 accepts its note.
 
 The systems, with the size of CDDA's code for each (rough, from file
@@ -251,19 +355,25 @@ names in CDDA's `src/`, so groups overlap a little):
 | 9 | Vehicles and ships built from parts | 29,400 |
 | 10 | Combat: melee, ranged, projectiles, explosions, damage | 11,500 |
 | 11 | Crafting, construction, recipes, activities | 50,600 |
-| 12 | Events, conditions and dialogue (CDDA's EOCs and talkers) | 17,100 |
-| 13 | AI and pathfinding | 13,400 |
+| 12 | Authored events, conditions and dialogue (CDDA's EOCs and talkers) | 17,100 |
+| 13 | Pathfinding and movement (agents' decisions are 21) | 13,400 |
 | 14 | Sight, light and sound | part of 3; sounds 3,200 |
 | 15 | Saving and loading | 8,100 |
 | 16 | The game loop and actions (`game.cpp`, `do_turn.cpp`, `handle_action.cpp`) | 18,800 |
 | 17 | Rendering and tilesets | 21,500 |
 | 18 | UI and input | 45,900 |
-| 19 | The debug console and test play | 18,200 |
+| 19 | The debug console, test play, decision traces and replay from a seed | 18,200 |
 | 20 | Space: galaxy, jump points, survey, ship design, ship combat on tiles, colonies (Aurora 4X, Starfinder and Star Fleet Battles as references) | none in CDDA |
+| 21 | The agent model: one for player and NPCs; traits, values, state, goals; cognitive modes and budgets; HFSM and decision trees; the action interface (Jesse's notes) | CDDA's NPC and monster AI is part of 7 and 13 |
+| 22 | World history: events with stable ids and causes, retention and summaries (Jesse's notes; Dwarf Fortress as reference) | not measured in CDDA |
+| 23 | Memories, beliefs and how news spreads (Jesse's notes) | not measured in CDDA |
+| 24 | The relationship graph: directed, several dimensions, evidence-based (Jesse's notes) | not measured in CDDA |
+| 25 | The behaviour VM and evolution: instruction set, limits, seeds, traces, training (Jesse's notes) | none in CDDA |
+| 26 | Dialogue acts and PEG text: parsing player text, writing agents' words; sqedit's PEG engine (Jesse's notes) | none in CDDA |
 
 - Repos: sqgame (the notes), squared (where a note finds something shared,
   such as the cartridge kinds).
-- Done when: all twenty notes are accepted by Jesse, and the boundaries
+- Done when: all twenty-six notes are accepted by Jesse, and the boundaries
   between them are drawn in one map of the systems.
 
 ### Sprint 2: The core, headless
@@ -278,8 +388,10 @@ tile map with z-levels, turns, save and load. No screen; tests only.
 
 ### Sprint 3: Entities at fine detail
 
-Systems 7, 8, 9, 10 and 13: creatures with body parts, items with
-materials and contents, vehicles from parts, combat, AI.
+Systems 7, 8, 9, 10, 13 and the first part of 21: creatures with body
+parts, items with materials and contents, vehicles from parts, combat,
+movement, and hand-written agent behaviour (an HFSM and decision trees,
+Jesse's phases 1 and 2) on fixed seeds.
 
 - Repos: sqgame.
 - Done when: a test campaign plays out a fight between two creatures in a
@@ -331,6 +443,38 @@ A sprite editor screen for the universe's tileset.
 - Done when: a sprite drawn on the phone shows for a new entity in the
   game.
 
+### Sprint 9: Agents, history and relationships
+
+Systems 21 to 24 (Jesse's phases 3 and 4): world history with stable ids,
+each agent's memories and beliefs, news passed between agents, and the
+directed relationship graph with evidence-based updates; the agent
+inspector and history browser in the debug console.
+
+- Repos: sqgame, sqIDE (the inspector screens).
+- Done when: a headless scenario on a fixed seed (one agent finds supplies
+  missing and suspects another, as in the notes) replays the same way
+  twice, and the inspector shows why each agent's trust changed.
+
+### Sprint 10: The behaviour VM and training
+
+System 25 (Jesse's phases 5 and 6): the instruction set, validation,
+limits and traces; training runs against saved scenarios, started from
+sqIDE, scored on the notes' tiers.
+
+- Repos: sqgame, sqIDE.
+- Done when: a trained program ships in a universe, runs within its
+  per-turn limit on the phone, and its trace explains a choice.
+
+### Sprint 11: Dialogue acts and PEG text
+
+System 26 (Jesse's phase 7): player text parsed into intent, agents'
+dialogue acts written as text by grammars that vary with the speaker.
+
+- Repos: sqgame, squared (if the PEG engine moves there), sqedit.
+- Done when: typed text such as a promise to a trader reaches the agent
+  model as an act, and the trader answers in words built from its own
+  grammar.
+
 ## Tasks
 
 - Replace the template placeholder in
@@ -343,6 +487,7 @@ A sprite editor screen for the universe's tileset.
   settings section.
 - Record build times, binary sizes, RAM and frame times in this plan as
   each sprint measures them.
+- Move sqedit's PEG engine into squared if review entry 26 accepts it.
 - Keep the first research's tileset work (the composer in Lua, the UltiCa
   measurements) for Sprint 4.
 
@@ -368,3 +513,36 @@ A sprite editor screen for the universe's tileset.
    mods), wanted from the start, or later?
 7. **The editor and the engine:** the editor starts the debug engine as its
    own program (EasyRPG's way), not inside sqIDE. Is that split right?
+8. **Sprint order for agents:** Sprints 9 to 11 (agents, the VM,
+   dialogue) come after the editor's sprints in this plan. Should they come
+   first, right after the player runs on the phone, so the first game is
+   built around them?
+
+### Open questions from Jesse's agent notes
+
+Carried over from section 16 of his notes, to be answered by experiment in
+the review notes and Sprints 3 and 9 to 11:
+
+1. Is the weighted graph a general directed graph, a ring, or a graph with
+   cyclic substructures?
+2. Does the graph score candidate actions, activate intermediate concepts,
+   or control transitions?
+3. Does the HFSM choose candidate actions, or does it only establish the
+   current behavioral domain?
+4. Does bytecode choose actions, score them, or generate parameters for a
+   separately validated action?
+5. Which traits are fixed per character, which change through experience,
+   and which can evolve across generations?
+6. Are cognitive levels fixed capabilities, dynamically activated modes,
+   or evolvable capacities?
+7. How are memories compressed, forgotten, contradicted, or revised?
+8. How does an agent distinguish direct observation, testimony, rumor, and
+   inference?
+9. How should romance, attraction, friendship, loyalty, and trust be
+   represented without collapsing them into one score?
+10. Which fitness objectives are hard constraints, which are soft
+    preferences, and which are diversity measures?
+11. How should the parser handle ambiguity, unsupported intentions,
+    deception, and malformed input?
+12. What event and relationship data should be persisted, and what can be
+    derived or cached?

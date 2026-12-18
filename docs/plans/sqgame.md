@@ -165,6 +165,9 @@ words. What they settle:
   situation, plus a "type your own answer" box with shaded completion that
   a campaign can turn off, over standard verbs like CDDA's (reload,
   unload, wear, wield) (his note on Sprint 11).
+- **The tile map editor** is a library, like sqgui, that the sqIDE sqgame
+  plugin uses and that can also ship as its own app; opening it starts
+  its tool, which runs while it is open (Jesse, 2026-12-18).
 - **Editor and engine:** the engine is its own program; the sqgame
   plugin, through sqIDE's general plugin system, adds the editor's screens
   and features and starts it, and sqIDE rebuilds it when its code changes
@@ -391,8 +394,9 @@ itself. Question 8 asks whether these sprints come before the editor's.
   install.
 - Add-on cartridges (Jesse calls them plugins or DLC) that add to a
   published universe or campaign, from one sprite to a new dimension, like
-  Foundry's modules and CDDA's mods. Wanted (question 6); when they come
-  is still open.
+  Foundry's modules and CDDA's mods. Wanted (question 6). The cartridge
+  format allows for them from the start; making them in the editor comes
+  after the first game (Jesse, 2026-12-18).
 
 ### Extension options
 

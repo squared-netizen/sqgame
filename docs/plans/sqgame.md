@@ -648,7 +648,8 @@ the review notes and Sprints 3 and 9 to 11:
 1. Is the weighted graph a general directed graph, a ring, or a graph with
    cyclic substructures? I was thinking a table of
    Jesse, 2026-12-18: "well i had a directed weighted graph idea. but lost
-   my notes." Leaning to a directed weighted graph; left open for review
+   my notes." "the weights where a set i think". Leaning to a directed
+   graph whose edges each carry a set of weights; left open for review
    entry 21 and Sprint 9 to settle by experiment.
 2. Does the graph score candidate actions, activate intermediate concepts,
    or control transitions?

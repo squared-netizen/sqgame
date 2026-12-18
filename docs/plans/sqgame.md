@@ -190,6 +190,32 @@ His notes are kept word for word in [research/world-design-notes.md](../research
 - **An origin story as the tutorial:** the player character's early life is played as a sequence that sets who they are, for example growing up to work at the light industrial plant beside a parent.
 - **Priorities for sqgame:** speed, RAM, extensibility, developer ergonomics, its own order rather than squared's (RAM, speed, developer ergonomics, extensibility). Jesse chose this on 2026-12-18 (question 9); RAM stays within the 2 GB cap.
 
+## Jesse's HUD sketch (2026-12-18)
+
+His sketch, nine photos and a transcription, is in
+[research/hud-sketch/](../research/hud-sketch/README.md). He wants the HUD
+"almost fully programmable". What it sets:
+
+- **Panels pinned to corners and edges over the map**, which moves under
+  them: the log (top left), status with stamina, mana and energy (top
+  right), a directional touch pad (bottom left), three swipe keys (bottom
+  right), a compass (top centre), and the Settings button, minimap and
+  Action Pane button (bottom centre). This is the layering-with-alignment
+  layout (GUI editor question 5).
+- **Edge tabs** open full-screen tabbed sheets: the social sheet
+  (relationships, factions, quests) from the left, the character sheet
+  (stats, conditions, skills, traits) from the right.
+- **Tap a panel for its full view**: the log, the map, or the full
+  conditions sheet from the status panel.
+- **Tap any tile** to act as the player and walk there, by default.
+- **Swipe keys** that work like CleverKeys: a tap and eight swipes per key,
+  so three keys give 27 bindings (1: interact, attack, use, activate; 2:
+  user-defined; 3: inventory). Settings and the Action Pane button are
+  swipe keys too. Every binding can be changed in Settings.
+- **Programmable:** the HUD is a layout a universe or campaign carries and
+  can change, made in the GUI editor, with its panels, keys and bindings
+  as data.
+
 ## Jesse's agent architecture (design input)
 
 Jesse's notes of 2026-10-17 ([research copy](../research/agent-architecture-notes.md))

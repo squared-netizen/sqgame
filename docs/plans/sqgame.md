@@ -188,7 +188,7 @@ His notes are kept word for word in [research/world-design-notes.md](../research
 - **Scales:** dimension, universe, galaxy, solar system, world, nation (land mass), city (region), community (local area), agent (player or NPC).
 - **Top-down generation with detail on demand:** a world's resources and hard limits (climate, average temperature, water) shape its population growth, food, industry and material flows, which set how many farms, power plants and factories it needs. Those are counted and aggregated at the world level, and the city and its communities are generated from the counts. A place is simulated only as finely as it matters: an office tower is a productivity modifier for its city until the player enters its region; then it gets staff, managers, schedules and a tycoon-style simulation the player can join, and its state is kept and brought up to date when they come back, years later.
 - **An origin story as the tutorial:** the player character's early life is played as a sequence that sets who they are, for example growing up to work at the light industrial plant beside a parent.
-- **Priorities he listed for sqgame:** speed, RAM, extensibility, developer ergonomics. squared's own order is RAM, speed, developer ergonomics, extensibility (question 9).
+- **Priorities for sqgame:** speed, RAM, extensibility, developer ergonomics, its own order rather than squared's (RAM, speed, developer ergonomics, extensibility). Jesse chose this on 2026-12-18 (question 9); RAM stays within the 2 GB cap.
 
 ## Jesse's agent architecture (design input)
 
@@ -607,6 +607,7 @@ dialogue acts written as text by grammars that vary with the speaker.
    extensibility, developer ergonomics. squared's order is RAM, speed,
    developer ergonomics, extensibility. Is sqgame's order meant to differ
    from squared's, and where they pull apart, which wins?
+   Decided 2026-12-18 (Jesse): sqgame's own order.
 
 ### Open questions from Jesse's agent notes
 

@@ -165,9 +165,13 @@ words. What they settle:
   situation, plus a "type your own answer" box with shaded completion that
   a campaign can turn off, over standard verbs like CDDA's (reload,
   unload, wear, wield) (his note on Sprint 11).
-- **The tile map editor** is a library, like sqgui, that can also ship as
-  its own app. sqIDE builds it in from source, as it does sqgui, and the
-  sqIDE sqgame plugin supplies only data and commands (Jesse, 2026-12-18).
+- **The tile map editor** is sqtile, a library like sqgui. No standalone
+  sqtile app is planned (Jesse, 2026-12-18: "i dont want to deal with a
+  standalone sqtile app. i was making a point"). It is not in the base sqIDE download: installing
+  the sqIDE sqgame plugin has pkg fetch sqtile as a library, and sqIDE
+  loads it, with no rebuild. The plugin supplies only data and commands
+  (Jesse, 2026-12-18: "i mean its a plugin. if it was bundled in it would
+  be a different app."; chose "Library via pkg").
 - **Editor and engine:** the engine is its own program; the sqgame
   plugin, through sqIDE's general plugin system, adds the editor's screens
   and features and starts it, and sqIDE rebuilds it when its code changes

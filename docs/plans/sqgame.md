@@ -11,7 +11,9 @@ Research: [../research/editor-player.md](../research/editor-player.md)
 against port, Aurora 4X, how other tools split setting from campaign) and
 [../research/sqgame.md](../research/sqgame.md) (CDDA's engine, map
 editing, tile map editors). Jesse's agent design notes:
-[../research/agent-architecture-notes.md](../research/agent-architecture-notes.md).
+[../research/agent-architecture-notes.md](../research/agent-architecture-notes.md);
+his summary of a later discussion about the plan's questions:
+[../research/emergent-worlds-summary.md](../research/emergent-worlds-summary.md).
 The plugin side rests on squared's extension
 plan (squared `docs/plans/extensions.md`).
 
@@ -123,12 +125,52 @@ details):
 | | Port CDDA's engine (not chosen) | Rewrite the engine (chosen) |
 | --- | --- | --- |
 | What we start from | About 640,000 lines of CDDA C++ in `src/`, plus its content | Nothing; CDDA, EasyRPG and Aurora 4X as references |
-| Vanilla CDDA as the proof | Yes, early | No; a small first game of our own (a CDDA JSON reader stays a "Could") |
+| Vanilla CDDA as the proof | Yes, early | No; a small first game of our own, in sqgame's own data format (Jesse, question 1) |
 | General engine (EasyRPG-like) | Only after pulling rules out of the C++ | From the start; rules are data, the engine holds the constraints |
 | squared's rules (`-fno-exceptions`, sq.errors, RAM first, named modules) | Broken until rewritten piece by piece | Met from the first line |
 | Space exploration later | Large engine additions | A planned system from Sprint 1 |
 | Time to something playable | Shortest | Longest |
-| Licence | CDDA's, CC BY-SA 3.0 | Jesse's choice (question 2) |
+| Licence | CDDA's, CC BY-SA 3.0 | MIT (Jesse, question 2) |
+
+## Decisions from Jesse's answers (2026-12-17)
+
+His answers and notes are in the Questions and Sprints sections in his own
+words. What they settle:
+
+- **Content format:** sqgame's own data-driven format (JSON, Lua or both),
+  built on what CDDA's format does well and badly. No reader for CDDA's
+  JSON (question 1).
+- **Licence:** MIT, so others can make money from what they build
+  (question 2).
+- **Target:** Jesse's phone, 2 GB of RAM at most; a download of 2 GB at
+  most, with heavy use of procedural generation; disk use capped at 20 GB
+  to start, as a setting, not hard-coded (question 4).
+- **Maps never run out:** maps are generated from seeds and templates,
+  with a few variants of a place (a power plant, a spaceport) rather than
+  unique ones, and keep generating as the player travels, within rules for
+  the world's overall shape and its system blocks. This joins the hard
+  constraints (question 5).
+- **Universe structure:** a universe has one or more dimensions; each sets
+  how the game's rules work there, and each has a galaxy, which may hold
+  nothing when a story does not need one. Adventures (small) and
+  Campaigns hold authored content and chosen seeds and work the same way.
+  Plugins or DLC add to a published universe or campaign, from one sprite
+  to a new dimension (question 6).
+- **Order:** the agent sprints (9 to 11) run right after the player runs
+  on the phone, before the editor sprints (question 8).
+- **The behaviour VM** is an idea for running a mind cheaply, not a
+  requirement (his note on Sprint 10).
+- **Dialogue:** a few options from the agent's personality and the
+  situation, plus a "type your own answer" box with shaded completion that
+  a campaign can turn off, over standard verbs like CDDA's (reload,
+  unload, wear, wield) (his note on Sprint 11).
+- **References to read** for Sprint 1: libgdx's third-party console (the
+  player's debug console), SpriteStudio (sprite animation, and how it fits
+  with tweening), Dwarf Fortress (world history).
+
+Still open: what his answer to question 7 means for where the debug engine
+runs, and how far to use his summary of the later discussion, which
+describes evolving CDDA's code rather than a rewrite.
 
 ## Jesse's agent architecture (design input)
 
@@ -225,7 +267,8 @@ itself. Question 8 asks whether these sprints come before the editor's.
 - **The engine's hard constraints held in code**: tiles and turn-based
   play in every game, space included (Jesse, 2026-12-17); a z-level tile
   map for every world; entities modelled at fine detail (body parts,
-  materials, contents, parts that wear and break).
+  materials, contents, parts that wear and break); maps generated from
+  seeds and templates that never run out (Jesse, question 5).
 - **Universe and Campaign cartridges.** Two cartridge kinds, packed as
   `.sq`. A campaign names the universe it needs and its version; the
   player loads one universe and one campaign together; a save records
@@ -244,8 +287,11 @@ itself. Question 8 asks whether these sprints come before the editor's.
 - **Touch.** Playable with one hand on the phone through squared's input
   (one key, one act), with keyboard commands for a keyboard.
 - **A small first game** with CDDA's kind of gameplay, as a universe and a
-  campaign made in the editor.
-- **RAM and frame time recorded** on the phone, player and debug builds.
+  campaign made in the editor, in sqgame's own data format.
+- **A simple debug console in the player** (Jesse; libgdx's third-party
+  console is his reference).
+- **RAM and frame time recorded** on the phone, player and debug builds,
+  within 2 GB of RAM and a 2 GB download.
 
 ### Should (the editor)
 
@@ -274,9 +320,12 @@ itself. Question 8 asks whether these sprints come before the editor's.
 - **A directed relationship graph** with several dimensions, changed by
   evidence and traceable to it.
 - **Dialogue acts** chosen by agents and turned into text by PEG grammars;
-  player text parsed into the same acts.
+  player text parsed into the same acts. The player sees a few options and
+  a "type your own answer" box with shaded completion that a campaign can
+  turn off, over standard verbs like CDDA's (Jesse).
 - **The bounded behaviour VM** with fixed seeds and traces, and offline
-  training runs.
+  training runs: an idea for running a mind cheaply, not a requirement
+  (Jesse).
 - **Decision traces** an author can read in sqIDE for any agent's last act.
 
 ### Could
@@ -295,9 +344,10 @@ itself. Question 8 asks whether these sprints come before the editor's.
 - Hot reload of changed data into the running debug engine.
 - A packaging command that bundles a universe and a campaign as a player
   install.
-- Add-on cartridges that patch a universe (new entities, a rules change)
-  without being a campaign, like Foundry's modules and CDDA's mods.
-- A reader for CDDA's JSON, if vanilla CDDA is still wanted later.
+- Add-on cartridges (Jesse calls them plugins or DLC) that add to a
+  published universe or campaign, from one sprite to a new dimension, like
+  Foundry's modules and CDDA's mods. Wanted (question 6); when they come
+  is still open.
 
 ### Extension options
 
@@ -324,13 +374,18 @@ too), so sqgame's docs make no promise about it. (Not legal advice.)
 ### The licence line
 
 CC BY-SA 3.0 was agreed on 2026-12-15 because sqgame was to carry CDDA's
-code. With the rewrite, no CDDA code or content is in sqgame, so its
-licence is Jesse's choice again (question 2). Either way the engine
+code. With the rewrite, no CDDA code or content is in sqgame, and Jesse
+chose MIT on 2026-12-17 so others can make money from what they build
+(question 2). The engine
 is its own program; sqIDE starts it and talks to it and does not link it,
 so sqIDE keeps its own licence. This is the line EasyRPG draws between its
 editor and player.
 
 ## Sprints
+
+Order (Jesse, question 8): Sprints 1 to 4, then 9 to 11 (agents, the VM,
+dialogue), then 5 to 8 (the editor). The numbers stay as they are so that
+references to them hold.
 
 ### Sprint 1: Review every system (before any code)
 
@@ -408,7 +463,8 @@ hand, the game loop.
 - Repos: sqgame, squared.
 - Done when: on Jesse's phone the first game runs from title to a saved and
   reloaded game, with RAM and frame time recorded in this plan.
-- Waits on: question 4 (which phone and its RAM).
+- Target: Jesse's phone, 2 GB of RAM at most (question 4, answered).
+- From Jesse: The player needs a simple in-game debug console. Use libgdx’s third-party console as inspiration. its one github.
 
 ### Sprint 5: The editor runs the game
 
@@ -445,6 +501,7 @@ A sprite editor screen for the universe's tileset.
 - Repos: sqIDE, sqgame, sqgui (if its drawing tools are shared).
 - Done when: a sprite drawn on the phone shows for a new entity in the
   game.
+- from Jesse: use sprite studio as inspiration. I like the idea of using sprite animations in the game, but i dont know how that would work with tweening.
 
 ### Sprint 9: Agents, history and relationships
 
@@ -457,6 +514,7 @@ inspector and history browser in the debug console.
 - Done when: a headless scenario on a fixed seed (one agent finds supplies
   missing and suspects another, as in the notes) replays the same way
   twice, and the inspector shows why each agent's trust changed.
+- from Jesse: use Dwarf fortress as inspiration.
 
 ### Sprint 10: The behaviour VM and training
 
@@ -467,6 +525,7 @@ sqIDE, scored on the notes' tiers.
 - Repos: sqgame, sqIDE.
 - Done when: a trained program ships in a universe, runs within its
   per-turn limit on the phone, and its trace explains a choice.
+- from jesse: this is not a hard option but was an idea about how to efficiently implement a mind.
 
 ### Sprint 11: Dialogue acts and PEG text
 
@@ -477,13 +536,16 @@ dialogue acts written as text by grammars that vary with the speaker.
 - Done when: typed text such as a promise to a trader reaches the agent
   model as an act, and the trader answers in words built from its own
   grammar.
+- from Jesse: I am actually rather proud of this idea. Agents get a few dialog options based on their personality and the situation. but if the agent or the player doesnt like the options or would rather cut their own path they get a “type your own answer” text edit on the bottom. I was thinking about using shaded tab like completion so the box isnt completely mysterious. adding a little discoverability, but it can be turned off by the campaign writer for specific game styles. so you have to figure it out. Howwver. we need standars verbs like cdda uses. relead, unlead, wear, wield, etc.
 
 ## Tasks
 
 - Replace the template placeholder in
   `cartridge/tree/sq_pkg/sqgame/sqgame.cppm` when Sprint 2 starts.
 - Change the cartridge's description ("The game engine from Cataclysm:
-  DDA") now, and its licence once question 2 is answered.
+  DDA") and its licence to MIT (question 2), with the repo's licence file.
+- Read libgdx's third-party console, SpriteStudio and Dwarf Fortress for
+  Sprint 1's review notes (Jesse's references).
 - Propose the `universe` and `campaign` cartridge kinds in squared's
   extension plan.
 - Write the plugin cartridge (`plugin.sqgame`) with its commands and
@@ -498,26 +560,26 @@ dialogue acts written as text by grammars that vary with the speaker.
 
 1. **The first game:** a small game of our own with CDDA's kind of
    gameplay (the plan's default), or a reader for CDDA's JSON so its
-   content runs where the engine supports it?
+   content runs where the engine supports it? from Jesse: “We should use a data driven fromate of our own, taking lessons about the good and bad of CDDA. Could be lua or json, or some combination? ”
 2. **The licence:** CC BY-SA 3.0 was agreed because
    sqgame carried CDDA. Keep it, or choose another for an engine with no
-   CDDA code?
+   CDDA code? I like MIT. from Jesse: Lets other people make moneynif they want.
 3. **Hexes or squares in space:** answered 2026-12-17: squares, the same
    grid as every other map.
-4. **The phone for the first game:** which device and how much RAM?
+4. **The phone for the first game:** which device and how much RAM? from Jesse: Mine and the goal is crazy efficientl, i am thinking 2gb ram max. but the code never lies. The secondary i was thinking about 2gb max download. heavy use of procedural generation. maybe a 20gb disk space cap to start. A setting not hard coded
 5. **More hard constraints:** besides the z-level tile map, fine-detail
    entities and turns, which others? Candidates: one map grid size for all
    games, deterministic turns (same save and inputs give the same result),
-   every entity saved whole.
+   every entity saved whole. from Jesse: I like the idea of procedural map generation. With the use of seeds and templates. A nuclear power plant or a space port can have a few variants, but thwy dont have to be unique. Much like cdda. The player should never run out of map, ever. If they keep going the map keeps generating, maybe with some rules like expected global shape, and system blocks.
 6. **Universe, campaign and add-ons:** is a third kind, an add-on that
    changes a universe without being a story (Foundry's modules, CDDA's
-   mods), wanted from the start, or later?
+   mods), wanted from the start, or later? From Jesse: The Universe has 1 or more dimensions. When the player is in these dimensions the game rules work a certain way. and changing dimensionscan change the way the game works. Each dimension has a endless sky style galaxy, even if their is no real data there. For example, a little narative heavy story set in a small town doesnt need a galaxy of solar systems. A user who wants to author a little story shouldn’t have to worry about it, but the shape should be consistent across Campaigns. A small Adventure should function similarly to a full campaign. A ln Adventure or Campaign contains authored content and maybe specially choosen seeds. Unique characters and possibly seeded quests or since the game authors content carefully choosen agents and environments. A plugin or DLC adds to published Universes or Campaigns, they can be as small as changing a since sprite to as heavy as adding another dimension to a universe. For example, if a user wanted to add a Beyond the Supernatural plot to the small town Campaign they could.
 7. **The editor and the engine:** the editor starts the debug engine as its
-   own program (EasyRPG's way), not inside sqIDE. Is that split right?
+   own program (EasyRPG's way), not inside sqIDE. Is that split right? From Jesse: No, swIDE needs a general plugin system so it can add screens and features. The stage, model, telegraph abstraction should make the reasonable. I dont want to have to reinvent features ill need in the editor. for example what if the engine needs a change that requires a recompile? it needs an ide. Plus i was inspired by cdda’s development strategy.
 8. **Sprint order for agents:** Sprints 9 to 11 (agents, the VM,
    dialogue) come after the editor's sprints in this plan. Should they come
    first, right after the player runs on the phone, so the first game is
-   built around them?
+   built around them? ya, lets get the shape right before we go building tools for it.
 
 ### Open questions from Jesse's agent notes
 
@@ -525,7 +587,7 @@ Carried over from section 16 of his notes, to be answered by experiment in
 the review notes and Sprints 3 and 9 to 11:
 
 1. Is the weighted graph a general directed graph, a ring, or a graph with
-   cyclic substructures?
+   cyclic substructures? I was thinking a table of
 2. Does the graph score candidate actions, activate intermediate concepts,
    or control transitions?
 3. Does the HFSM choose candidate actions, or does it only establish the
@@ -547,3 +609,8 @@ the review notes and Sprints 3 and 9 to 11:
     deception, and malformed input?
 12. What event and relationship data should be persisted, and what can be
     derived or cached?
+
+Here is a summary of my conversation with an agent regarding your questions. This was a discussion so take what you need from it, but doesnt consider it absolute:
+
+(Jesse's summary, "Emergent Worlds & Simulation Architecture", is kept
+word for word in [research/emergent-worlds-summary.md](../research/emergent-worlds-summary.md).)

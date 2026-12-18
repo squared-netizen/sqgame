@@ -165,6 +165,9 @@ words. What they settle:
   situation, plus a "type your own answer" box with shaded completion that
   a campaign can turn off, over standard verbs like CDDA's (reload,
   unload, wear, wield) (his note on Sprint 11).
+- **The tile map editor** is a library, like sqgui, that can also ship as
+  its own app. sqIDE builds it in from source, as it does sqgui, and the
+  sqIDE sqgame plugin supplies only data and commands (Jesse, 2026-12-18).
 - **Editor and engine:** the engine is its own program; the sqgame
   plugin, through sqIDE's general plugin system, adds the editor's screens
   and features and starts it, and sqIDE rebuilds it when its code changes
@@ -189,6 +192,33 @@ His notes are kept word for word in [research/world-design-notes.md](../research
 - **Top-down generation with detail on demand:** a world's resources and hard limits (climate, average temperature, water) shape its population growth, food, industry and material flows, which set how many farms, power plants and factories it needs. Those are counted and aggregated at the world level, and the city and its communities are generated from the counts. A place is simulated only as finely as it matters: an office tower is a productivity modifier for its city until the player enters its region; then it gets staff, managers, schedules and a tycoon-style simulation the player can join, and its state is kept and brought up to date when they come back, years later.
 - **An origin story as the tutorial:** the player character's early life is played as a sequence that sets who they are, for example growing up to work at the light industrial plant beside a parent.
 - **Priorities for sqgame:** speed, RAM, extensibility, developer ergonomics, its own order rather than squared's (RAM, speed, developer ergonomics, extensibility). Jesse chose this on 2026-12-18 (question 9); RAM stays within the 2 GB cap.
+
+## Jesse's HUD sketch (2026-12-18)
+
+His sketch, nine photos and a transcription, is in
+[research/hud-sketch/](../research/hud-sketch/README.md). He wants the HUD
+"almost fully programmable". What it sets:
+
+- **Panels pinned to corners and edges over the map**, which moves under
+  them: the log (top left), status with stamina, mana and energy (top
+  right), a directional touch pad (bottom left), three swipe keys (bottom
+  right), a compass (top centre), and the Settings button, minimap and
+  Action Pane button (bottom centre). This is the layering-with-alignment
+  layout (GUI editor question 5).
+- **Edge tabs** open full-screen tabbed sheets: the social sheet
+  (relationships, factions, quests) from the left, the character sheet
+  (stats, conditions, skills, traits) from the right.
+- **Tap a panel for its full view**: the log, the map, or the full
+  conditions sheet from the status panel.
+- **The actor in the centre** (Jesse, 2026-12-18); **tap any tile** to act
+  as tapping the actor and walk there, by default.
+- **Swipe keys** that work like CleverKeys: a tap and eight swipes per key,
+  so three keys give 27 bindings (1: interact, attack, use, activate; 2:
+  user-defined; 3: inventory). Settings and the Action Pane button are
+  swipe keys too. Every binding can be changed in Settings.
+- **Programmable:** the HUD is a layout a universe or campaign carries and
+  can change, made in the GUI editor, with its panels, keys and bindings
+  as data.
 
 ## Jesse's agent architecture (design input)
 
@@ -364,8 +394,9 @@ itself. Question 8 asks whether these sprints come before the editor's.
   install.
 - Add-on cartridges (Jesse calls them plugins or DLC) that add to a
   published universe or campaign, from one sprite to a new dimension, like
-  Foundry's modules and CDDA's mods. Wanted (question 6); when they come
-  is still open.
+  Foundry's modules and CDDA's mods. Wanted (question 6). The cartridge
+  format allows for them from the start; making them in the editor comes
+  after the first game (Jesse, 2026-12-18).
 
 ### Extension options
 
@@ -616,6 +647,10 @@ the review notes and Sprints 3 and 9 to 11:
 
 1. Is the weighted graph a general directed graph, a ring, or a graph with
    cyclic substructures? I was thinking a table of
+   Jesse, 2026-12-18: "well i had a directed weighted graph idea. but lost
+   my notes." "the weights where a set i think". Leaning to a directed
+   graph whose edges each carry a set of weights; left open for review
+   entry 21 and Sprint 9 to settle by experiment.
 2. Does the graph score candidate actions, activate intermediate concepts,
    or control transitions?
 3. Does the HFSM choose candidate actions, or does it only establish the

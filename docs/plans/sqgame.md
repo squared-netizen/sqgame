@@ -13,7 +13,8 @@ against port, Aurora 4X, how other tools split setting from campaign) and
 editing, tile map editors). Jesse's agent design notes:
 [../research/agent-architecture-notes.md](../research/agent-architecture-notes.md);
 his summary of a later discussion about the plan's questions:
-[../research/emergent-worlds-summary.md](../research/emergent-worlds-summary.md).
+[../research/emergent-worlds-summary.md](../research/emergent-worlds-summary.md);
+his world and travel notes: [../research/world-design-notes.md](../research/world-design-notes.md).
 The plugin side rests on squared's extension
 plan (squared `docs/plans/extensions.md`).
 
@@ -175,6 +176,19 @@ words. What they settle:
 His summary of the later discussion describes evolving CDDA's code; Jesse
 confirmed on 2026-12-18 that sqgame is still a rewrite, so the summary is
 read as design input, not as the plan.
+
+## Jesse's world and travel notes (2026-12-18)
+
+His notes are kept word for word in [research/world-design-notes.md](../research/world-design-notes.md). He calls them evolving thoughts, with more on dynamic quests to come. What they add:
+
+- **A first setting:** players start at a far colony with one city, First Lansing, and one orbital station (mining, trade, starship docks and yards), in a system of three planets; the main planet has three moons. This is the natural home for the small first game.
+- **Planets are finite but made on demand:** a planet has a total surface area in squares, and squares are generated as they are needed, up to that number. No planet-wide map is generated, so long trips stay possible within space and processing limits. This bounds his earlier "never run out of map".
+- **Travel at every scale:** on foot, mounted, by land vehicle, boat, ship, aircraft, spacecraft, teleport or portal. The player picks a square or a destination on the overmap, or a named place they have visited from a list or a search. A route finder for that mode takes the first suitable route (not always the best one), straight where it can, or follows the player's waypoints, down to every square. The game fast-forwards, and travel stops when a choice is needed or an event fires. Unexplored or fogged land is crossed region by region, the player choosing each next step; roads, highways and trails are followed until they branch. Only the terrain the trip needs is generated.
+- **One way to describe systems:** everything is a system with equivalence classes and transition functions, so each Sprint 1 review note states its system's classes and transitions.
+- **Scales:** dimension, universe, galaxy, solar system, world, nation (land mass), city (region), community (local area), agent (player or NPC).
+- **Top-down generation with detail on demand:** a world's resources and hard limits (climate, average temperature, water) shape its population growth, food, industry and material flows, which set how many farms, power plants and factories it needs. Those are counted and aggregated at the world level, and the city and its communities are generated from the counts. A place is simulated only as finely as it matters: an office tower is a productivity modifier for its city until the player enters its region; then it gets staff, managers, schedules and a tycoon-style simulation the player can join, and its state is kept and brought up to date when they come back, years later.
+- **An origin story as the tutorial:** the player character's early life is played as a sequence that sets who they are, for example growing up to work at the light industrial plant beside a parent.
+- **Priorities he listed for sqgame:** speed, RAM, extensibility, developer ergonomics. squared's own order is RAM, speed, developer ergonomics, extensibility (question 9).
 
 ## Jesse's agent architecture (design input)
 
@@ -398,7 +412,8 @@ the system owns; its API; its boundaries (what it reads from and writes to
 other systems, and what it must never touch); its data and file formats;
 its RAM budget; how the editor controls it; how CDDA does it (with the
 files and their sizes), and Aurora 4X, EasyRPG or Jesse's agent notes
-where they apply; and the decision. Each note goes to Jesse; a system's code starts only after he
+where they apply; its equivalence classes and transition functions (Jesse,
+2026-12-18); and the decision. Each note goes to Jesse; a system's code starts only after he
 accepts its note.
 
 The systems, with the size of CDDA's code for each (rough, from file
@@ -407,7 +422,7 @@ names in CDDA's `src/`, so groups overlap a little):
 | # | System | CDDA reference, about |
 | --- | --- | --- |
 | 1 | Ids, data loading, inheritance, cartridges (universe, campaign, add-ons) | 9,800 lines (`json`, `generic_factory`, `init`, `mod_manager`) |
-| 2 | Coordinates and scales (tile, map, region, z-levels; later star system and galaxy) | 3,900 |
+| 2 | Coordinates and scales (tile, map, region, z-levels; Jesse's scales from dimension and universe down to community and agent) | 3,900 |
 | 3 | The tile map: terrain, furniture, fields, map memory | 12,800 |
 | 4 | The world map and regions (CDDA's overmap) | 19,600 |
 | 5 | Map generation and placed maps | 13,000 |
@@ -432,10 +447,12 @@ names in CDDA's `src/`, so groups overlap a little):
 | 24 | The relationship graph: directed, several dimensions, evidence-based (Jesse's notes) | not measured in CDDA |
 | 25 | The behaviour VM and evolution: instruction set, limits, seeds, traces, training (Jesse's notes) | none in CDDA |
 | 26 | Dialogue acts and PEG text: parsing player text, writing agents' words; sqedit's PEG engine (Jesse's notes) | none in CDDA |
+| 27 | Travel and fast-forward: every mode, routes, waypoints, stops, region-by-region travel through unexplored land, generating only what a trip needs (Jesse's notes of 2026-12-18) | CDDA's auto-travel is part of 13 |
+| 28 | Top-down world simulation and level of detail: world limits to counts of facilities, cities and communities from the counts, places simulated as finely as they matter and caught up when visited (Jesse's notes of 2026-12-18) | none in CDDA |
 
 - Repos: sqgame (the notes), squared (where a note finds something shared,
   such as the cartridge kinds).
-- Done when: all twenty-six notes are accepted by Jesse, and the boundaries
+- Done when: all twenty-eight notes are accepted by Jesse, and the boundaries
   between them are drawn in one map of the systems.
 
 ### Sprint 2: The core, headless
@@ -586,6 +603,10 @@ dialogue acts written as text by grammars that vary with the speaker.
    dialogue) come after the editor's sprints in this plan. Should they come
    first, right after the player runs on the phone, so the first game is
    built around them? ya, lets get the shape right before we go building tools for it.
+9. **sqgame's priorities:** your notes of 2026-12-18 list speed, RAM,
+   extensibility, developer ergonomics. squared's order is RAM, speed,
+   developer ergonomics, extensibility. Is sqgame's order meant to differ
+   from squared's, and where they pull apart, which wins?
 
 ### Open questions from Jesse's agent notes
 

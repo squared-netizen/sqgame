@@ -11,7 +11,7 @@ layout. i want it to be almost fully programmable."
 
 Some writing is faint; readings marked (?) are uncertain.
 
-Landscape screen, with the player (an X) in the middle of the map.
+Landscape screen, with the actor (an X) in the middle of the map; Jesse: "actor in the center".
 
 | Place | What is drawn |
 | --- | --- |

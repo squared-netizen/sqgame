@@ -207,7 +207,8 @@ His sketch, nine photos and a transcription, is in
   (stats, conditions, skills, traits) from the right.
 - **Tap a panel for its full view**: the log, the map, or the full
   conditions sheet from the status panel.
-- **Tap any tile** to act as the player and walk there, by default.
+- **The actor in the centre** (Jesse, 2026-12-18); **tap any tile** to act
+  as tapping the actor and walk there, by default.
 - **Swipe keys** that work like CleverKeys: a tap and eight swipes per key,
   so three keys give 27 bindings (1: interact, attack, use, activate; 2:
   user-defined; 3: inventory). Settings and the Action Pane button are

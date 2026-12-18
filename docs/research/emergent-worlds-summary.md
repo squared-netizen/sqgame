@@ -3,9 +3,9 @@
 > 2026-12-17 and kept here word for word. His note with it: "This was a
 > discussion so take what you need from it, but doesnt consider it
 > absolute". Where it differs from the plan (it describes a "Cataclysm
-> Engine" evolved from CDDA's code and a C++20 squared), the plan keeps
-> its decisions until Jesse says otherwise: sqgame is a rewrite with no
-> CDDA code, and squared is C++23.
+> Engine" evolved from CDDA's code and a C++20 squared), the plan's
+> decisions stand: Jesse confirmed on 2026-12-18 that sqgame is still a
+> rewrite with no CDDA code, and squared is C++23.
 
 # Emergent Worlds & Simulation Architecture
 

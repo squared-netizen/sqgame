@@ -172,8 +172,9 @@ words. What they settle:
   player's debug console), SpriteStudio (sprite animation, and how it fits
   with tweening), Dwarf Fortress (world history).
 
-Still open: how far to use his summary of the later discussion, which
-describes evolving CDDA's code rather than a rewrite.
+His summary of the later discussion describes evolving CDDA's code; Jesse
+confirmed on 2026-12-18 that sqgame is still a rewrite, so the summary is
+read as design input, not as the plan.
 
 ## Jesse's agent architecture (design input)
 

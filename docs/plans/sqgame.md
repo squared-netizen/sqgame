@@ -164,12 +164,15 @@ words. What they settle:
   situation, plus a "type your own answer" box with shaded completion that
   a campaign can turn off, over standard verbs like CDDA's (reload,
   unload, wear, wield) (his note on Sprint 11).
+- **Editor and engine:** the engine is its own program; the sqgame
+  plugin, through sqIDE's general plugin system, adds the editor's screens
+  and features and starts it, and sqIDE rebuilds it when its code changes
+  (question 7, decided 2026-12-18).
 - **References to read** for Sprint 1: libgdx's third-party console (the
   player's debug console), SpriteStudio (sprite animation, and how it fits
   with tweening), Dwarf Fortress (world history).
 
-Still open: what his answer to question 7 means for where the debug engine
-runs, and how far to use his summary of the later discussion, which
+Still open: how far to use his summary of the later discussion, which
 describes evolving CDDA's code rather than a rewrite.
 
 ## Jesse's agent architecture (design input)
@@ -576,6 +579,8 @@ dialogue acts written as text by grammars that vary with the speaker.
    mods), wanted from the start, or later? From Jesse: The Universe has 1 or more dimensions. When the player is in these dimensions the game rules work a certain way. and changing dimensionscan change the way the game works. Each dimension has a endless sky style galaxy, even if their is no real data there. For example, a little narative heavy story set in a small town doesnt need a galaxy of solar systems. A user who wants to author a little story shouldn’t have to worry about it, but the shape should be consistent across Campaigns. A small Adventure should function similarly to a full campaign. A ln Adventure or Campaign contains authored content and maybe specially choosen seeds. Unique characters and possibly seeded quests or since the game authors content carefully choosen agents and environments. A plugin or DLC adds to published Universes or Campaigns, they can be as small as changing a since sprite to as heavy as adding another dimension to a universe. For example, if a user wanted to add a Beyond the Supernatural plot to the small town Campaign they could.
 7. **The editor and the engine:** the editor starts the debug engine as its
    own program (EasyRPG's way), not inside sqIDE. Is that split right? From Jesse: No, swIDE needs a general plugin system so it can add screens and features. The stage, model, telegraph abstraction should make the reasonable. I dont want to have to reinvent features ill need in the editor. for example what if the engine needs a change that requires a recompile? it needs an ide. Plus i was inspired by cdda’s development strategy.
+   Decided 2026-12-18 (Jesse): the engine is its own program; the sqgame
+   plugin adds the editor screens and features to sqIDE and starts it.
 8. **Sprint order for agents:** Sprints 9 to 11 (agents, the VM,
    dialogue) come after the editor's sprints in this plan. Should they come
    first, right after the player runs on the phone, so the first game is

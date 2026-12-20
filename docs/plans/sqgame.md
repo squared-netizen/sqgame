@@ -16,7 +16,9 @@ his summary of a later discussion about the plan's questions:
 [../research/emergent-worlds-summary.md](../research/emergent-worlds-summary.md);
 his world and travel notes: [../research/world-design-notes.md](../research/world-design-notes.md);
 his GridWorld tile map prototype, mapped to the Sprint 1 systems:
-[../research/gridworld/README.md](../research/gridworld/README.md).
+[../research/gridworld/README.md](../research/gridworld/README.md);
+his entity, Cast and scale notes of 2026-12-20 (loose ideas, design
+input): [../research/entity-cast-scale-notes.md](../research/entity-cast-scale-notes.md).
 The plugin side rests on squared's extension
 plan (squared `docs/plans/extensions.md`).
 
@@ -277,14 +279,15 @@ What the notes propose, in short:
 | Relationship graph | 24 (new) |
 | Behaviour VM and evolution | 25 (new) |
 | Player text parsing and dialogue acts as text | 26 (new); 12 keeps authored events and dialogue |
-| Decision traces, replay, inspectors | 19 (widened) |
-| Fixed seeds, bounded work per turn | 6 (turns and the scheduler) |
+| Decision traces and inspectors | 19 (widened) |
+| Bounded work per turn | 6 (turns and the scheduler) |
 
 **How they fit the fixed rules.** Turns give the notes' budgets a natural
 unit: each agent gets a VM instruction limit and a cognition budget per
-turn, measured on the phone. A turn-based engine with fixed seeds can
-replay a run exactly, which the notes ask for and which question 5 already
-lists as a candidate hard constraint. RAM comes first in squared, so
+turn, measured on the phone. The notes ask for runs that replay exactly
+from a seed; Jesse set that aside on 2026-12-20 for bottom-up emergence,
+so replay is not a goal: each system is proven by its own tests and by
+valid input and output loops. RAM comes first in squared, so
 history needs the retention and summary rules the notes name before it
 can run for long.
 
@@ -476,7 +479,7 @@ names in CDDA's `src/`, so groups overlap a little):
 | 16 | The game loop and actions (`game.cpp`, `do_turn.cpp`, `handle_action.cpp`) | 18,800 |
 | 17 | Rendering and tilesets | 21,500 |
 | 18 | UI and input | 45,900 |
-| 19 | The debug console, test play, decision traces and replay from a seed | 18,200 |
+| 19 | The debug console, test play and decision traces | 18,200 |
 | 20 | Space: galaxy, jump points, survey, ship design, ship combat on tiles, colonies (Aurora 4X, Starfinder and Star Fleet Battles as references) | none in CDDA |
 | 21 | The agent model: one for player and NPCs; traits, values, state, goals; cognitive modes and budgets; HFSM and decision trees; the action interface (Jesse's notes) | CDDA's NPC and monster AI is part of 7 and 13 |
 | 22 | World history: events with stable ids and causes, retention and summaries (Jesse's notes; Dwarf Fortress as reference) | not measured in CDDA |
@@ -569,9 +572,9 @@ directed relationship graph with evidence-based updates; the agent
 inspector and history browser in the debug console.
 
 - Repos: sqgame, sqIDE (the inspector screens).
-- Done when: a headless scenario on a fixed seed (one agent finds supplies
-  missing and suspects another, as in the notes) replays the same way
-  twice, and the inspector shows why each agent's trust changed.
+- Done when: a headless scenario (one agent finds supplies missing and
+  suspects another, as in the notes) runs, tests check that each agent's
+  trust changes for the right reasons, and the inspector shows why.
 - from Jesse: use Dwarf fortress as inspiration.
 
 ### Sprint 10: The behaviour VM and training
@@ -629,6 +632,8 @@ dialogue acts written as text by grammars that vary with the speaker.
    entities and turns, which others? Candidates: one map grid size for all
    games, deterministic turns (same save and inputs give the same result),
    every entity saved whole. from Jesse: I like the idea of procedural map generation. With the use of seeds and templates. A nuclear power plant or a space port can have a few variants, but thwy dont have to be unique. Much like cdda. The player should never run out of map, ever. If they keep going the map keeps generating, maybe with some rules like expected global shape, and system blocks.
+   Decided 2026-12-20 (Jesse): deterministic turns are not a constraint.
+   From Jesse: "I was thinking bottom up emergence rather than seeds and re playability. I am not going to go to great lengths to make the game reproduceable. Its system based. so if each system works, which old school testing can determine, and each input / output loop is valid then the game works. Nonreproduction necessary"
 6. **Universe, campaign and add-ons:** is a third kind, an add-on that
    changes a universe without being a story (Foundry's modules, CDDA's
    mods), wanted from the start, or later? From Jesse: The Universe has 1 or more dimensions. When the player is in these dimensions the game rules work a certain way. and changing dimensionscan change the way the game works. Each dimension has a endless sky style galaxy, even if their is no real data there. For example, a little narative heavy story set in a small town doesnt need a galaxy of solar systems. A user who wants to author a little story shouldn’t have to worry about it, but the shape should be consistent across Campaigns. A small Adventure should function similarly to a full campaign. A ln Adventure or Campaign contains authored content and maybe specially choosen seeds. Unique characters and possibly seeded quests or since the game authors content carefully choosen agents and environments. A plugin or DLC adds to published Universes or Campaigns, they can be as small as changing a since sprite to as heavy as adding another dimension to a universe. For example, if a user wanted to add a Beyond the Supernatural plot to the small town Campaign they could.

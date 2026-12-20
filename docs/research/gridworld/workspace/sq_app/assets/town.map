@@ -1,0 +1,31 @@
+; town.map: reached through the east doorway of test.map. The train waits at the platform.
+; Walking off the west side (through the gap at (0,4)) goes back to test.map.
+
+[legend]
+. ground     floor
+# wall       blocks opaque
+= platform   floor
+
+[level 0]
+########################
+#......................#
+#..###......###........#
+#..#.#......#.#........#
+.......................#
+#..###..........====...#
+#...............====...#
+########################
+
+[anchors]
+west_gate    1 4 0
+town_station 17 5 0
+
+[edges]
+west test.map east_gate
+
+[entities]
+; The train carries whoever is aboard to each stop in turn (see Train in caretaker.cppm).
+entity 1 name="train" glyph="T" x=17 y=5 z=0 priority=8
+  Train maps=["harbor.map","town.map"] anchors=["harbor_station","town_station"] next=0 dwell=3 timer=3
+  Tint color=35
+entity 2 name="ball" glyph="*" x=10 y=4 z=0 priority=1

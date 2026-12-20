@@ -1,0 +1,21 @@
+; harbor.map: the train's other stop.
+
+[legend]
+~ water      blocks liquid
+. ground     floor
+= platform   floor
+
+[level 0]
+~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~
+~~..........~~
+~~..====....~~
+~~..........~~
+~~~~~~~~~~~~~~
+
+[anchors]
+harbor_station 5 3 0
+
+[entities]
+entity 1 name="crate" glyph="c" x=9 y=3 z=0 priority=1
+entity 2 name="gull" glyph="g" x=11 y=2 z=0 priority=2

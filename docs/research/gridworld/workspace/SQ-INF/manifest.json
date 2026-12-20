@@ -1,0 +1,37 @@
+{
+  "format": "squared-cartridge",
+  "format_version": 3,
+  "kind": "workspace",
+  "id": "local.gridworld",
+  "version": "0.1.0",
+  "title": "Gridworld",
+  "consumers": {
+    "square": {
+      "made_from": {
+        "generator": "squared-pg@0.1.0-alpha.6",
+        "template": "template.term.edu.cpp@0.3.0",
+        "kits": [],
+        "packages": [],
+        "framework": "1.0.0"
+      },
+      "roles": {
+        "app": "sq_app",
+        "build": "build"
+      }
+    },
+    "squared_pg": {
+      "parameters": {
+        "project_name": "Gridworld",
+        "namespace": "Gridworld",
+        "working_directory": "sq_app",
+        "generator_version": "0.1.0-alpha.6",
+        "template_id": "template.term.edu.cpp",
+        "template_version": "0.3.0",
+        "framework_version": "1.0.0",
+        "kit_list": "none",
+        "description": "A C++20 program for learning to code, built on the Squared framework."
+      },
+      "working_directory": "sq_app"
+    }
+  }
+}

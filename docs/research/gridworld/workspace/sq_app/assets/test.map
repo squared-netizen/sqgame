@@ -1,0 +1,97 @@
+; test.map: the world the Gridworld program starts from. Plain text, so edit it freely.
+; The format is described in sq_app/src/mapLoader.cppm (the map) and worldFile.cppm (cells and entities).
+;
+;   [legend]   one line per tile kind:  glyph  name  flags     (flags: blocks opaque liquid hazard floor climb)
+;   [level N]  one block per z-level, rows top to bottom; a space is empty air
+;   [cells]    cells that differ from their kind: light=, state=, seen=1, flags=
+;   [entities] each "entity N" line is followed by indented component lines
+;
+; Saving a game (Home > Save the game) writes every map you have visited into sq_app/assets/save/.
+; town.map and harbor.map are the other maps: walk out the east doorway, or ride the train.
+
+[map]
+width 18
+height 8
+
+[legend]
+. floor floor
+, cellar_floor floor
+# wall blocks opaque tex=0:16,0,16,16
+% rock blocks opaque
+~ water blocks liquid
+> stairs_down floor climb
+< stairs_up floor climb
+
+[level 1]
+
+[level 0]
+##################
+#......#.........#
+#......#.........#
+#...~..#.....>....
+#...~....#.......#
+#........#.......#
+#......#.#.......#
+##################
+
+[level -1]
+%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%,,,,,,%%
+%%%%%%%%%%,,,,,,%%
+%%%%%%%%%%,,<,,,%%
+%%%%%%%%%%,,,,,,%%
+%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%
+
+[anchors]
+; Stairs find each other by name, so they do not have to line up: > at (13,3) leads to < at (12,4).
+; (A stair tile with no link still works: it goes to the nearest stairs on the next level.)
+house_stairs  13 3 0
+cellar_stairs 12 4 -1
+east_gate     16 3 0
+
+[triggers]
+; x y z kind args [on=enter|leave|use]
+13 3 0 link cellar_stairs on=use
+12 4 -1 link house_stairs on=use
+5 1 0 named creak on=enter
+
+; Walking off the east side (through the doorway at (17,3)) arrives in town.map.
+[edges]
+east town.map west_gate
+
+[cells]
+; a lamp beside the door
+cell 3 1 0 light=200
+
+[entities]
+; Keeper marks the entity the player controls. tex= is a texture region (atlas:x,y,w,h); the
+; terminal ignores it and draws the character.
+entity 1 name="keeper" glyph="@" tex=0:0,0,16,16 x=1 y=1 z=0 priority=10
+  Keeper
+  Tint color=32
+entity 2 name="cat" glyph="c" x=3 y=5 z=0 priority=5
+  Hunger level=0 hungryAt=5
+  Senses radius=7
+  Mind food=[]
+  Tint color=33
+entity 3 name="kitten" glyph="k" x=4 y=2 z=0 priority=5
+  Hunger level=0 hungryAt=3
+  Senses radius=7
+  Mind food=[]
+  Tint color=33
+entity 4 name="fish" glyph="f" x=2 y=3 z=0 priority=1
+  Edible nutrition=6
+  Tint color=36
+entity 5 name="milk" glyph="m" x=8 y=2 z=0 priority=1
+  Edible nutrition=4
+  Tint color=36
+entity 6 name="apple" glyph="a" x=14 y=5 z=0 priority=1
+  Edible nutrition=3
+  Tint color=36
+entity 7 name="bone" glyph="b" x=12 y=3 z=-1 priority=1
+  Edible nutrition=5
+  Tint color=36
+entity 8 name="coin" glyph="$" x=1 y=5 z=0 priority=0
+entity 9 name="chest" glyph="C" x=15 y=3 z=-1 priority=2

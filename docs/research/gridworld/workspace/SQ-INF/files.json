@@ -1,0 +1,37 @@
+{
+  ".gitignore": {
+    "class": "seeded",
+    "origin": "template.term.edu.cpp",
+    "sha256": "7e4a4d80305a0dec5d10abad47301f247a959f90c88ae5ad8834ab4d88958329"
+  },
+  "AGENTS.md": {
+    "class": "seeded",
+    "origin": "template.term.edu.cpp",
+    "sha256": "d838f7b9a3c45924c0c8b61ec9d8b9d108452fceeb115d6cd8349512cb59b740"
+  },
+  "README.md": {
+    "class": "seeded",
+    "origin": "template.term.edu.cpp",
+    "sha256": "3f163440b1bc6febbd35232214e7f5c12bf4b5cc2523020462680b5c532c3700"
+  },
+  "build.lua": {
+    "class": "seeded",
+    "origin": "template.term.edu.cpp",
+    "sha256": "9eec2dee81ac8b42772d05dc93a41b30384fe36342d33572e2f9bffa2773abd5"
+  },
+  "sq/build/template.lua": {
+    "class": "generated",
+    "origin": "template.term.edu.cpp",
+    "sha256": "72d869410eb6763bae86ede75be6dc877f167c95355c58a615ae47bbe2f1a095"
+  },
+  "sq_app/README.md": {
+    "class": "seeded",
+    "origin": "template.term.edu.cpp",
+    "sha256": "3eefd5ded7277ea16a5877f7b315f2a464ef1db9745993706a7e993dfa3dd082"
+  },
+  "sq_app/src/main.cpp": {
+    "class": "seeded",
+    "origin": "template.term.edu.cpp",
+    "sha256": "f0b7407f8f8b8b75e24a23d5f8b87994c827adb786eb26e8e6dca3739c664662"
+  }
+}

@@ -14,7 +14,9 @@ editing, tile map editors). Jesse's agent design notes:
 [../research/agent-architecture-notes.md](../research/agent-architecture-notes.md);
 his summary of a later discussion about the plan's questions:
 [../research/emergent-worlds-summary.md](../research/emergent-worlds-summary.md);
-his world and travel notes: [../research/world-design-notes.md](../research/world-design-notes.md).
+his world and travel notes: [../research/world-design-notes.md](../research/world-design-notes.md);
+his GridWorld tile map prototype, mapped to the Sprint 1 systems:
+[../research/gridworld/README.md](../research/gridworld/README.md).
 The plugin side rests on squared's extension
 plan (squared `docs/plans/extensions.md`).
 

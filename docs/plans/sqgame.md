@@ -1,7 +1,8 @@
 # Plan: sqgame, a story engine with an editor and a player
 
-Status: **vision revised from Jesse's words of 2026-12-17 (evening); not yet
-confirmed. Decided: rewrite the engine (Jesse, 2026-12-17).** The earlier
+Status: **vision confirmed 2026-12-21** ("Confirm it"), as revised from
+Jesse's words of 2026-12-17 (evening). **Decided: rewrite the engine
+(Jesse, 2026-12-17).** The earlier
 vision (an editor and player on CDDA's engine, confirmed the same
 afternoon) is replaced by this one. Nothing is built until Sprint 1, a
 review of every system, is done and Jesse has accepted it. Process: squared `docs/guidelines/planning.md`.

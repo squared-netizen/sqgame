@@ -36,12 +36,12 @@ Status is one of: not started, draft (waiting for Jesse), accepted.
 
 | # | System | Note | Status |
 | --- | --- | --- | --- |
-| 1 | Ids, data loading, inheritance, cartridges, sharing | | not started |
-| 2 | Coordinates and scales | | not started |
-| 3 | The tile map | | not started |
-| 4 | The world map and regions | | not started |
-| 5 | Map generation and placed maps | | not started |
-| 6 | Time, turns and the scheduler; weather | | not started |
+| 1 | Ids, data loading, inheritance, cartridges, sharing | [01-data-and-cartridges.md](01-data-and-cartridges.md) | draft |
+| 2 | Coordinates and scales | [02-coordinates.md](02-coordinates.md) | draft |
+| 3 | The tile map | [03-tile-map.md](03-tile-map.md) | draft |
+| 4 | The world map and regions | [04-world-map.md](04-world-map.md) | draft |
+| 5 | Map generation and placed maps | [05-map-generation.md](05-map-generation.md) | draft |
+| 6 | Time, turns and the scheduler; weather | [06-turns-and-scheduler.md](06-turns-and-scheduler.md) | draft |
 | 7 | Entities at fine detail | [07-entities.md](07-entities.md) | draft |
 | 8 | Items | | not started |
 | 9 | Vehicles and ships | | not started |
@@ -50,8 +50,8 @@ Status is one of: not started, draft (waiting for Jesse), accepted.
 | 12 | Authored events, conditions and dialogue | | not started |
 | 13 | Pathfinding and movement | | not started |
 | 14 | Sight, light and sound | | not started |
-| 15 | Saving and loading | | not started |
-| 16 | The game loop and actions | | not started |
+| 15 | Saving and loading | [15-saving.md](15-saving.md) | draft |
+| 16 | The game loop and actions | [16-game-loop.md](16-game-loop.md) | draft |
 | 17 | Rendering and tilesets | | not started |
 | 18 | UI and input | | not started |
 | 19 | The debug console, test play and decision traces | | not started |
@@ -83,6 +83,10 @@ list grows as the notes are written.
 | Specification | Why it is needed |
 | --- | --- |
 | Data format | Every cartridge, the editor and the engine read the same files, so ids, kinds, inheritance and merge rules must be exact. |
+| Cartridge manifest and share pack | Universes, campaigns, adventures, add-ons and shared packs name what they need and must close over their references, from one character card to a universe (1). |
+| Coordinate ladder | Every spatial system converts between tile, chunk, block, region and world; one table of sizes keeps them in step (2). |
+| Map layout format | The tile map editor writes it and map generation reads it; rows, palettes, variants and nested pieces must be exact (5). |
+| Save format | Saves must load across engine and universe versions, with migrations (15). |
 | Entity model | Objects, creatures and agents share one layout that crafting, combat, saving and the editor all walk. |
 | Skill definition | Skills can be added, hidden or changed by data, and each states when it can be used (the design skill's invariant). |
 | Attribute and derived-value table | Every system that reads strength, speed or carry weight must use the same formulas and bands (29). |

@@ -42,7 +42,8 @@ and the entities on it.
 
 ```text
 VehicleKind  frame family (30) for designs, or a prototype grid of parts
-Vehicle      entity + part grid (position -> part stack) + facing + speed
+Vehicle      entity + part grid (position -> part stack) + heading (one of
+             eight, 45 degrees apart) + velocity (whole tiles per turn)
 Part         component (11) with role: frame, mount, wheel, engine, tank,
              seat, control, weapon, station, ...
 ```
@@ -55,7 +56,11 @@ move through tiles.
 
 ## 6. Equivalence classes and transitions
 
-Motion: parked, moving, skidding, crashed. Part condition per part.
+Motion: parked, moving, skidding, crashed. Moving keeps its velocity from
+turn to turn: engines and brakes change it a step at a time, and with no
+input the vehicle coasts. Steering turns the heading one 45-degree step,
+never a 90-degree snap (Jesse, 2026-12-22, open question 1). Part
+condition per part.
 Control: uncrewed, driven, autopiloted.
 
 ## 7. Boundaries
@@ -87,8 +92,13 @@ relations (30) so vehicles can be designed in play.
 
 ## 11. Open questions
 
-1. Should vehicles move tile by tile each turn (simple, my pick for the
-   first game) or carry sub-tile momentum like CDDA?
+1. Settled 2026-12-22. Asked to pick tile by tile, whole-number momentum
+   with eight headings, or CDDA-style sub-tile momentum, Jesse answered:
+   "I dont know. I dont want turns to be 90 degree angles. 45 degree may
+   be fine. but your whole number momentum sounds fine otherwise." So:
+   whole-number momentum, eight headings, and a vehicle turns 45 degrees
+   at a time. He was unsure, so this stays easy to revisit. How many
+   45-degree steps a vehicle may turn in one turn at speed is open.
 
 ## 12. End goal and extension options
 

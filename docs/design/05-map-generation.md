@@ -87,10 +87,9 @@ plus procedural fillers; generate once, store the result.
 
 ## 11. Open questions
 
-1. Block size: 64 m (system 2's proposal) means layouts of 64 by 64
-   characters, larger than CDDA's 24. Should layouts be authored at a
-   smaller piece size (for example 16) and assembled into blocks? My pick:
-   yes, layouts in 16-tile pieces.
+1. Settled 2026-12-22, his words "16 by 16 pieces": layouts are authored
+   as 16 by 16 pieces (one chunk each), and generation assembles them into
+   64 m blocks; a piece can be reused across layouts.
 
 ## 12. End goal and extension options
 

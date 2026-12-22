@@ -203,6 +203,18 @@ So:
 - **Concealed is not safe from indirect attacks:** a creature behind cover
   can still be hit by indirect attacks such as grenades.
 
-Held open (asked of him the same day): is awareness one creature's
-knowledge of a particular other creature (as his example describes), an
-observer's overall alertness (as the question described), or both?
+Asked the same day whether awareness is one creature's knowledge of a
+particular other creature (as his example describes), an observer's
+overall alertness (as the question described), or both, as two states:
+alertness (how watchful an agent is now, set by activity and raised by
+noise or oddness, feeding the stealth check) and awareness of a creature
+(per pair, in steps: unaware, knows it's around, knows where, can see it;
+only the last allows a direct attack, "knows where" allows indirect ones
+like grenades), he answered, word for word:
+
+```text
+Yes, both
+```
+
+So awareness is two states, both held by every creature: alertness, and
+awareness of each other creature.

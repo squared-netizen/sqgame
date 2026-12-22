@@ -108,6 +108,12 @@ A share pack is a cartridge of kind `share`; a single character card is a
 share pack whose one record is a bible entry, also carried inside a PNG
 card for sharing as an image (31).
 
+Art in a share pack (Jesse, 2026-12-22, "Only new art", open question 2):
+a pack carries only the sprites its own records add. Sprites from the
+universe it depends on are referred to by id. A receiver who lacks a
+sprite sees a fallback picture, named in the record as CDDA's
+`looks_like` does, so no tile is ever blank.
+
 RAM: records are loaded into typed arrays by kind and indexed by int id;
 strings are interned. Only the universe and campaign in play are loaded.
 
@@ -178,8 +184,10 @@ before writing a share pack.
 
 1. Settled 2026-12-22, his words "JSON only": records are JSON only; logic
    stays in the engine's resolution functions.
-2. Should share packs carry art (sprites) by default, or only by choice
-   (size on the phone)?
+2. Settled 2026-12-22. Asked whether a share pack carries its art
+   (always, only new art, or the sharer's choice), Jesse picked "Only new
+   art" (the option's label): new sprites go in, the rest are referred to
+   by id, and a missing sprite falls back to another picture.
 
 ## 12. End goal and extension options
 

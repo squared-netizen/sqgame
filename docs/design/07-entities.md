@@ -62,7 +62,9 @@ and team behaviour were the cost.
 - **Bodies:** body plans from data, placed under the engine's creature
   types and subtypes (29). Each body part has tissue layers made of
   materials and functions (manipulate, walk, see, hear, breathe), and is
-  where injuries and wounds sit.
+  where injuries and wounds sit (a broken left arm). Body parts have no
+  hit points of their own: the pools are per creature ("Per creature",
+  Jesse, 2026-12-22).
 - **Pointwells** (Jesse, 2026-12-22; `docs/research/pointwells-notes.md`):
   every living thing, creature or agent ("Every living thing"), has two
   pools: hit points (HP, lethal damage) and personal damage capacity
@@ -97,7 +99,8 @@ Entity        handle (index + generation), world id (64-bit, never reused)
 Components    plain structs: Body, Mind (agents), SimpleMind (creatures),
               Frame (objects), Contents, Wear, Faction, CastRole, ...
 BodyPlan      data: parts, each with tissue layers (material, thickness),
-              hit points, functions, attachment
+              functions, attachment, injuries and wounds on it
+              (no hit points of its own: HP and PDC are per creature)
 SpeciesDef    data: subtype, body plan, size, simple behaviours,
               attribute ranges, diet, senses
 Summary       the record kept when an entity leaves full detail: world id,
@@ -199,10 +202,9 @@ are in the first slice (2026-12-22) as body parts and implants.
    an uplifted animal), or are the kinds fixed for life?
 2. How deep should tissue layers go for the first game: three (skin, flesh,
    bone; my pick) or Dwarf Fortress's finer layers?
-3. Jesse's HP and PDC are pools for the whole creature, while this note
-   (after CDDA) gave each body part its own hit points. Do body parts keep
-   their own hit points, or only carry injuries and wounds, with the two
-   pools for the whole creature (my pick)?
+3. Settled: "Per creature" (Jesse, 2026-12-22). One pair of HP and PDC
+   pools per creature; body parts carry injuries and wounds but have no
+   hit points of their own.
 
 ## 12. End goal and extension options
 

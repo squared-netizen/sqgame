@@ -106,6 +106,9 @@ The engine owns:
   data can do to them; changing one (renaming it, retuning how it grows)
   is an engine change made by recompiling (Jesse, 2026-12-22: "core
   skills can only be hidden, unless they wish to recompile the engine").
+- **Core traits:** a short list of personality trait dimensions fixed in
+  the engine (Jesse, 2026-12-22, "Short fixed list"; note 21), hidden or
+  added to by a universe as skills are.
 - **Universe skills:** skills a universe adds for its own content, read by
   its recipes, events and dialogue; data may add, hide and change these.
   Jesse's example (2026-12-22): law enforcement and criminal skills for a

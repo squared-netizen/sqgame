@@ -117,8 +117,27 @@ The engine owns:
   dialogue act naming it).
 - **Outcomes:** every skill use resolves to a signed integer outcome,
   positive for success and negative for failure, read through bands of
-  three with words (Jesse: 1 to 3 partial, -1 to -3 botched; the meaning
-  of 0 and the bands beyond ±3 are open, question 2).
+  three with words (Jesse, 2026-12-22: 1 to 3 partial, -1 to -3 botched,
+  and "the bands continue"; 0 "means nothing happended, wasted effort,
+  not failure not success. Think failure but without consequences").
+  Draft names for the bands he has not named, for him to change:
+
+  | Outcome | Band | Reads as |
+  | --- | --- | --- |
+  | 13 and up | 5 | legendary |
+  | 10 to 12 | 4 | masterful |
+  | 7 to 9 | 3 | excellent |
+  | 4 to 6 | 2 | clean success |
+  | 1 to 3 | 1 | partial (Jesse) |
+  | 0 | 0 | nothing happened, effort wasted (Jesse) |
+  | -1 to -3 | -1 | botched (Jesse) |
+  | -4 to -6 | -2 | failed, with a cost |
+  | -7 to -9 | -3 | disastrous |
+  | -10 and below | -4 | catastrophic |
+
+  The band is (outcome + 2) / 3 for positive outcomes and (outcome - 2) / 3
+  for negative ones, in integer division that truncates toward zero (as
+  C++ does), capped at 5 and -4, so the arithmetic stays in integers. A universe may give a skill its own words for each band.
 - **Concealed failure:** a skill's definition can say that failure is
   hidden from the player, who then gets a result, not a score (Jesse's
   interrogation example: a failed interrogation does not say it failed;
@@ -293,10 +312,9 @@ as forms. The debug console sets any character's attributes and skills.
 
 1. Stamina's source: Endurance (assumed in this note), or something
    else? Only worth asking if Jesse's notebook says otherwise.
-2. Outcome bands: what does 0 mean, and which bands sit above 3 (clean,
-   masterful?) and below -3? Asked 2026-12-22.
-   Also asked: is Spellcraft (magic) a core system with invariant resolution
-   functions, or a universe's added skill? Asked 2026-12-22.
+2. Settled 2026-12-22: 0 is wasted effort without consequences and the
+   bands continue in threes; magic is a core system, built later (only the
+   draft band names above are left for Jesse to change).
 3. Is skill rust on, off, or a campaign setting (CDDA made it a setting)?
 4. Which creature types sit at the top of the tree? A first proposal:
    humanoid, beast, avian, aquatic, arthropod, plant and fungus, construct

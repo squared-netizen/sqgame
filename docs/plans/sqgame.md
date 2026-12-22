@@ -280,8 +280,10 @@ It started Sprint 1 and decides:
   the map system proves it can handle very different scales before much
   else is built. Cybernetics are in it; psychic powers are a core system
   that comes later. Entities can be larger than one square, as in
-  tabletop games. 1 m "voxel" tiles (1 m levels) are being considered, in
-  a z-level tile engine, not true 3D
+  tabletop games. Cells are storey cells, chosen over 1 m "voxel" cubes
+  ("Yes, storey cells"): 1 m by 1 m by one storey, all the same size so
+  volume is even, one z-level a storey, a person one cell, slopes made of
+  shaped cells with integer heights. A z-level tile engine, not true 3D
   ([research/first-slice-and-tiles.md](../research/first-slice-and-tiles.md)).
 - **Integers wherever they can reasonably be used** (Jesse, 2026-12-22),
   to avoid floating point's inaccuracy. Every quantity has an integer

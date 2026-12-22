@@ -78,9 +78,13 @@ Cell layout is 8 bytes (a static check); fields spread and decay by their
 rules on table cases; breaking each terrain gives what its definition
 says; a chunk round-trips through compression unchanged.
 
-Cell shapes (pending Jesse's answer on 1 m levels): with 1 m levels a
-cell can have a shape (full, half-height, stairs or ramp facing one of
-four ways), so slopes are made of cells, as in Minecraft. Storage: chunks
+Cell shapes (Jesse, 2026-12-22, "Yes, storey cells"): every cell is
+1 m by 1 m by one storey, all the same size, so each holds the same
+volume for fluids, gas and mass. A cell has a shape (full, half, ramp or
+stairs facing one of four ways, low ceiling) and a floor or top height in
+whole-number steps inside the cell, so slopes are made of shaped cells
+and heights stay integers. Volume for fluids and gas is the cell's open
+part, worked out from its shape in integer units. Storage: chunks
 as palettes with a single-value shortcut (Minecraft's sections, Veloren's
 default block), so the 8-byte cell is the logical cell and storage is
 about a byte a cell or less (`docs/research/first-slice-and-tiles.md`).

@@ -24,9 +24,9 @@ speaking of maps. The tile grid needs to be able to handle entities larger than 
 - **Psychic powers are a core system, later.** Cybernetics are in the
   first slice and prove some of the same mechanics first.
 - **Entities larger than one square,** as in tabletop games.
-- **Open:** 1 m cubic tiles, the same size on every axis. Jesse is unsure
-  whether that is reasonable; the logical space need not match the code's
-  storage.
+- **Settled later the same day: storey cells.** Not 1 m cubes. Cells are
+  all the same size, 1 m by 1 m and one storey tall, so every cell keeps
+  an even volume (see "Settled: storey cells" below).
 
 ## Research: tile and level sizes in other games
 
@@ -140,6 +140,44 @@ does; footprints in whole cells on all three axes (tabletop sizes as the
 default set); chunks stored as palettes with a single-value shortcut; and
 nested grids for ships, stations and scales, each placed in its parent
 map. The cell question is the one put to Jesse.
+
+## Settled: storey cells
+
+Asked whether levels are 1 m tall (1 m cubes), storey-high as in CDDA, or
+1 m cubes that can be partly filled, Jesse wrote (2026-12-22):
+
+```text
+I like the idea of even volume, but is it actually the best choice?
+```
+
+The answer given to him: even volume does not need cubes, only cells that
+are all the same size, and a 1 m by 1 m by storey-high cell gives that
+too. 1 m tall levels cut every room into three layers on screen, make
+every person two cells tall (so every agent is a multi-level entity, and
+crouching, doors and climbing get harder), and give line of sight, shots
+and falls about three times as many layers to check, on a phone. The
+recommendation was uniform cells 1 m square and one storey tall (around
+3 m), each with a shape (full, half, ramp, stairs, low ceiling) and its
+height in whole-number steps inside the cell. He replied:
+
+```text
+Yes, storey cells
+```
+
+**Decision:**
+
+- Every cell is 1 m by 1 m by one storey (about 3 m; the exact height is
+  a specification detail). All cells are the same size, so each holds the
+  same volume for fluids, gas and mass.
+- One z-level is one storey, which is one layer on screen.
+- A person fits in one cell.
+- A cell has a shape (full, half, ramp, stairs, low ceiling) and a floor
+  or top height in whole-number steps inside the cell, so slopes are made
+  of shaped cells and stay integers.
+- Not 1 m cubes, and not Roblox-style partial fill. The proposal above
+  stands except for its cubic cells: palettes, footprints and nested
+  grids carry over, with footprints counted in levels only for things
+  taller than a storey.
 
 ## Sources
 

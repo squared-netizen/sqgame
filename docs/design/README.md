@@ -63,7 +63,12 @@ gets a short summary, and he accepts or corrects it as a whole.
 1. **World and map:** 2, 3, 4, 5, 6, 13, 20, 27. Accepted 2026-12-22
    ("Accept group 1"), including our parts: the four thread groups,
    A* pathfinding and space as more scales.
-2. **Agents and minds:** 21, 23, 24, 25, 29.
+2. **Agents and minds:** 21, 23, 24, 25, 29. Accepted 2026-12-22
+   ("Accept group 2"), including our parts: four capacity tiers, Focus as
+   the thinking budget, memories and relationships as proposed, the
+   behaviour VM as optional, and note 29's assumptions (stamina from
+   Endurance, theory doesn't rust, the draft band names, a squadmate
+   refusing an order).
 3. **Combat and bodies:** 7, 10, 14.
 4. **Crafting and design:** 8, 9, 11, 30.
 5. **Dramas and history:** 12, 22, 26, 28, 31.
@@ -91,15 +96,15 @@ gets a short summary, and he accepts or corrects it as a whole.
 | 18 | UI and input | [18-ui-and-input.md](18-ui-and-input.md) | draft |
 | 19 | The debug console, test play and decision traces | [19-debug-console.md](19-debug-console.md) | draft |
 | 20 | Space | [20-space.md](20-space.md) | accepted |
-| 21 | The agent model and the Mind | [21-agent-model.md](21-agent-model.md) | draft |
+| 21 | The agent model and the Mind | [21-agent-model.md](21-agent-model.md) | accepted |
 | 22 | World history | [22-history.md](22-history.md) | draft |
-| 23 | Memories, beliefs and news | [23-memories-and-news.md](23-memories-and-news.md) | draft |
-| 24 | The relationship graph | [24-relationships.md](24-relationships.md) | draft |
-| 25 | The behaviour VM and evolution | [25-behaviour-vm.md](25-behaviour-vm.md) | draft |
+| 23 | Memories, beliefs and news | [23-memories-and-news.md](23-memories-and-news.md) | accepted |
+| 24 | The relationship graph | [24-relationships.md](24-relationships.md) | accepted |
+| 25 | The behaviour VM and evolution | [25-behaviour-vm.md](25-behaviour-vm.md) | accepted |
 | 26 | Dialogue acts and PEG text | [26-dialogue-acts.md](26-dialogue-acts.md) | draft |
 | 27 | Travel and fast-forward | [27-travel.md](27-travel.md) | accepted |
 | 28 | Top-down world simulation, scaling and reducing | [28-scaling-and-reducing.md](28-scaling-and-reducing.md) | draft |
-| 29 | Skills, attributes, creature types and action verbs | [29-vocabulary.md](29-vocabulary.md) | draft |
+| 29 | Skills, attributes, creature types and action verbs | [29-vocabulary.md](29-vocabulary.md) | accepted |
 | 30 | The design skill | [30-design-skill.md](30-design-skill.md) | draft |
 | 31 | The Cast and dramas | [31-cast-and-dramas.md](31-cast-and-dramas.md) | draft |
 

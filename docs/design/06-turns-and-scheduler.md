@@ -92,6 +92,11 @@ early writes); a faster actor acts proportionally more often over many
 turns; timed events fire on their turn; fast-forward stops on each stop
 condition; weather stays within region bounds across a year.
 
+Jesse (2026-12-22), on the bubble modes: "views, but things like turns
+remain constant. The number of turns a pc or npc uses changes based on
+activity." A turn has one fixed length in every mode; an action's cost in
+turns depends on the activity, never on the mode's view.
+
 ## 10. Proposal
 
 CDDA's one-second turn with moves from speed, Nystrom's actions with

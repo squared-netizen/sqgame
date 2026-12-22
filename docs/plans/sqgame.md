@@ -285,6 +285,12 @@ It started Sprint 1 and decides:
   volume is even, one z-level a storey, a person one cell, slopes made of
   shaped cells with integer heights. A z-level tile engine, not true 3D
   ([research/first-slice-and-tiles.md](../research/first-slice-and-tiles.md)).
+- **Bubble modes are views of one game** (Jesse, 2026-12-22): social,
+  tactical, survival and thief are largely view and controls, because
+  three swipe keys (27 buttons) and two side drawers can't hold every
+  style of play; they can also affect states and how verbs behave. Turns
+  stay one length in every mode; how many turns an action takes varies
+  with the activity. Review entries 18, 28 and 6.
 - **Integers wherever they can reasonably be used** (Jesse, 2026-12-22),
   to avoid floating point's inaccuracy. Every quantity has an integer
   unit, and the data format names one rounding rule. A design constraint

@@ -39,6 +39,11 @@ quality, or some items need one), he picked "Only scale" (the option's
 label): anyone with the right tool qualities can make an item, and a
 process lets a business make many at a set rate after set-up time.
 
+Asked what "use qualities to create processes" means (rooms and crews,
+process records, or designed in play), he picked "Rooms and crews" (the
+option's label). So the mapping below, rooms supplying tool qualities and
+a place and crews supplying skill and labour, is now his choice.
+
 ## Research: Pathfinder Ultimate Campaign, rooms and teams
 
 From the rules reference (Rooms and Teams, Archives of Nethys legacy
@@ -65,8 +70,8 @@ site, read 2026-12-22):
 
 For sqgame this maps onto rooms as facility parts that supply tool
 qualities and a place, and teams as crews that supply skill and labour, so
-a business's process could be assembled from what its rooms and teams
-provide. That mapping is our suggestion, not yet his.
+a business's process is assembled from what its rooms and teams
+provide. He chose this mapping ("Rooms and crews", above).
 
 ## Sources
 

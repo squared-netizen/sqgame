@@ -36,7 +36,9 @@ edited in a form editor; loved by authors for being visual.
 
 ## 3. Responsibilities
 
-Triggers (on enter, leave, use, time, game event, death), conditions
+Triggers (on enter, leave, use, touch, notice, time, game event, death;
+those on tiles are placed through the tile map's trigger layer, 3, which
+also carries traps and links between maps), conditions
 (a fixed vocabulary of checks), effects (a fixed vocabulary of acts
 through owning systems), quests (goals, stages, rewards), authored
 dialogue trees with conditions and effects, and campaign variables.
@@ -96,9 +98,13 @@ extension option), not more JSON.
 
 ## 11. Open questions
 
-1. Where should the line sit between authored events (here) and the
-   plan's later Lua hooks? My pick: no expressions or loops in JSON; math
-   only through named checks the engine provides.
+1. Settled 2026-12-22, his words: "I think a fixed list for as many
+   trigger types as reasonable, maybe the most common for speed and ease.
+   But this is maybe where those later lua hook go." Causes, checks and
+   effects are fixed engine lists in JSON, covering the common cases fast;
+   what the lists can't cover is where the later engine-side Lua hooks go.
+   Records stay JSON ("JSON only", note 1); no expressions or loops in
+   JSON.
 
 ## 12. End goal and extension options
 

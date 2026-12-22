@@ -250,7 +250,8 @@ attribute pairs fit in 16 bytes. The definitions are loaded once.
   as Focus falls, by a rule in the engine.
 - **Skill states:** unknown, theory only, practised, hidden. Transitions:
   reading or being taught raises theory; doing raises practice up to a cap
-  set by theory; rust lowers practice when enabled; a universe hiding a
+  set by theory; rust lowers practice over unused time, always on in
+  every universe (Jesse, 2026-12-22, "Always on"); a universe hiding a
   skill moves it to hidden without changing its numbers.
 - **Verb validity:** valid, blocked by state (asleep, restrained, in the
   wrong mode), blocked by need (no tool, no target). Each verb's check
@@ -331,7 +332,9 @@ as forms. The debug console sets any character's attributes and skills.
 2. Settled 2026-12-22: 0 is wasted effort without consequences and the
    bands continue in threes; magic is a core system, built later (only the
    draft band names above are left for Jesse to change).
-3. Is skill rust on, off, or a campaign setting (CDDA made it a setting)?
+3. Settled 2026-12-22, his words "Always on": skills rust in every
+   universe, slowly losing practice when unused; theory does not rust.
+   The rate is for the skills spec.
 4. Settled 2026-12-22, his words "Eight types. Subtypes are granular,
    like Humanoid : Human.": humanoid, beast, avian, aquatic, arthropod,
    plant and fungus, construct and other, each with fine-grained

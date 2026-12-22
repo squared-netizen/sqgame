@@ -260,7 +260,8 @@ It started Sprint 1 and decides:
   Dexterity is hand-eye coordination.
 - **Shared core systems, invariant resolution functions** (Jesse,
   2026-12-22): every universe has the same crafting, combat, design,
-  vehicle piloting and similar systems; skills tied to them always exist,
+  vehicle piloting, stealth and similar systems (stealth: an opposed
+  check of stealth skill against perception and awareness); skills tied to them always exist,
   even when a universe hides them; the functions that resolve their
   actions are fixed in the engine, and universes feed them parameters.
   Core skills can only be hidden; changing one means recompiling the

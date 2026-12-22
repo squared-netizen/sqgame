@@ -129,3 +129,33 @@ Still open, asked of him the same day: does a mode only change the
 parameters fed to the fixed resolution functions (see
 [cast-skills-sharing-notes.md](cast-skills-sharing-notes.md)), never the
 functions themselves?
+
+## Later: modes and stealth (2026-12-22)
+
+Asked whether a mode only changes the parameters passed to the fixed
+resolution functions, never the functions, he answered, word for word:
+
+```text
+im not sure. I think the bonuses and systems remain the same. The only real change is interface. the stealth mechanics are tied to perception and the agents stealth skill and awareness, the function for determining success fail is always there. stealth is an invariant, every universe will have it. It may not be important in most cases, a pc skulking about a fastfood restaurant isnt likely yo be relavent beyond npcs noting it as wierd behavior. But if the npc is skulking about a corporate highrise maybe an agent calls security. and security guards doing a guard activity would be the agents opponent for the sealth activity. 
+
+
+That is my intention, what do you think?
+```
+
+What it decides:
+
+- **Stealth is an invariant core system;** every universe has it. Its
+  resolution function, which decides success or failure, is always there.
+- **Stealth is an opposed check:** the sneaking agent's stealth skill
+  against observers' perception and awareness.
+- **Activities supply the sides:** skulking is the sneaking agent's
+  activity; security guards doing a guard activity are its opponents.
+- **Context decides what follows:** skulking in a fast-food restaurant
+  is at most noted by NPCs as weird behaviour; skulking in a corporate
+  high-rise may get an agent to call security.
+
+Held open: he says here that "the only real change is interface" and
+that bonuses and systems stay the same, while his earlier answer said
+modes "can also affect states and they way the action verbs behave". The
+mode wording in notes 6, 18 and 28 stays as it is until he settles which
+holds. "awareness" is not yet defined (a state, an attribute or a skill).

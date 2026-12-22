@@ -99,8 +99,9 @@ The engine owns:
 - **Derived attributes:** computed from core attributes, body state, skills
   and equipment by formulas written in the engine.
 - **System skills:** every sqgame universe has the same core systems
-  (crafting, combat, design, vehicle piloting, communication and the
-  like), and the skills tied to them are invariant: they always exist,
+  (crafting, combat, design, vehicle piloting, communication, stealth and
+  the like; stealth named 2026-12-22), and the skills tied to them are
+  invariant: they always exist,
   even when a universe hides them (Jesse, 2026-12-22). Hiding is the most
   data can do to them; changing one (renaming it, retuning how it grows)
   is an engine change made by recompiling (Jesse, 2026-12-22: "core

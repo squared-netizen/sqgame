@@ -115,6 +115,12 @@ player-managed sharing because players wanted control.
   cut-scenes.
 - **Pacing:** how many dramas run and how often new ones start, like a
   storyteller's settings, chosen by the campaign.
+- **Hooks for the PC:** Jesse's authored games aim to involve the PC
+  ("the point will be to invlove the pc, at least in the sqgames i will
+  author"), so a campaign can offer ways into an elite's first node: a
+  job with an elite, a family tie, becoming a recognized opponent. A
+  slice-of-life player who takes none of them still feels dramas that
+  spiral.
 - **The character bible:** a player's own collection of characters kept
   outside any one save, from which characters can join a new game or be
   shared.
@@ -170,7 +176,13 @@ running at once is a campaign setting bounded by the phone's budget.
   history).
 - **The player character's place in a drama** (Jesse, 2026-12-22,
   "target, not actor"): absent (the usual case), or a target (a drama may
-  send the PC a job offer, a threat or a hit), never an actor.
+  send the PC a job offer, a threat or a hit), never an actor. A drama can
+  target the PC only when the PC is an elite or within an elite's first
+  node; otherwise it reaches the PC only through world-wide change when it
+  spirals (a civil war, an economic collapse).
+- **Drama scope:** local (its graph and the places they touch), or
+  spiralled (its effects reach the world at large and everyone in it).
+  How a drama spirals is a design question for the plot templates.
 - **Elite status:** not an elite; an elite (by the campaign, by rank, or
   by becoming a recognized opponent of an elite); no longer an elite
   (dead, or the opposition ends; open how).
@@ -240,8 +252,10 @@ it.
 
 1. Settled 2026-12-22: the player character is a target, never an actor.
    Settled the same day: elites are part of the Cast, which also holds the
-   PC and everyone the PC deals with regularly. Still asked of Jesse: can
-   a drama target a PC who is neither an elite nor within one node of one?
+   PC and everyone the PC deals with regularly. A PC outside an elite's
+   first node is not targeted directly; dramas reach them only by
+   spiralling into world-wide change (a civil war, an economic collapse).
+   Authored campaigns aim to pull the PC in.
 2. Who picks new dramas: a storyteller (RimWorld's idea, my pick, with
    the campaign choosing its pacing) or only the campaign's author?
 3. How does a character from the bible fit a universe that lacks their

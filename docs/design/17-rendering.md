@@ -42,8 +42,8 @@ It must never change the model.
 ## 4. Data
 
 Tileset (pages, sprite records with layers and variants), animation
-(parts, keys, interpolation, cell swaps), view settings (zoom, isometric
-or top-down).
+(parts, keys, interpolation, cell swaps), view settings (zoom). The view
+is top-down (Jesse, 2026-12-22, open question 1).
 
 ## 5. Inputs and outputs
 
@@ -53,7 +53,7 @@ frame time for the plan's measurements.
 ## 6. Equivalence classes and transitions
 
 Sprite page: unloaded, loading, resident, evicted. Animation: idle,
-playing, finished. View mode: top-down, isometric.
+playing, finished. View mode: top-down.
 
 ## 7. Boundaries
 
@@ -79,8 +79,8 @@ played on the screen's clock so turns stay discrete.
 
 ## 11. Open questions
 
-1. Top-down, isometric (UltiCa is isometric), or both as a setting? My
-   pick: both, since the tileset composer already handles UltiCa.
+1. Settled 2026-12-22. Asked to pick top-down, isometric or both as a
+   setting, Jesse answered "top down." Only top-down is in the design.
 
 ## 12. End goal and extension options
 

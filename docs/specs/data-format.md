@@ -1,6 +1,7 @@
 # Data format
 
-Version 1. Status: draft, waiting for Jesse. Design note 1.
+Version 1. Status: accepted 2026-12-22 (Jesse, "Accept data format"),
+including the parts marked ours. Design note 1.
 
 How every record a game needs is written as JSON: files, ids, kinds,
 inheritance, merging across cartridges, integer units, rounding and

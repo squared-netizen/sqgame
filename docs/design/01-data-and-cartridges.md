@@ -83,8 +83,9 @@ that refers to something missing; or change engine vocabulary (29).
 
 ## 4. Data
 
-Proposal: **JSON for records, Lua only for the small hooks the plan
-already allows**. JSON is what the editor's forms read and write, what
+Decided (Jesse, 2026-12-22, "JSON only"): **every record is JSON; Lua
+stays out of records**, and a few small engine hooks remain a later,
+separate decision. JSON is what the editor's forms read and write, what
 CDDA modders know, and what squared's tools already parse; Lua for data
 would make records programs, which the editor cannot edit as forms.
 
@@ -175,8 +176,8 @@ before writing a share pack.
 
 ## 11. Open questions
 
-1. JSON only for records (my pick), or JSON plus Lua for records that need
-   logic (CDDA's EOCs have grown into a small language in JSON instead)?
+1. Settled 2026-12-22, his words "JSON only": records are JSON only; logic
+   stays in the engine's resolution functions.
 2. Should share packs carry art (sprites) by default, or only by choice
    (size on the phone)?
 

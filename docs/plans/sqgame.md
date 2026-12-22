@@ -150,8 +150,9 @@ details):
 His answers and notes are in the Questions and Sprints sections in his own
 words. What they settle:
 
-- **Content format:** sqgame's own data-driven format (JSON, Lua or both),
-  built on what CDDA's format does well and badly. No reader for CDDA's
+- **Content format:** sqgame's own data-driven format, built on what
+  CDDA's format does well and badly. JSON only for records (Jesse,
+  2026-12-22: "JSON only"); logic lives in the engine. No reader for CDDA's
   JSON (question 1).
 - **Licence:** MIT, so others can make money from what they build
   (question 2).

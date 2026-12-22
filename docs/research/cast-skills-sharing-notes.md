@@ -281,3 +281,19 @@ A specialization
 
 So medical and biological research is a specialization of the design
 skill, and one research rule serves ships, implants and drugs alike.
+
+## Later: content is JSON only (2026-12-22)
+
+His question of 2026-12-17, "Could be lua or json, or some combination?",
+was put back to him with three options (JSON only, JSON plus Lua for
+records that need logic, Lua tables for everything), noting that his
+later answers put the rules in fixed engine functions with universes only
+supplying values. He answered, word for word:
+
+```text
+JSON only
+```
+
+So every record in a cartridge is JSON data; all logic lives in the
+engine's resolution functions. Lua stays out of records; a few small
+engine hooks remain a later, separate decision if a real use appears.

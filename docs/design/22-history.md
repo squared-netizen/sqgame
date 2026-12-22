@@ -85,8 +85,10 @@ with summaries, Dwarf Fortress-style prehistory for campaigns.
    answered: "The author decided, for the first universe and campaign it
    will be back to the founding." So history depth is each universe
    author's choice, and the first universe and campaign go back to the
-   colony's founding. Whether the decades from the founding to the start
-   of play are generated or authored is being asked.
+   colony's founding. Asked whether the decades from the founding to the
+   start of play are generated or authored, he answered "Generated". So
+   the author writes history up to the founding, and the years from the
+   founding to the start of play are generated.
 
 ## 12. End goal and extension options
 

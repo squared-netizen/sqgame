@@ -199,8 +199,12 @@ value the player can see on the character sheet. To try in Sprint 3.
    possession, which would come with magic and psychics later. So the
    player character changes only when a successor takes over or a power
    allows it; a tactical mode may let the player direct a squad, XCOM
-   style. How that squad control fits modes being "Interface only" is
-   being asked.
+   style. Asked how that fits modes being "Interface only" (orders, or
+   direct control), he picked "Orders" (the option's label): squadmates
+   keep their own minds, and tactical mode is an interface for giving them
+   direct orders each turn, so modes stay interface only (18). That a
+   squadmate with low morale or loyalty could refuse an order is our
+   suggestion, not yet his.
 3. His open questions on the weighted graph (directed, a set of weights per
    edge) stay with Sprint 9's experiments, as the plan says.
 

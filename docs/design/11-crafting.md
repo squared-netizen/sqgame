@@ -235,9 +235,11 @@ supply.
    picked "A little" (the option's label): each grade above a component's
    minimum adds a small whole-number bonus through that component, such as
    +1 accuracy for a rifle with a precision barrel.
-3. Partly settled 2026-12-22 by "Only scale": batch crafting with set-up
-   time is what a business's process does. Whether businesses are in the
-   first game is still open.
+3. Settled 2026-12-22. "Only scale" made batch crafting with set-up time
+   what a business's process does. Asked whether businesses are in the
+   first game (both kinds, NPC businesses only, or later), Jesse picked
+   "Yes, both kinds" (the option's label): NPC businesses run, and the PC
+   can build a workshop room by room and hire a crew.
 
 ## 12. End goal and extension options
 

@@ -491,7 +491,9 @@ itself. Question 8 asks whether these sprints come before the editor's.
   games Jesse authors aim to pull the PC in (2026-12-22).
 - **The design skill** (Jesse, 2026-12-21): players design new items in
   play (a drafting kit, table, studio or CAD) within trade-offs set by
-  simple proportions and inverse variation, instead of modding.
+  simple proportions and inverse variation, instead of modding. In-game
+  research is part of it, unlocking design families, features and better
+  values (Jesse, 2026-12-22).
 
 ### Could
 

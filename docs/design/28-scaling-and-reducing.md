@@ -219,9 +219,11 @@ catch-up.
 2. What is the universe level for? My pick for now: dimensions and the
    rules in force in each, plus galaxy-scale facts, updated rarely; a
    meta-game layer can wait.
-3. Store generated chunks (my pick, CDDA's way) or regenerate unchanged
-   chunks from their seed (smaller saves, but map generation must then be
-   repeatable for each chunk)?
+3. Settled by Jesse's Dec 20 words, not asked again: generated chunks are
+   stored (CDDA's way). Regenerating unchanged chunks from their seed
+   would need repeatable map generation, and he wrote "I am not going to
+   go to great lengths to make the game reproduceable." Chunk palettes
+   (3) keep stored chunks small.
 
 ## 12. End goal and extension options
 

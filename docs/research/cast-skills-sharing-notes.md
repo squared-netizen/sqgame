@@ -253,3 +253,24 @@ However, the point will be to invlove the pc, at least in the sqgames i will aut
   the point is to bring the PC in, so a campaign needs ways to draw the
   PC into an elite's first node (a job with an elite, a family tie, a
   recognized opposition).
+
+## Later: in-game research is part of design (2026-12-22)
+
+Asked whether in-game research (the lead researcher's off-the-books
+research in his Dec 20 drama) is its own core system after the first
+game, part of the design skill, or its own core system in the first
+slice, with his Dec 21 "For research we will look into real engineering
+tradeoff" read as the project's own design research rather than a game
+mechanic, he answered, word for word:
+
+```text
+Part of design
+```
+
+So in-game research belongs to the design skill: research unlocks design
+families, features and better values. He did not object to reading his
+Dec 21 line as the project's own research.
+
+Held open, asked of him the same day: how medical or biological research,
+such as the lead researcher's work on the native people, fits a design
+skill that so far reads as engineering.

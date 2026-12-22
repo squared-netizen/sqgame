@@ -472,8 +472,9 @@ itself. Question 8 asks whether these sprints come before the editor's.
   world at a turn boundary. Dramas run only among elites, never more than
   one relationship node deep (the elite's family, friends and coworkers);
   elites almost always relate to each other, and a recognized opponent of
-  an elite is an elite. A drama can target the PC but never acts for it
-  (2026-12-22).
+  an elite is an elite. A drama can target the PC but never acts for it.
+  The Cast holds every elite, the PC and everyone the PC deals with
+  regularly, so it can be large (2026-12-22).
 - **The design skill** (Jesse, 2026-12-21): players design new items in
   play (a drafting kit, table, studio or CAD) within trade-offs set by
   simple proportions and inverse variation, instead of modding.

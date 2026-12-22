@@ -188,3 +188,38 @@ consequences"). Magic is a core system, built later. sqgame focuses on one
 genre at a time, starting with space science fiction with a colonial plot.
 Names for the bands beyond partial and botched are not given; note 29
 proposes draft names.
+
+## Later: dramas, elites and the player character (2026-12-22)
+
+Asked whether a drama can aim at the player character (a target but never
+an actor, never a target, or a target only after contact), with his Dec 20
+"never need to interact" and "he must be eliminated" flagged as
+ambiguous, he answered, word for word:
+
+```text
+target, not actor, but they also change the world. Dramas only take place among elites and never more than 1 relationship nodes deep. With the first node always being the elites immediate family (whatever that means to that agent) friends, coworkers. Elites almost always have a relationship to eachother. even if they doesnt know eachother. for example, the Commander of Colonial security has a relationship with the leader of the Native Libration Front, even though they have never met. they are opponents. An recognized opponent to an elite is an elite.
+```
+
+### What it decides
+
+- **The player character can be a drama's target, never its actor.** A
+  drama can aim at the PC (a job offer, a threat, a hit) but never decides
+  what the PC does.
+- **Dramas also change the world,** not only the people in them.
+- **Dramas take place only among elites.**
+- **A drama's graph is never more than one relationship node deep.** The
+  first node is always the elite's immediate family (whatever family means
+  to that agent), friends and coworkers.
+- **Elites almost always have a relationship to each other,** even when
+  they have never met: the Commander of Colonial Security and the leader
+  of the Native Liberation Front are opponents.
+- **A recognized opponent of an elite is an elite.**
+
+### Still open
+
+Asked of him the same day, not yet answered:
+
+1. Are "elite" and "Cast member" the same set, or is the Cast a wider or
+   narrower group?
+2. Can a drama target a player character who is neither an elite nor
+   within one node of one?

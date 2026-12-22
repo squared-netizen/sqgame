@@ -142,9 +142,17 @@ player-managed sharing because players wanted control.
   job with an elite, a family tie, becoming a recognized opponent. A
   slice-of-life player who takes none of them still feels dramas that
   spiral.
-- **The character bible:** a player's own collection of characters kept
-  outside any one save, from which characters can join a new game or be
-  shared.
+- **The character bible:** a library of archetypes, character templates
+  that hold "the components of an agent" (Jesse, 2026-12-22,
+  `docs/research/character-bible-notes.md`). Authors add, hide, change or
+  delete archetypes. The storyteller uses them with procedural
+  generation to make a drama's characters and the elites, so a character
+  is "not completely random or arbitrary". The bestiary is the same for
+  creatures. Whether the bible also holds finished characters a player
+  can share is being asked.
+- **Roles:** a drama's parts are its roles (our word, proposed to him;
+  his "cast" there meant a drama's characters, who are not all Cast
+  members).
 
 It must never: run the player character (play is the player character's
 simulation); write to the world anywhere but at the handover; or let a
@@ -281,10 +289,13 @@ it.
    storyteller, only the author, or both), Jesse picked "Both" (the
    option's label): the author scripts the key dramas, and a storyteller
    fills in between them from templates.
-3. How does a character from the bible fit a universe that lacks their
-   species or skills: refuse, or adapt with a warning?
-4. Is the character bible per player across all universes, or per
-   universe?
+3. Superseded 2026-12-22: the bible holds archetypes, not a player's
+   portable characters, so the question of a character joining another
+   universe no longer fits (his answer and our view are in
+   `docs/research/character-bible-notes.md`). Being asked: does the bible
+   also hold the characters made from archetypes?
+4. Superseded with question 3: an author's bible belongs to a universe
+   and can be shared like any record.
 
 ## 12. End goal and extension options
 

@@ -1,0 +1,118 @@
+# 6. Time, turns and the scheduler; weather
+
+Status: draft, waiting for Jesse. Review entry 6 in the plan's Sprint 1.
+
+How time passes: the turn, who acts when, timed events, the threads that
+run dramas and the macro levels, and the turn boundary where their results
+land. Weather and the calendar ride on the same clock.
+
+## 1. Jesse's vision
+
+Hard constraint: play is turn-based everywhere, space included
+(2026-12-17). Dramas run "in the background on another thread at computer
+speed" (2026-12-20), handing their results to the world only at a turn
+boundary (agreed 2026-12-20). Travel fast-forwards until a choice is
+needed or an event fires (2026-12-18).
+
+## 2. What exists
+
+**CDDA:** one turn is one second; creatures have moves (100 a turn at
+normal speed) and act while they have them; `game::do_turn()` advances the
+clock, then weather, timed events, item wakeups, NPCs, monsters and the
+player's input, all in one function on one thread.
+
+**The energy system** (Angband, and Bob Nystrom's "A Turn-Based Game
+Loop"): each actor gains energy each pass, faster actors more; acting
+spends it; one code path for the hero and monsters; the UI hands the
+hero's next action to the engine, which returns when it has none, so the
+engine never waits on input. Actions return success, failure (no time
+spent) or an alternate action (walking into a door opens it).
+
+**squared** (earlier research): the model runs on its own thread; the
+turn is a model tick; `time::DeadlineQueue` holds timed events without
+allocating; the screen reads the model's latest state through the
+Telegraph.
+
+**CDDA weather:** region settings give base temperature, humidity,
+pressure and wind; a generator varies them through the seasons.
+
+## 3. Responsibilities
+
+- The clock: turns (one second each, CDDA's choice), the calendar and
+  seasons per world.
+- Who acts: CDDA-style moves per turn from speed (29's derived value),
+  one queue for every actor.
+- Timed events: a deadline queue.
+- **The turn boundary:** the one point each turn when worker threads'
+  results (dramas, macro levels) are applied, in a fixed order.
+- Worker threads: dramas and the faction, empire and universe levels each
+  step on their own schedule against a snapshot.
+- Fast-forward: many turns with no input, stopping on events (27).
+- Weather from region settings and the season.
+
+It must never let two threads write the same state, or let a worker
+thread's result land between turn boundaries.
+
+## 4. Data
+
+```text
+Clock        turn (64-bit), calendar per world
+ActorQueue   (next act time, entity) for actors in the bubble
+Deadlines    squared's DeadlineQueue: (turn, event)
+Workers      per worker: next step turn, snapshot version, results
+Weather      per region: temperature, humidity, pressure, wind, state
+```
+
+## 5. Inputs and outputs
+
+Gives: `now()`, `schedule(turn, event)`, `advance()` (one turn, called by
+the game loop), `fast_forward(until)`, `boundary()`. Reads acts from the
+action interface (21) through the game loop (16).
+
+## 6. Equivalence classes and transitions
+
+Turn phases: input wait, actors acting, timed events, boundary (worker
+results applied), end. Worker states: idle, stepping, results ready,
+results applied. Clock modes: normal, fast-forward, paused (menus).
+
+## 7. Boundaries
+
+16 calls `advance`; 31 and 28 run as workers; 27 drives fast-forward; 15
+saves the clock and queues.
+
+## 8. How the editor controls it
+
+The debug console sets the time, steps one turn, fast-forwards, pauses
+workers and forces a boundary.
+
+## 9. Tests that prove it
+
+A worker's results never appear before a boundary (a test build traps
+early writes); a faster actor acts proportionally more often over many
+turns; timed events fire on their turn; fast-forward stops on each stop
+condition; weather stays within region bounds across a year.
+
+## 10. Proposal
+
+CDDA's one-second turn with moves from speed, Nystrom's actions with
+alternates and an engine that never waits on input, squared's model
+thread and deadline queue, worker threads that apply results only at the
+boundary.
+
+## 11. Open questions
+
+1. Should the drama and macro workers share one thread (simpler, my pick
+   for the phone) or have one each?
+
+## 12. End goal and extension options
+
+Needed: clock, actor queue, deadlines, workers, boundary, fast-forward,
+weather. Extension: universes set day length and calendar; dimensions may
+run time differently.
+
+## Sources
+
+- [Bob Nystrom, A Turn-Based Game Loop](https://journal.stuffwithstuff.com/2014/07/15/a-turn-based-game-loop/).
+- CDDA's turn loop from the earlier research (`docs/research/sqgame.md`
+  section 1.7).
+- [CDDA region settings](https://docs.cataclysmdda.org/REGION_SETTINGS.html).

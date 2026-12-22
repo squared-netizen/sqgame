@@ -153,7 +153,10 @@ Points the research raises for later (not yet asked):
 - One DR per object, or one per damage type (CDDA has several)?
   Answered: per damage type, with ER for non-physical damage (question 7).
 - A single DR step is a factor of ten; materials between wood and steel
-  may want finer steps, or the same step with more S.D.C.
+  may want finer steps, or the same step with more S.D.C. Answered "Keep
+  10x" (2026-12-22): each DR point stays a tenfold step, and materials in
+  between differ by their SDC pool and thickness, not by DR (a brick wall
+  has wood's DR but far more SDC).
 
 Sources: [Rifts damage systems (World Anvil)](https://www.worldanvil.com/w/rifts-earth-npc-style-nonplayer/a/damage-systems-article),
 [Palladium forum: S.D.C. vs hit points](https://palladiumbooks.com/forums/viewtopic.php?p=3062623),

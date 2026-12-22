@@ -58,8 +58,10 @@ Tell me your thoughts
    damage adds another Injured condition, and they stack.
 5. Answered by the same message: worn armour gives the living creature
    an SDC pool and a DR; natural armour (hide, chitin) gives only the DR.
-   Still asked of him: what bleeding does once PDC is gone, since an
-   injury per tick could pile up fast.
+   Asked what bleeding does once PDC is gone (spill into HP as one
+   injury, spill in with an injury per tick, or the creature goes
+   down), he answered "One injury": the bleed keeps draining HP, but it
+   counts as a single ongoing Injured condition until it is treated.
 6. A sensitive flag for objects such as computers.
 
 ## Worked rule, as the notes now read

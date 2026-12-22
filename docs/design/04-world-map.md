@@ -94,16 +94,20 @@ network; generating the same region twice is never needed (it is stored).
 
 ## 10. Proposal
 
+World shape (Jesse, 2026-12-22): "A cylinder but treat the poles as
+edges." A planet or moon surface wraps east to west; its north and south
+ends are hard edges. Distances and neighbours wrap on the east-west axis
+only.
+
 Coarse fields for the whole world (Dwarf Fortress's idea, at low
 resolution), block kinds generated region by region on demand (CDDA's
 idea), constrained by the world's counts (Jesse's top-down idea).
 
 ## 11. Open questions
 
-1. Is the world's shape a sphere wrapped onto squares (hard on a square
-   grid; poles distort), a cylinder (wraps east to west), or a flat finite
-   map with edges? My pick: a cylinder, simple and familiar from strategy
-   games.
+1. Settled 2026-12-22, his words "A cylinder but treat the poles as
+   edges.": every planet and moon surface wraps east to west and has hard
+   edges at the north and south poles.
 
 ## 12. End goal and extension options
 

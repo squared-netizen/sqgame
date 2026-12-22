@@ -288,7 +288,9 @@ It started Sprint 1 and decides:
   tabletop games. Cells are storey cells, chosen over 1 m "voxel" cubes
   ("Yes, storey cells"): 1 m by 1 m by one storey, all the same size so
   volume is even, one z-level a storey, a person one cell, slopes made of
-  shaped cells with integer heights. A z-level tile engine, not true 3D
+  shaped cells with integer heights. A planet or moon surface is a
+  cylinder that wraps east to west, with the poles as hard edges ("A
+  cylinder but treat the poles as edges."). A z-level tile engine, not true 3D
   ([research/first-slice-and-tiles.md](../research/first-slice-and-tiles.md)).
 - **Bubble modes are interface only** (Jesse, 2026-12-22): social,
   tactical, survival and thief change view and controls, because three

@@ -153,6 +153,10 @@ player-managed sharing because players wanted control.
 - **Roles:** a drama's parts are its roles (our word, proposed to him;
   his "cast" there meant a drama's characters, who are not all Cast
   members).
+- **Filling roles, reuse first:** the storyteller fills each role with an
+  existing agent who meets the role's requirements, the Cast first, and
+  generates a new character from the role's archetype only when nobody
+  fits (Jesse, 2026-12-22, "Reuse first", open question 5).
 
 It must never: run the player character (play is the player character's
 simulation); write to the world anywhere but at the handover; or let a
@@ -296,6 +300,9 @@ it.
    and saved finished characters (his pick "Both", the same day).
 4. Superseded with question 3: an author's bible belongs to a universe
    and can be shared like any record.
+5. Settled 2026-12-22. Asked where a drama's characters come from (reuse
+   an existing agent who fits first, always generate new ones, or each
+   plot template says), Jesse picked "Reuse first" (the option's label).
 
 ## 12. End goal and extension options
 

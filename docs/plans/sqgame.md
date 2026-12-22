@@ -545,6 +545,8 @@ names in CDDA's `src/`, so groups overlap a little):
   such as the cartridge kinds).
 - Notes, progress and the list of specifications: [../design/README.md](../design/README.md).
   Entries 29 to 31 were added on 2026-12-21 from Jesse's notes of that day.
+  Progress: all 31 notes and a first map of the systems were drafted on
+  2026-12-22 and wait for Jesse's review.
 - Done when: all thirty-one notes are accepted by Jesse, and the boundaries
   between them are drawn in one map of the systems.
 

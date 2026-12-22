@@ -1,0 +1,94 @@
+# Jesse's Cast, skills, design skill and sharing notes (2026-12-21)
+
+> Jesse's message in the sqgame channel on 2026-12-21, kept here word for
+> word. It starts Sprint 1 ("we can start the system design and research
+> can begin in the background") and settles several points left open by
+> his notes of 2026-12-20
+> ([entity-cast-scale-notes.md](entity-cast-scale-notes.md)). Unlike
+> those notes, these are decisions, except where he says otherwise (the
+> firearm trade-offs are "a simple example, not a final design choice").
+
+## The notes
+
+```text
+we can start the system design and research can begin in the background. a lot needs designed and a few specifications will be needed. 
+
+The Cast includes the player. but they matter becuase they are the protagonist. They do not get automatically "simulated". Game play IS the simulation. As thenpc drags the reality bubble around , mixed with the dramas, and the macro simulation creates the story, the setting and the narrative.
+
+All skills, core attributes, derived attributes, creature types, subtypes, etc. will be hard coded into the game engine. as well as the action verbs; much like CDDA and similar roguelikes. Some things like skills can be added, hidden or changed, things like core attributes will be stable. 
+
+
+The design skill, is a skill. in what state the skill can be used will be defined in the skills definition. This one is an invariant. Thess are things we need to work out. Thr design skill will be a useful subsystem, like a pseudo game slash mod writer. We would use some relatively simple proportions and inverse variation function to determine whats possible. As a simple example, not a final design choice, firearms can trade recoil for power, rate of fire for heat, or something. For research we will look into real engineering tradeoff and game them. For crafting subsystem we will look into real manufacturing requirements and abstract them or game them like CDDA.
+
+
+As for players sharing content thats part of the systems design. players can share as little as a single character entery from their character bible to an entire ecosystem and beastiary, to an entire universe.
+```
+
+## What the notes decide
+
+1. **Sprint 1 has started** (2026-12-21). The system reviews and their
+   research run in the background; some systems will need written
+   specifications (the list is in [../design/README.md](../design/README.md)).
+2. **The player character is in the Cast, as its protagonist.** The PC
+   is never simulated automatically, in a drama or anywhere else: play
+   is the PC's simulation. The story, the setting and the narrative come
+   from three things together: the PC moving the reality bubble, the
+   dramas running in the background, and the macro simulation (the
+   faction, empire and universe scales).
+3. **The engine hard-codes its core vocabulary, as CDDA and similar
+   roguelikes do:** skills, core attributes, derived attributes,
+   creature types and subtypes, and the action verbs. Some of it can be
+   changed by data: skills can be added, hidden or changed. Core
+   attributes stay stable.
+4. **The design skill is a skill.** When and where it can be used (its
+   usable states) is set in its skill definition, and that rule is an
+   invariant. It works as a subsystem of its own, a kind of game and mod
+   writer inside the game: simple proportions and inverse-variation
+   functions decide which designs are possible. His example, which is
+   not a final choice: a firearm can trade recoil for power, or rate of
+   fire for heat.
+5. **Research real engineering and manufacturing, then game it.** The
+   design skill's trade-offs come from real engineering trade-offs,
+   abstracted into game rules. The crafting system's requirements come
+   from real manufacturing, abstracted or gamed the way CDDA does.
+6. **Sharing is part of the systems design.** Players can share any size
+   of content: one entry from their character bible, an ecosystem and
+   its bestiary, or a whole universe.
+
+## How this reads against the plan
+
+- **"Rules are data" is narrowed, not dropped.** The confirmed vision
+  says the engine "does not hard-code one game; the rules and content
+  come from data". After these notes, the engine fixes the vocabulary
+  every game uses (attributes, the base skills, creature types, verbs),
+  and universes, campaigns and add-ons supply the content and change
+  what the engine allows to change (skills). This matches CDDA, where
+  the four core stats and the action set live in C++ while skills,
+  species and most content live in JSON.
+- **One agent model still holds.** The PC uses the same agent model and
+  action checks as every NPC (his agent notes); what differs is that no
+  scheduler ever runs the PC's mind. The PC's choices come from the
+  player.
+- **Dramas never move the PC.** A drama may touch the world the PC lives
+  in (a hidden wing appears, an order of construction mechs arrives, in
+  his Dec 20 example), handing results over at a turn boundary, but it
+  never acts for the PC.
+- **Character bible** is a new term: a player's own collection of
+  characters, kept outside any one save, from which a single character
+  can be shared. Its shape is a question for review entry 1 and the
+  Cast note.
+
+## Where the notes touch the plan
+
+For the Sprint 1 review (`docs/plans/sqgame.md`, the table in Sprint 1):
+
+- **The PC in the Cast, dramas, the macro simulation:** entry 31 (the
+  Cast and dramas, new), with 21 (the agent model), 28 (scaling and
+  reducing) and 6 (turns and the scheduler).
+- **Hard-coded skills, attributes, creature types and verbs:** entry 29
+  (new), with 7 (entities) and 16 (the game loop and actions).
+- **The design skill and engineering trade-offs:** entry 30 (new), with
+  11 (crafting) and 29.
+- **Real manufacturing requirements in crafting:** entry 11.
+- **Sharing from one character to a universe:** entry 1 (data loading
+  and cartridges) and entry 31 (the character bible).

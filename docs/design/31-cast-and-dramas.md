@@ -100,7 +100,10 @@ player-managed sharing because players wanted control.
   the reality bubble they are practically and logically distinct. for
   example the dramas run at computer speed while the reality bubble runs
   on player actions." How a drama hands over to the bubble when it plays
-  out there is left to the drama spec.
+  out there is left to the drama spec. Computer speed means fast on the
+  game clock ("Game clock", Jesse, 2026-12-22): a drama computes as fast
+  as it can but never gets ahead of in-game time, and its results land at
+  turn boundaries (6).
 - **Dramas:** background simulations that start from a Cast member (or a
   few), a conflict and a plot, build a weighted graph of the people around
   them, run those people at a coarse time step on a worker thread, and

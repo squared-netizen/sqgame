@@ -89,7 +89,11 @@ player-managed sharing because players wanted control.
 
 - **The Cast:** which agents matter. A Cast member is an agent of the Cast
   tier (21), never counted away by scaling (28) and always tracked by
-  world id. The player character is the Cast's protagonist.
+  world id. The player character is the Cast's protagonist. Jesse
+  (2026-12-22): every elite is in the Cast, and the Cast also includes the
+  PC and everyone the PC interacts with on a regular basis, so it can be
+  large ("In some games the cast is quite large and sqgame will be no
+  different"). The Cast tier must stay cheap per member.
 - **Dramas:** background simulations that start from a Cast member (or a
   few), a conflict and a plot, build a weighted graph of the people around
   them, run those people at a coarse time step on a worker thread, and
@@ -161,8 +165,8 @@ running at once is a campaign setting bounded by the phone's budget.
   reshaped (the target is in the reality bubble, so it arrives as an
   event: the mechs come by truck through the gate, not already parked),
   dropped (the world has moved on: a node is dead, a place destroyed).
-- **Cast membership:** joined (by the campaign, a drama or the player's
-  dealings), active, left (dead or out of the story; the world id stays in
+- **Cast membership:** joined (by the campaign, by becoming an elite, or
+  by the PC dealing with them regularly), active, left (dead or out of the story; the world id stays in
   history).
 - **The player character's place in a drama** (Jesse, 2026-12-22,
   "target, not actor"): absent (the usual case), or a target (a drama may
@@ -235,7 +239,8 @@ it.
 ## 11. Open questions
 
 1. Settled 2026-12-22: the player character is a target, never an actor.
-   Still asked of Jesse: are elites and Cast members the same set, and can
+   Settled the same day: elites are part of the Cast, which also holds the
+   PC and everyone the PC deals with regularly. Still asked of Jesse: can
    a drama target a PC who is neither an elite nor within one node of one?
 2. Who picks new dramas: a storyteller (RimWorld's idea, my pick, with
    the campaign choosing its pacing) or only the campaign's author?

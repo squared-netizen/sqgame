@@ -215,11 +215,22 @@ target, not actor, but they also change the world. Dramas only take place among 
   of the Native Liberation Front are opponents.
 - **A recognized opponent of an elite is an elite.**
 
+### Settled: who is in the Cast
+
+Asked whether "elite" and "Cast member" are the same set, he answered,
+word for word:
+
+```text
+yes elites are the cost. but the cast also includes the pc and everyone the pc interacts with on a regular basis. In some games the cast is quite large and sqgame will be no different.
+```
+
+"cost" is read as "cast". So every elite is in the Cast, but the Cast is
+wider: it also holds the player character and everyone the PC interacts
+with on a regular basis. The Cast can be large. Dramas still run only
+among elites, so a Cast member who is not an elite is not a drama's
+centre (they may still be in an elite's first node).
+
 ### Still open
 
-Asked of him the same day, not yet answered:
-
-1. Are "elite" and "Cast member" the same set, or is the Cast a wider or
-   narrower group?
-2. Can a drama target a player character who is neither an elite nor
-   within one node of one?
+Asked of him the same day, not yet answered: can a drama target a player
+character who is neither an elite nor within one node of one?

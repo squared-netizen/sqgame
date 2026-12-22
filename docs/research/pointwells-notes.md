@@ -175,3 +175,8 @@ Sources: [Rifts damage systems (World Anvil)](https://www.worldanvil.com/w/rifts
 Asked whether body parts keep their own hit points (CDDA style) or only
 carry injuries and wounds, with one pair of pools per creature. His
 answer, word for word: "Per creature"
+
+Asked what HP and PDC derive from, offered: HP from Endurance and body
+size with PDC from Endurance and Strength; both from Endurance alone; or
+set per creature type. His answer, word for word, picking the first:
+"Endurance, size, Str"

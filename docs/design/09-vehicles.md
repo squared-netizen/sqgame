@@ -59,7 +59,8 @@ move through tiles.
 Motion: parked, moving, skidding, crashed. Moving keeps its velocity from
 turn to turn: engines and brakes change it a step at a time, and with no
 input the vehicle coasts. Steering turns the heading one 45-degree step,
-never a 90-degree snap (Jesse, 2026-12-22, open question 1). Part
+never a 90-degree snap (Jesse, 2026-12-22, open question 1); maybe
+spacecraft and some aircraft can snap turn, set in their data. Part
 condition per part.
 Control: uncrewed, driven, autopiloted.
 
@@ -97,8 +98,11 @@ relations (30) so vehicles can be designed in play.
    "I dont know. I dont want turns to be 90 degree angles. 45 degree may
    be fine. but your whole number momentum sounds fine otherwise." So:
    whole-number momentum, eight headings, and a vehicle turns 45 degrees
-   at a time. He was unsure, so this stays easy to revisit. How many
-   45-degree steps a vehicle may turn in one turn at speed is open.
+   at a time. He was unsure, so this stays easy to revisit. A minute
+   later he added, tentatively: "Well maybe space craft and some aircraft
+   can snap turn." So 45-degree steps are the default, and a vehicle's
+   data may allow sharper turns. How many 45-degree steps a vehicle may
+   turn in one turn at speed is open.
 
 ## 12. End goal and extension options
 

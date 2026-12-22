@@ -457,6 +457,9 @@ itself. Question 8 asks whether these sprints come before the editor's.
   system map, the planet, its moons and the station, ships and the station
   as their own grids, travel between them in turns; cybernetics; entities
   larger than one square.
+- **Businesses of both kinds** in the first game (Jesse, 2026-12-22, "Yes,
+  both kinds"): NPC businesses built from rooms and crews, and the PC
+  able to build a workshop room by room and hire a crew (note 11).
 - **A simple debug console in the player** (Jesse; libgdx's third-party
   console is his reference).
 - **RAM and frame time recorded** on the phone, player and debug builds,

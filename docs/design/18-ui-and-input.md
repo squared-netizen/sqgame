@@ -23,7 +23,9 @@ each mode (social, tactical, survival, thief) is a binding set and panel
 layout for those 27 buttons and two drawers, so every style of play gets
 the verbs it needs within the same budget. Modes are "Interface only"
 (Jesse, 2026-12-22): switching one changes bindings and panels, never a
-bonus, a state or how a verb resolves.
+bonus, a state or how a verb resolves. Tactical mode can give orders to a
+squad, XCOM style, but squadmates keep their own minds and act on the
+orders themselves (his pick "Orders", 2026-12-22; note 21).
 
 ## 2. What exists
 

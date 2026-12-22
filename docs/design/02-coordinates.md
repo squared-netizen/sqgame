@@ -36,6 +36,9 @@ counts as solid.
 - Explicit conversions only.
 
 It must never convert implicitly, or wrap or clamp without saying so.
+Planet and moon surfaces wrap east to west and stop at the poles (Jesse,
+2026-12-22: "A cylinder but treat the poles as edges."), so a surface
+grid says which axis wraps, and distance and neighbour functions use it.
 
 ## 4. Data
 

@@ -193,3 +193,18 @@ Yes, storey cells
 - [Steven Wittens, Teardown frame teardown](https://acko.net/blog/teardown-frame-teardown/).
 - [Space Engineers (Wikipedia)](https://en.wikipedia.org/wiki/Space_Engineers) and [Space Engineers wiki: Blocks](https://spaceengineers.wiki.gg/wiki/Blocks).
 - [This Week in Veloren 87](https://veloren.net/devblog-87).
+
+## Settled: a planet's surface is a cylinder with edges at the poles
+
+Asked what shape a planet's surface map is, for the colony world and its
+moons (a cylinder wrapping east to west, a flat region with edges, or a
+cube wrapped into a sphere), he answered (2026-12-22), word for word:
+
+```text
+A cylinder but treat the poles as edges.
+```
+
+So a planet or moon surface wraps east to west, and its north and south
+ends are hard map edges. Generated chunks are stored rather than rebuilt
+from a seed (settled from his Dec 20 words on reproducibility; he did not
+object when told).

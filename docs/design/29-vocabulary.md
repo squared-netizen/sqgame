@@ -255,7 +255,13 @@ attribute pairs fit in 16 bytes. The definitions are loaded once.
   brings on conditions: fatigue and physical exhaustion from Stamina,
   mental fog from Focus. Time, these pools and metabolic needs (food and
   so on) together cap what a living being can reach, "providing a
-  balance".
+  balance". Combat spends them too: ranged attacks spend Focus, melee
+  attacks spend Stamina (10). A general activity meter tracks aggregate
+  fatigue across repeated depletions and recoveries (Jesse, 2026-12-22):
+  "A Noodle stand guy may not be able to fight off and on for hours" where
+  a spec ops soldier can, and a scholar can recover Focus again and again
+  but drops after the second Stamina depletion. What sets the meter's
+  capacity is being asked.
 - **Skill states:** unknown, theory only, practised, hidden. Transitions:
   reading or being taught raises theory; doing raises practice up to a cap
   set by theory; rust lowers practice over unused time, always on in

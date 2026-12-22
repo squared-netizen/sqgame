@@ -43,13 +43,13 @@ Status is one of: not started, draft (waiting for Jesse), accepted.
 | 5 | Map generation and placed maps | [05-map-generation.md](05-map-generation.md) | draft |
 | 6 | Time, turns and the scheduler; weather | [06-turns-and-scheduler.md](06-turns-and-scheduler.md) | draft |
 | 7 | Entities at fine detail | [07-entities.md](07-entities.md) | draft |
-| 8 | Items | | not started |
-| 9 | Vehicles and ships | | not started |
-| 10 | Combat | | not started |
+| 8 | Items | [08-items.md](08-items.md) | draft |
+| 9 | Vehicles and ships | [09-vehicles.md](09-vehicles.md) | draft |
+| 10 | Combat | [10-combat.md](10-combat.md) | draft |
 | 11 | Crafting, construction, recipes, activities | [11-crafting.md](11-crafting.md) | draft |
 | 12 | Authored events, conditions and dialogue | | not started |
-| 13 | Pathfinding and movement | | not started |
-| 14 | Sight, light and sound | | not started |
+| 13 | Pathfinding and movement | [13-pathfinding.md](13-pathfinding.md) | draft |
+| 14 | Sight, light and sound | [14-sight-light-sound.md](14-sight-light-sound.md) | draft |
 | 15 | Saving and loading | [15-saving.md](15-saving.md) | draft |
 | 16 | The game loop and actions | [16-game-loop.md](16-game-loop.md) | draft |
 | 17 | Rendering and tilesets | | not started |
@@ -62,7 +62,7 @@ Status is one of: not started, draft (waiting for Jesse), accepted.
 | 24 | The relationship graph | | not started |
 | 25 | The behaviour VM and evolution | | not started |
 | 26 | Dialogue acts and PEG text | | not started |
-| 27 | Travel and fast-forward | | not started |
+| 27 | Travel and fast-forward | [27-travel.md](27-travel.md) | draft |
 | 28 | Top-down world simulation, scaling and reducing | [28-scaling-and-reducing.md](28-scaling-and-reducing.md) | draft |
 | 29 | Skills, attributes, creature types and action verbs | [29-vocabulary.md](29-vocabulary.md) | draft |
 | 30 | The design skill | [30-design-skill.md](30-design-skill.md) | draft |
@@ -87,6 +87,8 @@ list grows as the notes are written.
 | Coordinate ladder | Every spatial system converts between tile, chunk, block, region and world; one table of sizes keeps them in step (2). |
 | Map layout format | The tile map editor writes it and map generation reads it; rows, palettes, variants and nested pieces must be exact (5). |
 | Save format | Saves must load across engine and universe versions, with migrations (15). |
+| Item kind and pocket schema | Items, crafting, designs and the HUD's inventory all depend on the same pockets and limits (8). |
+| Damage types and armour | Combat, items, designs and bodies must agree on damage by type against materials and layers (10, 7). |
 | Entity model | Objects, creatures and agents share one layout that crafting, combat, saving and the editor all walk. |
 | Skill definition | Skills can be added, hidden or changed by data, and each states when it can be used (the design skill's invariant). |
 | Attribute and derived-value table | Every system that reads strength, speed or carry weight must use the same formulas and bands (29). |

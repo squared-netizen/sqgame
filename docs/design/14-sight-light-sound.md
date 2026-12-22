@@ -1,0 +1,85 @@
+# 14. Sight, light and sound
+
+Status: draft, waiting for Jesse. Review entry 14 in the plan's Sprint 1.
+
+What each agent and creature can see and hear: field of view, light
+levels, line of fire, and noise that travels.
+
+## 1. Jesse's vision
+
+A thief mode, "think Thief or Hitman" (2026-12-20): stealth needs light,
+sight and sound modelled well. Fog of war on the map (world notes).
+
+## 2. What exists
+
+**CDDA:** recursive shadowcasting per octant (`shadowcasting`, 829 lines,
+free of the game); a light map (`lightmap.cpp`, 1,932 lines) reading the
+map, vehicles, weather and creatures; sounds (about 3,200 lines) with
+volume and description, heard by distance.
+
+**GridWorld:** cell-by-cell line of sight; floors block the level below
+except at stairs; a diagonal squeeze between two walls blocks; `reveal`
+marks tiles seen.
+
+**Thief** (general knowledge): a light gem showing how visible you are,
+and surfaces with different footstep noise; the reference for stealth
+feedback.
+
+## 3. Responsibilities
+
+Field of view per viewer (shadowcasting across z-levels), light from
+sources and daylight, visibility of an entity from light, cover and
+movement, line of fire, noise events with volume that fall off with
+distance and walls, hearing.
+
+It must never decide what an agent believes (23 does, from what this
+system says it saw and heard).
+
+## 4. Data
+
+Light per cell (in the cell's light byte, 3), light sources, viewer
+profiles (sight range, night vision), noise events (point, volume, kind).
+
+## 5. Inputs and outputs
+
+Gives `visible(viewer)`, `can_see(a, b)`, `light(point)`,
+`visibility(entity)` (the light gem), `emit(noise)`, `heard(listener)`.
+
+## 6. Equivalence classes and transitions
+
+Tile to a viewer: unseen, remembered, visible. Entity visibility: hidden,
+glimpsed, seen. Light bands: dark, dim, lit, bright.
+
+## 7. Boundaries
+
+3 tiles and light byte, 6 daylight and weather, 23 memories of what was
+seen, 10 line of fire, 18 shows the light gem.
+
+## 8. How the editor controls it
+
+The debug console shows any viewer's field of view, the light map and
+recent noises.
+
+## 9. Tests that prove it
+
+Shadowcasting symmetric on table maps; floors block the level below except
+at stairs; a lit intruder is seen at a longer range than a dark one by the
+rule; noise through a wall is quieter by its rule.
+
+## 10. Proposal
+
+CDDA's shadowcasting, a light map written for sqgame's cells, sound
+events, and a visibility value for stealth.
+
+## 11. Open questions
+
+None for Jesse.
+
+## 12. End goal and extension options
+
+Needed as above. Extension: smell (CDDA has scent) if a universe wants it.
+
+## Sources
+
+- Earlier research in this repo (`docs/research/sqgame.md` 1.8).
+- GridWorld README in this repo.

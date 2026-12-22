@@ -1,0 +1,96 @@
+# 9. Vehicles and ships built from parts
+
+Status: draft, waiting for Jesse. Review entry 9 in the plan's Sprint 1.
+
+Things you ride or crew: carts, cars, mechs, boats, aircraft, starships,
+built from parts on a grid of their own, moving across the tile map.
+
+## 1. Jesse's vision
+
+Travel at every scale: mounted, land vehicle, boat, ship, aircraft,
+spacecraft (2026-12-18). Ships built from components with crew at stations
+(the plan's space Could). His drama example has a construction mech
+factory (2026-12-20).
+
+## 2. What exists
+
+**CDDA** (about 29,400 lines; `doc/JSON/VEHICLES_JSON.md`, read
+2026-12-22): a vehicle is a grid of positions, each holding a stack of
+parts in a set order (frame, then mounts, then wheels, seats, tanks,
+controls); prototypes spawn stock vehicles, saved afterwards in another
+format; parts have variants; tools can be attached. Speed comes from
+engine power against mass and wheel drag. Players love building vehicles
+and complain about the code's weight and the physics' oddities at speed.
+
+**Starfinder and Star Fleet Battles** (earlier research): ships on a grid,
+turns in phases (engineering, helm, gunnery).
+
+**BattleTech:** a tonnage budget shared by engine, armour, heat sinks and
+weapons (see note 30).
+
+## 3. Responsibilities
+
+A vehicle as an object (7) with a part grid; parts as components (11);
+movement across tiles with facing and speed; crew stations; fuel and
+power; damage per part; boarding and riding. Ships use the same model;
+their interiors are z-level tile maps (20).
+
+It must never move a vehicle through a tile without asking the tile map
+and the entities on it.
+
+## 4. Data
+
+```text
+VehicleKind  frame family (30) for designs, or a prototype grid of parts
+Vehicle      entity + part grid (position -> part stack) + facing + speed
+Part         component (11) with role: frame, mount, wheel, engine, tank,
+             seat, control, weapon, station, ...
+```
+
+## 5. Inputs and outputs
+
+Gives: drive, steer, board, leave, fit and remove parts, and the vehicle's
+stats from its parts. Writes: its own position and parts; asks 3 and 7 to
+move through tiles.
+
+## 6. Equivalence classes and transitions
+
+Motion: parked, moving, skidding, crashed. Part condition per part.
+Control: uncrewed, driven, autopiloted.
+
+## 7. Boundaries
+
+11 and 30 build and design; 13 and 27 route; 10 for collisions and
+weapons; 20 for ships and space phases.
+
+## 8. How the editor controls it
+
+Prototype grids edited like small maps; the debug console spawns and
+repairs vehicles.
+
+## 9. Tests that prove it
+
+Stats equal the sum of their parts by the declared relations; a part
+removed changes stats by its share; a moving vehicle stops at a wall
+with damage by speed and mass; boarding and leaving keep the rider's
+single place.
+
+## 10. Proposal
+
+CDDA's part grid and stacking order, with stats from the design skill's
+relations (30) so vehicles can be designed in play.
+
+## 11. Open questions
+
+1. Should vehicles move tile by tile each turn (simple, my pick for the
+   first game) or carry sub-tile momentum like CDDA?
+
+## 12. End goal and extension options
+
+Needed: part grids, driving, damage, crew stations. Extension: ships and
+mechs as large families; space phases (20).
+
+## Sources
+
+- CDDA `doc/JSON/VEHICLES_JSON.md`, read 2026-12-22.
+- Earlier research in this repo (`docs/research/editor-player.md` 5.6).

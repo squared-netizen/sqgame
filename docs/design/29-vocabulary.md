@@ -1,0 +1,251 @@
+# 29. Skills, attributes, creature types and action verbs
+
+Status: draft, waiting for Jesse. Review entry 29 in the plan's Sprint 1.
+
+The engine's fixed vocabulary: the words every universe, campaign, add-on
+and system uses to describe what a body can do, what a mind knows and what
+an actor can try. Entities (7), the agent model (21), crafting (11), the
+design skill (30), combat (10) and the game loop (16) all read it.
+
+## 1. Jesse's vision
+
+> All skills, core attributes, derived attributes, creature types,
+> subtypes, etc. will be hard coded into the game engine. as well as the
+> action verbs; much like CDDA and similar roguelikes. Some things like
+> skills can be added, hidden or changed, things like core attributes will
+> be stable. (2026-12-21)
+
+> The design skill, is a skill. in what state the skill can be used will
+> be defined in the skills definition. This one is an invariant.
+> (2026-12-21)
+
+> Agents have attributes, a Mind abstraction. They are made of three main
+> things a genome, this is a string containing all the creatures attribute
+> potentials and current scores; [...] and knowledge, skills, abilities,
+> proficiencies. (2026-12-20)
+
+And from the HUD sketch: the character sheet shows stats, conditions,
+skills and traits; status shows stamina, mana and energy.
+
+## 2. What exists
+
+**CDDA** (read from its source, `master`, 2026-12-22):
+
+- Four core stats, each with a maximum and a current value
+  (`str_max`, `dex_max`, `int_max`, `per_max` in `src/character.h`). They
+  are C++ fields, not data. Body part hit points, carry weight, speed and
+  most derived numbers are computed from them in C++.
+- 28 skills in `data/json/skills.json` (social, computers, health care,
+  mechanics, traps, driving, swimming, fabrication, cooking, tailoring,
+  survival, electronics, the weapon skills, dodge, chemistry and others).
+  Each has a name, a description, a display category, a sort rank, and
+  two sets of level descriptions: **theory** (what you know) and
+  **practice** (what you can do). `src/skill.h` keeps tags, required traits
+  and a time-to-attack curve. So CDDA's skill list is data, but the engine
+  looks many of them up by id in C++ (the dodge and weapon skills, for
+  example), which makes those ids fixed in practice.
+- **Proficiencies** (`data/json/proficiencies`): narrow expertise beside
+  skills, with a time to learn, prerequisites forming a graph, and
+  penalties to time (typically 1.5x to 5x) and failure when missing.
+  Recipes name the proficiencies they use.
+- About 153 action ids in `src/action.h` (`enum action_id`), from moving
+  and waiting to wield, wear, reload, unload, fire, throw, craft, sleep and
+  the debug menu. They are C++; key bindings and menus are data.
+- Creature size is a five-step C++ enum (`creature_size`: tiny, small,
+  medium, large, huge); species are JSON, and a monster type lists the
+  species it belongs to (`src/mtype.h`).
+
+**Other games and systems** (from general knowledge; worth a closer read
+when this note is accepted):
+
+- GURPS: four attributes (ST, DX, IQ, HT) and secondary characteristics
+  derived from them (HP, Will, Perception, Fatigue Points, Basic Speed).
+  Its players praise how few attributes there are and how much the
+  skills do.
+- Caves of Qud: six attributes (Strength, Agility, Toughness,
+  Intelligence, Willpower, Ego). Ego carries the social side.
+- Dwarf Fortress: six physical and thirteen mental attributes and over a
+  hundred skills. Players enjoy the depth but find the attributes opaque,
+  because few are shown with their effects.
+- Fallout's SPECIAL: seven attributes, each tied to a few skills. Charisma
+  is famous as the one players dump.
+
+**What players and developers say** (CDDA's forums and issue history, from
+general knowledge): skill rust was disliked enough to become optional;
+proficiencies were welcomed for making crafting skill mean something but
+criticised when their penalties felt hidden; the split of theory and
+practice is little noticed in play but useful to authors.
+
+## 3. Responsibilities
+
+The engine owns:
+
+- **Core attributes:** a fixed, small set. Never added or removed by data.
+- **Derived attributes:** computed from core attributes, body state, skills
+  and equipment by formulas written in the engine.
+- **The base skill list:** the skills the engine's own code looks up by
+  id (dodge, the combat skills, the design skill, and others the systems
+  need). Data may add skills, hide skills a universe does not use, and
+  change a skill's name, description, level descriptions and learning
+  constants. The engine never lets data remove a base skill that its own
+  code reads; hiding it is the most data can do.
+- **Proficiencies:** data, like CDDA's, under a skill or standing alone.
+- **Creature types and subtypes:** a fixed tree. Species and individual
+  creature kinds are data placed under a subtype.
+- **Action verbs:** a fixed set of world verbs, each with its rules for
+  when it is valid, its time cost and its effects. Key bindings, swipe
+  keys and menus point at verbs; they are data (the HUD sketch).
+- **Usable states:** each skill's definition says in which states it can
+  be used. For the design skill that rule is an invariant (section 10).
+
+It must never: let data change what a core attribute means, invent a verb
+the engine has no code for, or let a hidden skill's level vanish from a
+character (hiding is presentation, not deletion).
+
+## 4. Data
+
+Proposal for the shapes, each an engine type with a data record where
+data may change it:
+
+```text
+CoreAttribute (enum, engine)   Strength, Dexterity, Constitution,
+                               Perception, Intelligence, Willpower
+AttributeScore                 potential (from the genome), current
+DerivedAttribute (enum)        e.g. hit points per body part, carry
+                               weight, speed (moves per turn), stamina,
+                               focus, dodge, sight and hearing range
+SkillId                        interned id; base ids are engine constants
+SkillDef (data record)         id, name, description, category, visible,
+                               theory and practice level texts, learning
+                               and rust constants, usable_when (conditions)
+ProficiencyDef (data record)   id, skill (optional), prerequisites,
+                               time to learn, time and failure penalties
+CreatureType, CreatureSubtype  engine enums; data names species under a
+                               subtype
+Verb (enum, engine)            move, wait, pick up, drop, wield, wear,
+                               take off, reload, unload, eat, drink, use,
+                               activate, open, close, attack, fire, throw,
+                               talk, give, craft, design, construct, read,
+                               sleep, ...
+```
+
+RAM: a character's skills are a small sorted array of (id, theory,
+practice, rust) for skills above zero, not a slot for every skill. Six
+attribute pairs fit in 12 bytes. The definitions are loaded once.
+
+## 5. Inputs and outputs
+
+- Reads: the universe's skill, proficiency and species records (system 1);
+  body state and equipment (7, 8) for derived attributes.
+- Gives: `attr(entity, a)`, `derived(entity, d)`, `skill(entity, s)`,
+  `can(entity, verb, target)` (the verb's precondition check, used by the
+  agent model's action interface), `usable(entity, skill)`.
+- Writes: nothing outside a character's own sheet. Practice gains and rust
+  are applied by the game loop after an action (16).
+
+## 6. Equivalence classes and transitions
+
+- **Attribute bands:** potential splits into bands (for example below
+  average, average, above average, exceptional) that set ranges for
+  derived values. Transitions: training and ageing move current toward or
+  away from potential; current never passes potential except through an
+  effect with a duration.
+- **Skill states:** unknown, theory only, practised, hidden. Transitions:
+  reading or being taught raises theory; doing raises practice up to a cap
+  set by theory; rust lowers practice when enabled; a universe hiding a
+  skill moves it to hidden without changing its numbers.
+- **Verb validity:** valid, blocked by state (asleep, restrained, in the
+  wrong mode), blocked by need (no tool, no target). Each verb's check
+  returns the class and the reason, so the HUD and the agent model show
+  the same answer.
+
+## 7. Boundaries
+
+- **7 Entities:** owns the body; this system owns the words for what the
+  body's numbers mean.
+- **21 Agent model:** chooses verbs; this system says which verbs are
+  valid. The player character goes through the same check.
+- **11 Crafting and 30 Design:** recipes and designs name skills,
+  proficiencies and tool qualities from this vocabulary.
+- **16 Game loop:** runs a verb, charges its time, applies practice.
+- **18 UI:** shows hidden skills nowhere; shows each verb's blocked reason.
+
+## 8. How the editor controls it
+
+The editor lists the engine's vocabulary read-only (attributes, derived
+formulas, types, verbs), and edits the parts data may change (added
+skills, hidden skills, skill texts and constants, proficiencies, species)
+as forms. The debug console sets any character's attributes and skills.
+
+## 9. Tests that prove it
+
+- Every base skill id the engine's code uses exists after loading any
+  universe, even one that hides it.
+- A universe that adds a skill sees it in recipes and on the sheet; one
+  that hides it sees it on neither, and a save made before hiding keeps the
+  level.
+- Derived values: table tests for each formula at each attribute band,
+  and monotonic checks (more Strength never lowers carry weight).
+- Verb checks: for each verb, a valid case and each blocked class, run for
+  the player character and an NPC with the same sheet, giving the same
+  answer.
+- Loading data that tries to add a core attribute or a verb fails with a
+  clear error naming the file and line.
+
+## 10. Proposal
+
+1. Six core attributes: Strength, Dexterity, Constitution, Perception,
+   Intelligence, Willpower. CDDA's four plus Constitution (endurance and
+   resistance, which survival needs) and Willpower (resolve under fear,
+   pain and pressure, which the social and thief modes and the dramas
+   need). Social skill comes from skills and personality, not an
+   attribute. Question 1 asks Jesse to choose.
+2. Each attribute has a potential (in the genome) and a current score, as
+   CDDA's max and current and Jesse's genome note describe.
+3. Skills keep CDDA's theory and practice split, because Jesse's Mind
+   separates knowledge from ability.
+4. Proficiencies are data, as in CDDA, and are the "proficiencies" of
+   Jesse's Mind note.
+5. Each skill's definition carries `usable_when`: the states and tool
+   qualities it needs. The design skill's rule is fixed in the engine and
+   data cannot change or remove it (question 2 checks this reading of
+   "this one is an invariant").
+6. Verbs are an engine enum with one precondition function each. Key
+   bindings and menus are data.
+7. Creature types and subtypes are an engine tree; species are data.
+
+## 11. Open questions
+
+1. Which core attributes: CDDA's four; the six above (my pick); or seven,
+   adding a social attribute such as Presence?
+2. "This one is an invariant": does it mean the design skill's usable
+   states are fixed by the engine and no universe can change them (my
+   reading), or that the design skill itself can never be hidden?
+3. Is skill rust on, off, or a campaign setting (CDDA made it a setting)?
+4. Which creature types sit at the top of the tree? A first proposal:
+   humanoid, beast, avian, aquatic, arthropod, plant and fungus, construct
+   (robots and machines), and other (for a universe's own oddities), each
+   with subtypes. This waits for the entity note (7).
+5. Do mana and energy (on the HUD sketch) belong to every universe as
+   derived attributes, or does a universe turn them on?
+
+## 12. End goal and extension options
+
+Needed: the six attributes and their derived values; the base skills the
+first game's systems read; proficiencies; the verb set CDDA's kind of play
+needs; the type tree.
+
+Extension options: universes add skills, proficiencies and species; hide
+what they do not use; rename and re-describe; tune learning constants.
+New verbs and attributes are engine changes, reviewed like any system
+change (the plan's "Engine code" extension option).
+
+## Sources
+
+- CDDA source, read 2026-12-22: `data/json/skills.json`, `src/skill.h`,
+  `src/character.h`, `src/action.h`, `src/creature.h`, `src/mtype.h`
+  (github.com/CleverRaven/Cataclysm-DDA, `master`).
+- [CDDA proficiencies documentation](https://docs.cataclysmdda.org/PROFICIENCY.html).
+- [CDDA recipe JSON reference](https://srgnis.github.io/cdda-wiki/cdda_wiki/Recipe_JSON_Info.html).
+- GURPS, Caves of Qud, Dwarf Fortress and Fallout points: general
+  knowledge, not checked against a source for this note.

@@ -42,11 +42,11 @@ Status is one of: not started, draft (waiting for Jesse), accepted.
 | 4 | The world map and regions | | not started |
 | 5 | Map generation and placed maps | | not started |
 | 6 | Time, turns and the scheduler; weather | | not started |
-| 7 | Entities at fine detail | | not started |
+| 7 | Entities at fine detail | [07-entities.md](07-entities.md) | draft |
 | 8 | Items | | not started |
 | 9 | Vehicles and ships | | not started |
 | 10 | Combat | | not started |
-| 11 | Crafting, construction, recipes, activities | | not started |
+| 11 | Crafting, construction, recipes, activities | [11-crafting.md](11-crafting.md) | draft |
 | 12 | Authored events, conditions and dialogue | | not started |
 | 13 | Pathfinding and movement | | not started |
 | 14 | Sight, light and sound | | not started |
@@ -56,17 +56,17 @@ Status is one of: not started, draft (waiting for Jesse), accepted.
 | 18 | UI and input | | not started |
 | 19 | The debug console, test play and decision traces | | not started |
 | 20 | Space | | not started |
-| 21 | The agent model and the Mind | | not started |
+| 21 | The agent model and the Mind | [21-agent-model.md](21-agent-model.md) | draft |
 | 22 | World history | | not started |
 | 23 | Memories, beliefs and news | | not started |
 | 24 | The relationship graph | | not started |
 | 25 | The behaviour VM and evolution | | not started |
 | 26 | Dialogue acts and PEG text | | not started |
 | 27 | Travel and fast-forward | | not started |
-| 28 | Top-down world simulation, scaling and reducing | | not started |
-| 29 | Skills, attributes, creature types and action verbs | | not started |
-| 30 | The design skill | | not started |
-| 31 | The Cast and dramas | | not started |
+| 28 | Top-down world simulation, scaling and reducing | [28-scaling-and-reducing.md](28-scaling-and-reducing.md) | draft |
+| 29 | Skills, attributes, creature types and action verbs | [29-vocabulary.md](29-vocabulary.md) | draft |
+| 30 | The design skill | [30-design-skill.md](30-design-skill.md) | draft |
+| 31 | The Cast and dramas | [31-cast-and-dramas.md](31-cast-and-dramas.md) | draft |
 
 ## The map of the systems
 
@@ -85,3 +85,11 @@ list grows as the notes are written.
 | Data format | Every cartridge, the editor and the engine read the same files, so ids, kinds, inheritance and merge rules must be exact. |
 | Entity model | Objects, creatures and agents share one layout that crafting, combat, saving and the editor all walk. |
 | Skill definition | Skills can be added, hidden or changed by data, and each states when it can be used (the design skill's invariant). |
+| Attribute and derived-value table | Every system that reads strength, speed or carry weight must use the same formulas and bands (29). |
+| Verb table | The HUD, the agent model and the game loop must agree on each verb's preconditions, time cost and effects, for the player and NPCs alike (29, 21). |
+| Genome and character card | The genome's layout and its text form are what a character-bible entry carries between games and players (21, 31). |
+| Frame family and relation forms | Designs made in play are content; their relations and budgets must be exact for designs to be valid in any universe that has the family (30). |
+| Material, process, part and component records | The crafting chain is shared by items, vehicles, construction, designs and the macro count of facilities (11). |
+| Drama proposal and handover | A drama on another thread changes the world only through these deltas at a turn boundary, so their shape is a contract between threads (31). |
+| Level records and reduce, scale and catch-up rules | Scaling must keep totals equal across levels and between universes' rules (28). |
+| Stored chunk and difference format | Disk use rests on it, and saves must stay readable across versions (28, 15). |

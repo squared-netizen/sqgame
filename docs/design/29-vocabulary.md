@@ -333,8 +333,9 @@ as forms. The debug console sets any character's attributes and skills.
    bands continue in threes; magic is a core system, built later (only the
    draft band names above are left for Jesse to change).
 3. Settled 2026-12-22, his words "Always on": skills rust in every
-   universe, slowly losing practice when unused; theory does not rust.
-   The rate is for the skills spec.
+   universe, slowly losing practice when unused. That theory itself does
+   not rust is my assumption, not yet his; the rate is for the skills
+   spec.
 4. Settled 2026-12-22, his words "Eight types. Subtypes are granular,
    like Humanoid : Human.": humanoid, beast, avian, aquatic, arthropod,
    plant and fungus, construct and other, each with fine-grained

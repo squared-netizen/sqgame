@@ -216,9 +216,11 @@ catch-up.
 
 1. Settled 2026-12-22: modes are interface only, with constant turns;
    states come from activities, never from the mode.
-2. What is the universe level for? My pick for now: dimensions and the
-   rules in force in each, plus galaxy-scale facts, updated rarely; a
-   meta-game layer can wait.
+2. Settled 2026-12-22, his words "Big picture": the universe level holds
+   setting-wide facts (dimensions and the rules in force in each,
+   galaxy-scale facts and events) that change rarely; a meta-game layer
+   (campaign progress, a chronicle, unlocks) can come later if a game
+   needs one.
 3. Settled by Jesse's Dec 20 words, not asked again: generated chunks are
    stored (CDDA's way). Regenerating unchanged chunks from their seed
    would need repeatable map generation, and he wrote "I am not going to

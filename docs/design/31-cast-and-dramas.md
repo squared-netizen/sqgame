@@ -279,8 +279,10 @@ it.
 4. Every applied change is a history event with causes, so the player can
    uncover it, and news and rumours carry it to the bubble.
 5. A storyteller-like pacing setting per campaign.
-6. A character bible kept outside saves, with entries as small card files
-   (Spore's idea: data inside an image) for sharing.
+6. A character bible of archetypes (the components of an agent) and saved
+   finished characters, which the storyteller uses to fill roles, reusing
+   existing agents first (open questions 3, 5 and 6). A saved character is
+   shared as a small card file (Spore's idea: data inside an image).
 
 ## 11. Open questions
 

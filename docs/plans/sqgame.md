@@ -661,7 +661,11 @@ tile map with z-levels, turns, save and load. No screen; tests only.
 - Repos: sqgame, squared.
 - Done when: a universe and a campaign cartridge load, a map with z-levels
   is built and saved, and it reloads identical; RAM recorded.
-- Waits on: the Sprint 1 notes for these systems.
+- Waits on: the Sprint 1 notes for these systems (accepted 2026-12-22)
+  and six specifications written first (Jesse, 2026-12-22, "Sprint 2
+  specs first"): data format, cartridge manifest and share pack,
+  coordinate ladder, multi-scale map model, save format, stored chunk
+  and difference format (`docs/specs/`).
 
 ### Sprint 3: Entities at fine detail
 

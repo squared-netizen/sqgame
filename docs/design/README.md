@@ -210,15 +210,17 @@ flowchart LR
 Jesse, 2026-12-21: "a lot needs designed and a few specifications will be
 needed." A specification is a written contract other systems, the editor
 or players' cartridges depend on, so it must be exact and versioned. The
-list grows as the notes are written.
+list grows as the notes are written. Written specs are in
+[../specs/](../specs/README.md); Sprint 2's six come first (Jesse,
+2026-12-22, "Sprint 2 specs first").
 
 | Specification | Why it is needed |
 | --- | --- |
-| Data format | Every cartridge, the editor and the engine read the same files, so ids, kinds, inheritance, merge rules, integer units and the rounding rule must be exact. |
-| Cartridge manifest and share pack | Universes, campaigns, adventures, add-ons and shared packs name what they need and must close over their references, from one character card to a universe (1). |
-| Coordinate ladder | Every spatial system converts between tile, chunk, block, region and world; one table of sizes keeps them in step (2). |
+| [Data format](../specs/data-format.md) | Every cartridge, the editor and the engine read the same files, so ids, kinds, inheritance, merge rules, integer units and the rounding rule must be exact. |
+| [Cartridge manifest and share pack](../specs/cartridges.md) | Universes, campaigns, adventures, add-ons and shared packs name what they need and must close over their references, from one character card to a universe (1). |
+| [Coordinate ladder](../specs/coordinates.md) | Every spatial system converts between tile, chunk, block, region and world; one table of sizes keeps them in step (2). |
 | Map layout format | The tile map editor writes it and map generation reads it; rows, palettes, variants and nested pieces must be exact (5). |
-| Save format | Saves must load across engine and universe versions, with migrations (15). |
+| [Save format](../specs/save-format.md) | Saves must load across engine and universe versions, with migrations (15). |
 | Item kind and pocket schema | Items, crafting, designs and the HUD's inventory all depend on the same pockets and limits (8). |
 | Damage types and armour | Combat, items, designs and bodies must agree on Jesse's pointwells: HP and PDC for living things, SDC for objects, PV against DR per physical type and ER per energy type, the tenfold step, pass-through splits, the sensitive flag (10, 7, 8, 3; `docs/research/pointwells-notes.md`). |
 | Event, condition and effect vocabulary | Campaign authors write against it and the editor completes from it; it must stay small and exact (12). |
@@ -226,7 +228,7 @@ list grows as the notes are written.
 | Dialogue act vocabulary and grammar format | The parser, the agent model and every universe's grammars meet at the act (26). |
 | HUD layout and bindings | Universes and campaigns carry the HUD as data and players rebind it; panels, anchors and verb bindings must be exact (18). |
 | Tileset and animation format | The sprite editor writes it, the renderer reads it, and universes share it; pages, layers, keys and cell swaps (17). |
-| Multi-scale map model | Jesse wants the map system to handle very different scales before anything else is built on it: nested grids (system, planet, station, ships), each with one cell size, placed in a parent with a position and facing; storey cells (1 m by 1 m by one storey, about 3 m, the exact height set here) with cell shapes and integer heights inside a cell (2, 3, 20, 28). |
+| [Multi-scale map model](../specs/map-model.md) | Jesse wants the map system to handle very different scales before anything else is built on it: nested grids (system, planet, station, ships), each with one cell size, placed in a parent with a position and facing; storey cells (1 m by 1 m by one storey, about 3 m, the exact height set here) with cell shapes and integer heights inside a cell (2, 3, 20, 28). |
 | Entity footprint | Entities larger than one square, tabletop style, touch movement, pathfinding, sight, combat and saving (7, 13). |
 | Resolution functions | Each core system's invariant functions (ranged attack, melee, defence, craft, design evaluation, piloting, stealth) and their integer parameters are what every universe's content feeds; they must be exact and stable (29, Jesse 2026-12-22). |
 | Command registry | The player's console and sqIDE's Commands search must list the same commands with typed arguments (19). |
@@ -239,4 +241,4 @@ list grows as the notes are written.
 | Material, process, part and component records | The crafting chain is shared by items, vehicles, construction, designs and the macro count of facilities (11). |
 | Drama proposal and handover | A drama on another thread changes the world only through these deltas at a turn boundary, so their shape is a contract between threads (31). |
 | Level records and reduce, scale and catch-up rules | Scaling must keep totals equal across levels and between universes' rules (28). |
-| Stored chunk and difference format | Disk use rests on it, and saves must stay readable across versions (28, 15). |
+| [Stored chunk and difference format](../specs/stored-chunks.md) | Disk use rests on it, and saves must stay readable across versions (28, 15). |

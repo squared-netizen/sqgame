@@ -275,7 +275,13 @@ attribute pairs fit in 16 bytes. The definitions are loaded once.
   development. Fallout 3 style". So each species' data lists its own
   stages, each a few integers (when it starts and what it shifts), and a
   long-lived species can have more of them. The origin story plays the PC
-  through those stages (plan, origin story).
+  through those stages (plan, origin story). Between played stages,
+  Jesse (2026-12-22): "i like choices, but the fast forward is optional.
+  the pc could just get to high school and Riverdale the game." So the
+  player's choices in each scene set the PC, the next stage's shifts
+  apply, and nothing is auto-simulated in the skipped years. Skipping is
+  the player's choice: they can stop at any stage and keep playing from
+  there, such as a teen drama in high school.
 - **Skill states:** unknown, theory only, practised, hidden. Transitions:
   reading or being taught raises theory; doing raises practice up to a cap
   set by theory; rust lowers practice over unused time, always on in

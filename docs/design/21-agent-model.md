@@ -60,9 +60,11 @@ scores pick the act.
   - **Genome:** potentials for attributes and traits, inherited and
     compact; with the current scores beside it, it is the "string" Jesse
     describes and the core of a character-bible entry (31).
-  - **Personality:** trait dimensions (his altruism to sadism, introvert
-    to extrovert; the notes' Dark Tetrad, Light Triad and value
-    orientations), fears, likes and addictions; history and relationships
+  - **Personality:** trait dimensions, a short list fixed in the engine
+    (Jesse, 2026-12-22, "Short fixed list": altruism to sadism, introvert
+    to extrovert, honesty, bravery, curiosity and a few values; the notes'
+    Dark Tetrad, Light Triad and value orientations can follow), fears,
+    likes and addictions; history and relationships
     are kept by systems 22 to 24 and referred to by id.
   - **Knowledge:** skills, abilities and proficiencies (29), plus what the
     agent believes and remembers (23).
@@ -141,8 +143,10 @@ RAM by tier, to measure in Sprint 3: background under 1 KB, named under
 
 ## 8. How the editor controls it
 
-Trait dimensions, value orientations, needs and agent templates are
-universe data, edited as forms. The debug console's agent inspector shows
+The core trait dimensions are fixed in the engine, as core skills are; a
+universe can hide them and add its own trait dimensions (Jesse,
+2026-12-22). Added traits, value orientations, needs and agent templates
+are universe data, edited as forms. The debug console's agent inspector shows
 an agent's Mind, its current domain, its last decision and why (19), and
 can set any value or switch an NPC to manual control.
 
@@ -183,11 +187,10 @@ value the player can see on the character sheet. To try in Sprint 3.
 
 ## 11. Open questions
 
-1. Which trait dimensions go into the first game: a short list built from
-   his notes (altruism to sadism, introvert to extrovert, honesty,
-   bravery, curiosity, and a few values), or the notes' full Dark Tetrad,
-   Light Triad and value orientations from the start? My pick: the short
-   list, with the data format open to more.
+1. Settled 2026-12-22, his words "Short fixed list": a short list of
+   trait dimensions fixed in the engine (altruism to sadism, introvert to
+   extrovert, honesty, bravery, curiosity and a few values); universes
+   hide or add, as with skills.
 2. Can the player switch to another Cast member mid-game (the player
    character changes), and if so does the old one fall back to the
    controller?
@@ -199,7 +202,8 @@ value the player can see on the character sheet. To try in Sprint 3.
 Needed: the Mind, tiers, the controller with domains and budgets, the
 action interface, the agent inspector.
 
-Extension options: universes add trait dimensions, needs and agent
+Extension options: universes add trait dimensions to the engine's short
+fixed list, needs and agent
 templates; the VM (25) as a cheaper or richer scorer; deeper cognition
 (the plan's Could); traits that change with experience or across
 generations.

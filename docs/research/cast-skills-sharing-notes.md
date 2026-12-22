@@ -297,3 +297,21 @@ JSON only
 So every record in a cartridge is JSON data; all logic lives in the
 engine's resolution functions. Lua stays out of records; a few small
 engine hooks remain a later, separate decision if a real use appears.
+
+## Later: personality traits are a short fixed list (2026-12-22)
+
+Asked whether traits are a short list fixed in the engine and handled like
+skills (universes can hide them or add their own), the full set from his
+agent notes fixed from the start, or universe data, with the ambiguity
+flagged (his Dec 21 list of hard-coded things ends in "etc.", while note 21
+treated trait dimensions as universe data), he answered, word for word:
+
+```text
+Short fixed list
+```
+
+So the engine fixes a short list of trait dimensions (from his notes:
+altruism to sadism, introvert to extrovert, honesty, bravery, curiosity
+and a few values). Like core skills, a universe can hide them and add
+its own; the fuller set in his agent notes (Dark Tetrad, Light Triad,
+value orientations) can come later as engine traits or universe traits.

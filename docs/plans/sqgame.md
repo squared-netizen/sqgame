@@ -333,8 +333,10 @@ What the notes propose, in short:
 - **One agent model** for the player character and every NPC: the same
   personality, cognition, memory and behaviour machinery. The player's
   choices go through the same action checks as an NPC's.
-- **Traits and values as biases, not rules**: Dark Tetrad and Light Triad
-  dimensions, other traits such as empathy and honesty, and Spiral
+- **Traits and values as biases, not rules**: a short list of core
+  traits fixed in the engine first (Jesse, 2026-12-22: "Short fixed
+  list"), then Dark Tetrad and Light Triad dimensions, other traits such
+  as empathy and honesty, and Spiral
   Dynamics colours as weighted value orientations, kept separate from
   current state (hunger, panic), relationships, beliefs and goals.
 - **Cognitive modes with budgets**: a fast path (reflexes, habits), a slow
@@ -383,7 +385,8 @@ history needs the retention and summary rules the notes name before it
 can run for long.
 
 **How they fit the cartridges.** A universe holds the kinds of things: the
-trait and value dimensions it uses, agent templates, behaviour domains and
+trait and value dimensions it adds to the engine's short fixed list of
+core traits (Jesse, 2026-12-22, "Short fixed list"), agent templates, behaviour domains and
 trees, VM programs (trained offline and shipped as data), dialogue grammars
 and word lists. A campaign holds a starting point: named agents, the
 history that came before the story starts, and the relationships at the

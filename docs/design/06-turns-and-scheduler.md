@@ -45,11 +45,33 @@ pressure and wind; a generator varies them through the seasons.
 - Timed events: a deadline queue.
 - **The turn boundary:** the one point each turn when worker threads'
   results (dramas, macro levels) are applied, in a fixed order.
-- Worker threads: dramas and the faction, empire and universe levels each
-  step on their own schedule against a snapshot, each on its own thread
-  (Jesse, 2026-12-22, "One each"). They never share writable state: each
-  reads a snapshot and hands its results over at the turn boundary, so no
-  locks are needed between them.
+- Worker threads (Jesse, 2026-12-22, replacing his earlier "One each"):
+  "lets split the difference. We share logically compatible system on one
+  thread and split out background processes. For example the pc and its
+  reality bubble should NEVER wait on a background system." and, on
+  choosing threads by the phone's core count, "i like the core count idea
+  if its works." Background workers step on their own schedule against a
+  snapshot and hand results over at the turn boundary; they never share
+  writable state.
+- **The bubble never waits.** The player character and the reality bubble
+  never block on a background system, at a boundary or anywhere else.
+- Groups (draft, for Jesse to check): systems that read and write the
+  same state share a group, and each group is one squared `ModelRunner`.
+  1. **Bubble:** the turn loop, the PC, actors in the bubble, combat,
+     pathfinding, sight and sound (6, 7, 10, 13, 14, 16). Always its own
+     thread, the game's model.
+  2. **Social:** dramas and the Cast, memories and news, relationships,
+     off-bubble agent behaviour (31, 23, 24, 25).
+  3. **Aggregate:** the faction, empire and universe levels, history and
+     off-bubble travel (28, 22, 27).
+  4. **World I/O:** map generation ahead of the player and saving chunks
+     (5, 15), so a new block or a save never stalls the bubble.
+- Threads by core count: the same group code runs threaded or inline,
+  chosen when its runner is made (squared's `ModelRunner`). With cores to
+  spare every group gets a thread; with few, groups 2 to 4 share one
+  background thread, run inline one after another. The bubble keeps its
+  own thread either way. Whether this works on his phones is measured in
+  Sprint 2.
 - Fast-forward: many turns with no input, stopping on events (27).
 - Weather from region settings and the season.
 
@@ -62,7 +84,8 @@ thread's result land between turn boundaries.
 Clock        turn (64-bit), calendar per world
 ActorQueue   (next act time, entity) for actors in the bubble
 Deadlines    squared's DeadlineQueue: (turn, event)
-Workers      per worker: next step turn, snapshot version, results
+Workers      per group: its runner (threaded or inline), next step
+             turn, snapshot version, results ready or not
 Weather      per region: temperature, humidity, pressure, wind, state
 ```
 
@@ -110,9 +133,13 @@ boundary.
 
 ## 11. Open questions
 
-1. Settled 2026-12-22, his words "One each": every worker (dramas, and
-   the faction, empire and universe levels) has its own thread. The
-   universe level, which changes rarely, is counted as a worker too.
+1. Settled 2026-12-22 (replacing his first answer, "One each"): related
+   systems share a thread, background processes are split out, the PC
+   and the bubble never wait on a background system, and threads follow
+   the core count "if its works". The groups in section 3 are a draft for
+   him to check.
+2. What happens when a background result is not ready at a turn
+   boundary? (Being asked of Jesse.)
 
 ## 12. End goal and extension options
 

@@ -94,8 +94,9 @@ squared, completion on by default and switchable per campaign.
    squared, is copied into sqgame, or is written new, Jesse answered:
    "Move it into squared, or have squared vender the repo. We can build
    ontop of it if needed." Read "vender" as vendor. So squared holds the
-   engine either way and sqgame builds on it; which of the two routes is
-   still to be asked.
+   engine and sqgame builds on it. Asked to move it or vendor sqedit's
+   copy, he picked "Move it" (the option's label): the engine's code
+   moves into squared, and sqedit and sqgame both use it from there.
 
 ## 12. End goal and extension options
 

@@ -100,7 +100,8 @@ Entity        handle (index + generation), world id (64-bit, never reused)
 Components    plain structs: Body, Mind (agents), SimpleMind (creatures;
               swappable for a Mind as a rare event, Jesse 2026-12-22),
               Frame (objects), Contents, Wear, Faction, CastRole, ...
-BodyPlan      data: parts, each with tissue layers (material, thickness),
+BodyPlan      data: parts, each with up to four tissue layers (skin,
+              flesh, bone, organs; material, thickness),
               functions, attachment, injuries and wounds on it
               (no hit points of its own: HP and PDC are per creature)
 SpeciesDef    data: subtype, body plan, size, simple behaviours,
@@ -206,8 +207,9 @@ are in the first slice (2026-12-22) as body parts and implants.
    character, a native creature given cybernetics) only through an effect
    (a trigger, a drama, a design). The entity keeps its body and id; its
    SimpleMind component is swapped for a Mind (section 4).
-2. How deep should tissue layers go for the first game: three (skin, flesh,
-   bone; my pick) or Dwarf Fortress's finer layers?
+2. Settled 2026-12-22, his word "Four": every body part has up to four
+   tissue layers, skin, flesh, bone and organs. Organs give internal
+   bleeding and cybernetic organs a place inside the body.
 3. Settled: "Per creature" (Jesse, 2026-12-22). One pair of HP and PDC
    pools per creature; body parts carry injuries and wounds but have no
    hit points of their own.

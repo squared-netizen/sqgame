@@ -103,7 +103,14 @@ player-managed sharing because players wanted control.
   out there is left to the drama spec. Computer speed means fast on the
   game clock ("Game clock", Jesse, 2026-12-22): a drama computes as fast
   as it can but never gets ahead of in-game time, and its results land at
-  turn boundaries (6).
+  turn boundaries (6). Jesse, the same day: "its ok for the dramas to come
+  a little late so a thread worker isnt just stitting there eating
+  processes. The pc gets a little ahead and the drama catches up. If the
+  players reality bubble touches on a region where a drama needs to play
+  out then it catches up and plays out turn by turn with the player."
+  So a drama may lag the game clock but never lead it; once it reaches
+  the bubble it runs in step with the player's turns. How the catch-up
+  fits the rule that the bubble never waits is being asked of him.
 - **Dramas:** background simulations that start from a Cast member (or a
   few), a conflict and a plot, build a weighted graph of the people around
   them, run those people at a coarse time step on a worker thread, and

@@ -191,9 +191,16 @@ value the player can see on the character sheet. To try in Sprint 3.
    trait dimensions fixed in the engine (altruism to sadism, introvert to
    extrovert, honesty, bravery, curiosity and a few values); universes
    hide or add, as with skills.
-2. Can the player switch to another Cast member mid-game (the player
-   character changes), and if so does the old one fall back to the
-   controller?
+2. Settled 2026-12-22. Asked whether the player can switch to another
+   Cast member (no, any time by mind swap, or only as a successor), Jesse
+   answered: "Only as successor or with powers. The exception may be
+   tactical mode where the pc is part of an xcom like term mechanic."
+   Read "term" as team, and "with powers" as an ability such as
+   possession, which would come with magic and psychics later. So the
+   player character changes only when a successor takes over or a power
+   allows it; a tactical mode may let the player direct a squad, XCOM
+   style. How that squad control fits modes being "Interface only" is
+   being asked.
 3. His open questions on the weighted graph (directed, a set of weights per
    edge) stay with Sprint 9's experiments, as the plan says.
 

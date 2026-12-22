@@ -94,6 +94,13 @@ player-managed sharing because players wanted control.
   PC and everyone the PC interacts with on a regular basis, so it can be
   large ("In some games the cast is quite large and sqgame will be no
   different"). The Cast tier must stay cheap per member.
+- **Off stage, not the bubble** (Jesse, 2026-12-22): "its important to
+  differentiate between simulation happening in the reality bubble and
+  dramas. The dramas are "off stage" although the drama can play out in
+  the reality bubble they are practically and logically distinct. for
+  example the dramas run at computer speed while the reality bubble runs
+  on player actions." How a drama hands over to the bubble when it plays
+  out there is left to the drama spec.
 - **Dramas:** background simulations that start from a Cast member (or a
   few), a conflict and a plot, build a weighted graph of the people around
   them, run those people at a coarse time step on a worker thread, and

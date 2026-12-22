@@ -29,6 +29,17 @@ Jesse, 2026-12-22: perception is a derived attribute whose modifier comes
 from IQ and whose current value falls as the agent's focus falls (system
 29).
 
+**Stealth is an invariant core system** (Jesse, 2026-12-22): "stealth is
+an invariant, every universe will have it." One fixed resolution function
+decides success or failure: an opposed check of the sneaking agent's
+stealth skill against each observer's perception and awareness, with
+light and noise from this system as parameters. Activities supply the
+sides (skulking against guarding: "security guards doing a guard
+activity would be the agents opponent for the sealth activity"). Context
+decides what a noticed sneak leads to: in a fast-food restaurant NPCs
+note it as weird behaviour; in a corporate high-rise an agent may call
+security.
+
 ## 3. Responsibilities
 
 Field of view per viewer (shadowcasting across z-levels), light from
@@ -75,11 +86,16 @@ rule; noise through a wall is quieter by its rule.
 ## 10. Proposal
 
 CDDA's shadowcasting, a light map written for sqgame's cells, sound
-events, and a visibility value for stealth.
+events, and a visibility value for stealth; the stealth resolution
+function as an opposed check (stealth skill against perception and
+awareness), with the observer's reaction decided by the place and the
+observer's activity (21).
 
 ## 11. Open questions
 
-None for Jesse.
+1. What is awareness: a state that rises with the observer's activity
+   and suspicion (my pick), a derived attribute like Perception, or a
+   skill? Asked 2026-12-22.
 
 ## 12. End goal and extension options
 

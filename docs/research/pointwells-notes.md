@@ -169,3 +169,9 @@ Sources: [Rifts damage systems (World Anvil)](https://www.worldanvil.com/w/rifts
 [Damage models](https://rov.neocities.org/roleplaying/damage_models),
 [Penetration and blow-through (Gaming Ballistic)](https://gamingballistic.com/2013/02/21/penetration-blow-through-and-overly/),
 [CDDA: armor balance and design](https://docs.cataclysmdda.org/ARMOR_BALANCE_AND_DESIGN.html).
+
+## Later answer (2026-12-22)
+
+Asked whether body parts keep their own hit points (CDDA style) or only
+carry injuries and wounds, with one pair of pools per creature. His
+answer, word for word: "Per creature"

@@ -72,8 +72,12 @@ Tell me your thoughts
    ```
 
    So DR is kept per damage type, and a separate ER (energy resistance)
-   applies to non-physical damage events. Still asked of him: is ER one
-   value, or split per energy type too?
+   applies to non-physical damage events. Asked whether ER is one value
+   or split per energy type too, he answered "Both split": DR has a
+   value per physical damage type (bash, cut, stab, ballistic and so on)
+   and ER a value per energy type (heat, cold, electric, radiation and so
+   on), so an insulated suit can stop electricity without stopping a
+   laser.
 
 ## Worked rule, as the notes now read
 

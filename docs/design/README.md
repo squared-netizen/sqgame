@@ -47,7 +47,7 @@ Status is one of: not started, draft (waiting for Jesse), accepted.
 | 9 | Vehicles and ships | [09-vehicles.md](09-vehicles.md) | draft |
 | 10 | Combat | [10-combat.md](10-combat.md) | draft |
 | 11 | Crafting, construction, recipes, activities | [11-crafting.md](11-crafting.md) | draft |
-| 12 | Authored events, conditions and dialogue | | not started |
+| 12 | Authored events, conditions and dialogue | [12-events-and-dialogue.md](12-events-and-dialogue.md) | draft |
 | 13 | Pathfinding and movement | [13-pathfinding.md](13-pathfinding.md) | draft |
 | 14 | Sight, light and sound | [14-sight-light-sound.md](14-sight-light-sound.md) | draft |
 | 15 | Saving and loading | [15-saving.md](15-saving.md) | draft |
@@ -57,11 +57,11 @@ Status is one of: not started, draft (waiting for Jesse), accepted.
 | 19 | The debug console, test play and decision traces | | not started |
 | 20 | Space | | not started |
 | 21 | The agent model and the Mind | [21-agent-model.md](21-agent-model.md) | draft |
-| 22 | World history | | not started |
-| 23 | Memories, beliefs and news | | not started |
-| 24 | The relationship graph | | not started |
-| 25 | The behaviour VM and evolution | | not started |
-| 26 | Dialogue acts and PEG text | | not started |
+| 22 | World history | [22-history.md](22-history.md) | draft |
+| 23 | Memories, beliefs and news | [23-memories-and-news.md](23-memories-and-news.md) | draft |
+| 24 | The relationship graph | [24-relationships.md](24-relationships.md) | draft |
+| 25 | The behaviour VM and evolution | [25-behaviour-vm.md](25-behaviour-vm.md) | draft |
+| 26 | Dialogue acts and PEG text | [26-dialogue-acts.md](26-dialogue-acts.md) | draft |
 | 27 | Travel and fast-forward | [27-travel.md](27-travel.md) | draft |
 | 28 | Top-down world simulation, scaling and reducing | [28-scaling-and-reducing.md](28-scaling-and-reducing.md) | draft |
 | 29 | Skills, attributes, creature types and action verbs | [29-vocabulary.md](29-vocabulary.md) | draft |
@@ -89,6 +89,9 @@ list grows as the notes are written.
 | Save format | Saves must load across engine and universe versions, with migrations (15). |
 | Item kind and pocket schema | Items, crafting, designs and the HUD's inventory all depend on the same pockets and limits (8). |
 | Damage types and armour | Combat, items, designs and bodies must agree on damage by type against materials and layers (10, 7). |
+| Event, condition and effect vocabulary | Campaign authors write against it and the editor completes from it; it must stay small and exact (12). |
+| History event schema | Memories, relationships, dramas, sifting and the history browser all refer to events by id and cause (22). |
+| Dialogue act vocabulary and grammar format | The parser, the agent model and every universe's grammars meet at the act (26). |
 | Entity model | Objects, creatures and agents share one layout that crafting, combat, saving and the editor all walk. |
 | Skill definition | Skills can be added, hidden or changed by data, and each states when it can be used (the design skill's invariant). |
 | Attribute and derived-value table | Every system that reads strength, speed or carry weight must use the same formulas and bands (29). |

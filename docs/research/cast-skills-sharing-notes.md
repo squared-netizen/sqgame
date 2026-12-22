@@ -271,6 +271,13 @@ So in-game research belongs to the design skill: research unlocks design
 families, features and better values. He did not object to reading his
 Dec 21 line as the project's own research.
 
-Held open, asked of him the same day: how medical or biological research,
-such as the lead researcher's work on the native people, fits a design
-skill that so far reads as engineering.
+Asked the same day whether design also covers medicine and biology as a
+specialization (like Design : Medical), or whether that research is
+something else, he answered, word for word:
+
+```text
+A specialization
+```
+
+So medical and biological research is a specialization of the design
+skill, and one research rule serves ships, implants and drugs alike.

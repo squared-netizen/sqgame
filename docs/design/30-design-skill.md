@@ -216,7 +216,10 @@ switched off, so authors make universe items with the tool players use.
    testing reveals its flaws.
 5. Research is part of this system (Jesse, 2026-12-22, "Part of
    design"): research acts unlock families, features and better values,
-   and NPC researchers in dramas use the same rules.
+   and NPC researchers in dramas use the same rules. Fields such as
+   medicine and biology are specializations of the design skill ("A
+   specialization"), so implants and drugs use the same rule as
+   engineering; cybernetics in the first slice is the first test.
 6. Each family's relations come from a short research note on the real
    engineering (firearms, coil guns, armour, structures, engines), written
    when that family is first needed, as Jesse asked.
@@ -227,9 +230,10 @@ switched off, so authors make universe items with the tool players use.
 
 1. Settled 2026-12-22, his words "Part of design": in-game research is
    part of this system; research unlocks families, features and better
-   values. Still asked: how medical or biological research (the lead
-   researcher's work on the native people in his drama) fits a skill that
-   so far reads as engineering.
+   values. Medical and biological research (the lead researcher's work on
+   the native people in his drama) is a specialization of this skill
+   (his words "A specialization"), like Design : Medical, so one research
+   rule serves ships, implants and drugs.
 2. Are a design's flaws hidden until tested (my pick, it makes prototypes
    matter), or shown at once?
 3. Should NPC designers in dramas produce designs the player can find,

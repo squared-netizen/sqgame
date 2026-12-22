@@ -493,7 +493,8 @@ itself. Question 8 asks whether these sprints come before the editor's.
   play (a drafting kit, table, studio or CAD) within trade-offs set by
   simple proportions and inverse variation, instead of modding. In-game
   research is part of it, unlocking design families, features and better
-  values (Jesse, 2026-12-22).
+  values; medicine and biology are specializations of design, so one
+  research rule serves ships, implants and drugs (Jesse, 2026-12-22).
 
 ### Could
 

@@ -74,7 +74,10 @@ gets a short summary, and he accepts or corrects it as a whole.
    ids, three detail levels with Cast members never counted away, the
    ranged hit chance from the roll's own terms, and sight and sound as
    proposed.
-4. **Crafting and design:** 8, 9, 11, 30.
+4. **Crafting and design:** 8, 9, 11, 30. Accepted 2026-12-22 ("Accept
+   group 4"), including our parts: four part grades capped by tool
+   quality, shallow first families, CDDA's pockets and one place per
+   item, the vehicle part grid, and the design relations and budgets.
 5. **Dramas and history:** 12, 22, 26, 28, 31.
 6. **Engine and tools:** 1, 15, 16, 17, 18, 19.
 
@@ -87,10 +90,10 @@ gets a short summary, and he accepts or corrects it as a whole.
 | 5 | Map generation and placed maps | [05-map-generation.md](05-map-generation.md) | accepted |
 | 6 | Time, turns and the scheduler; weather | [06-turns-and-scheduler.md](06-turns-and-scheduler.md) | accepted |
 | 7 | Entities at fine detail | [07-entities.md](07-entities.md) | accepted |
-| 8 | Items | [08-items.md](08-items.md) | draft |
-| 9 | Vehicles and ships | [09-vehicles.md](09-vehicles.md) | draft |
+| 8 | Items | [08-items.md](08-items.md) | accepted |
+| 9 | Vehicles and ships | [09-vehicles.md](09-vehicles.md) | accepted |
 | 10 | Combat | [10-combat.md](10-combat.md) | accepted |
-| 11 | Crafting, construction, recipes, activities | [11-crafting.md](11-crafting.md) | draft |
+| 11 | Crafting, construction, recipes, activities | [11-crafting.md](11-crafting.md) | accepted |
 | 12 | Authored events, conditions and dialogue | [12-events-and-dialogue.md](12-events-and-dialogue.md) | draft |
 | 13 | Pathfinding and movement | [13-pathfinding.md](13-pathfinding.md) | accepted |
 | 14 | Sight, light and sound | [14-sight-light-sound.md](14-sight-light-sound.md) | accepted |
@@ -109,7 +112,7 @@ gets a short summary, and he accepts or corrects it as a whole.
 | 27 | Travel and fast-forward | [27-travel.md](27-travel.md) | accepted |
 | 28 | Top-down world simulation, scaling and reducing | [28-scaling-and-reducing.md](28-scaling-and-reducing.md) | draft |
 | 29 | Skills, attributes, creature types and action verbs | [29-vocabulary.md](29-vocabulary.md) | accepted |
-| 30 | The design skill | [30-design-skill.md](30-design-skill.md) | draft |
+| 30 | The design skill | [30-design-skill.md](30-design-skill.md) | accepted |
 | 31 | The Cast and dramas | [31-cast-and-dramas.md](31-cast-and-dramas.md) | draft |
 
 ## The map of the systems

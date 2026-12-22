@@ -85,14 +85,31 @@ under the cursor.
   negative coordinates.
 - Distance and neighbour functions on table cases.
 
+Jesse, 2026-12-22: the first slice is the colony's star system, and "we
+need to make sure the map system can handle dramatically different
+scales before we bake a bunch of stuff in." He is considering 1 m
+"voxel" tiles, the same size on every axis, in a z-level tile engine (not
+true 3D); research in `docs/research/first-slice-and-tiles.md`.
+
+**Nested grids** (from Space Engineers and Teardown in that research):
+every map is a grid with one cell size; a grid sits in a parent map at a
+position and a facing. A star system map (coarse cells), a planet surface
+(1 m), the station and each ship (their own 1 m grids, moving through the
+system map) are all grids. Coordinates carry which grid they belong to.
+
 ## 10. Proposal
 
-CDDA's typed design, with a power-of-two ladder and per-world z ranges.
+CDDA's typed design, with a power-of-two ladder and per-world z ranges;
+nested grids for scales and for things that move (ships, stations); and,
+if Jesse chooses it, 1 m levels so a cell is a 1 m cube logically. The
+multi-scale model is specified early, before Sprint 2's core, as Jesse
+asked.
 
 ## 11. Open questions
 
 1. Chunk size 16 (my pick, power of two) or CDDA's 12?
 2. Is one tile one metre in every world, or does a universe set it?
+3. Level height: 1 m (cubic cells) or a storey (CDDA)? Asked 2026-12-22.
 
 ## 12. End goal and extension options
 

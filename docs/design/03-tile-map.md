@@ -78,6 +78,13 @@ Cell layout is 8 bytes (a static check); fields spread and decay by their
 rules on table cases; breaking each terrain gives what its definition
 says; a chunk round-trips through compression unchanged.
 
+Cell shapes (pending Jesse's answer on 1 m levels): with 1 m levels a
+cell can have a shape (full, half-height, stairs or ramp facing one of
+four ways), so slopes are made of cells, as in Minecraft. Storage: chunks
+as palettes with a single-value shortcut (Minecraft's sections, Veloren's
+default block), so the 8-byte cell is the logical cell and storage is
+about a byte a cell or less (`docs/research/first-slice-and-tiles.md`).
+
 ## 10. Proposal
 
 GridWorld's 8-byte cell with terrain and furniture ids side by side, a

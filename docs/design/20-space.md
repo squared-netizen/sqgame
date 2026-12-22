@@ -59,6 +59,13 @@ console (19).
 Jump links are symmetric unless marked one-way; survey reveals only what
 the sensor rules allow; a ship's phases run in order each turn.
 
+**In the first slice** (Jesse, 2026-12-22): the colony's star system,
+with travel between the planet, its moons and the station, so the map
+system proves it can handle very different scales early. Jump points,
+other systems, survey and colonies at scale stay later. Ships and the
+station are their own 1 m grids placed in the system map (nested grids,
+note 2).
+
 ## 10. Proposal
 
 Treat space as more levels and scales of the systems already designed,

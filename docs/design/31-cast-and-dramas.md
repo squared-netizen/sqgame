@@ -93,7 +93,17 @@ player-managed sharing because players wanted control.
 - **Dramas:** background simulations that start from a Cast member (or a
   few), a conflict and a plot, build a weighted graph of the people around
   them, run those people at a coarse time step on a worker thread, and
-  propose changes to the world.
+  propose changes to the world. Jesse (2026-12-22): dramas take place only
+  among elites and their graph is never more than one relationship node
+  deep; the first node is always the elite's immediate family (whatever
+  family means to that agent), friends and coworkers. Dramas change the
+  world as well as the people in them.
+- **Elites and their ties:** elites almost always have a relationship to
+  each other, even unmet (the Commander of Colonial Security and the
+  leader of the Native Liberation Front are opponents), and "An recognized
+  opponent to an elite is an elite." So becoming a recognized opponent of
+  an elite makes an agent an elite, and elites form a web that dramas run
+  across.
 - **The handover:** at a turn boundary, the drama's proposed changes are
   checked against the world as it now is and applied, reshaped or dropped.
 - **Surfacing:** turning what dramas did into things the player can come
@@ -154,9 +164,12 @@ running at once is a campaign setting bounded by the phone's budget.
 - **Cast membership:** joined (by the campaign, a drama or the player's
   dealings), active, left (dead or out of the story; the world id stays in
   history).
-- **The player character's place in a drama:** absent (the usual case),
-  a node (a drama may treat the player as a person in the graph, so it can
-  send them a job offer or a hit), never an actor.
+- **The player character's place in a drama** (Jesse, 2026-12-22,
+  "target, not actor"): absent (the usual case), or a target (a drama may
+  send the PC a job offer, a threat or a hit), never an actor.
+- **Elite status:** not an elite; an elite (by the campaign, by rank, or
+  by becoming a recognized opponent of an elite); no longer an elite
+  (dead, or the opposition ends; open how).
 
 ## 7. Boundaries
 
@@ -190,7 +203,11 @@ it.
   it (a target inside the bubble is reshaped into an arrival; a dead node's
   proposal is dropped).
 - **The player character is never an actor:** across many drama runs, no
-  proposal acts as the player character.
+  proposal acts as the player character; proposals may target the PC.
+- **One node deep:** no drama's graph holds anyone further than one
+  relationship from an elite at its centre.
+- **Opponents become elites:** an agent recognized as an elite's opponent
+  is an elite from that turn on.
 - **Causes are kept:** every applied proposal yields history events whose
   causes lead back to the drama's seed.
 - **Cast survives scaling:** scale a region up and down; every Cast member
@@ -217,9 +234,9 @@ it.
 
 ## 11. Open questions
 
-1. Can the player character be a node in a drama (dramas can reach the
-   player through job offers, threats or debts), or must dramas never point
-   at the player? My pick: a node, never an actor.
+1. Settled 2026-12-22: the player character is a target, never an actor.
+   Still asked of Jesse: are elites and Cast members the same set, and can
+   a drama target a PC who is neither an elite nor within one node of one?
 2. Who picks new dramas: a storyteller (RimWorld's idea, my pick, with
    the campaign choosing its pacing) or only the campaign's author?
 3. How does a character from the bible fit a universe that lacks their

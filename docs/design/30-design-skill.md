@@ -228,8 +228,10 @@ switched off, so authors make universe items with the tool players use.
 6. Each family's relations come from a short research note on the real
    engineering (firearms, coil guns, armour, structures, engines), written
    when that family is first needed, as Jesse asked.
-7. The first game ships two families to prove the system: a firearm and a
-   plate of armour.
+7. The first game ships the families Jesse listed (weapons, armour,
+   clothing, computers, vehicles, drugs and medicine), each as a simple
+   first version under "Wide and shallow" (open question 4; that each is
+   shallow is our reading).
 
 ## 11. Open questions
 

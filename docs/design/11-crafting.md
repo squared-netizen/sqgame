@@ -1,0 +1,213 @@
+# 11. Crafting, construction, recipes and activities
+
+Status: draft, waiting for Jesse. Review entry 11 in the plan's Sprint 1.
+
+How things are made: materials are taken from the world and transformed,
+parts are made from materials, components from parts, and objects from a
+frame and its components. The same chain builds an item in a backpack, a
+wall on a tile and, counted in bulk, a factory's output at the faction
+scale.
+
+## 1. Jesse's vision
+
+> objects follow a crafting form, where everything has a frame or
+> formfactor and certain components. components are made from parts and
+> parts are made from materials. Materials are extracted from the world and
+> transformed into other materials. That way their is a consistency.
+> (2026-12-20)
+
+> For crafting subsystem we will look into real manufacturing requirements
+> and abstract them or game them like CDDA. (2026-12-21)
+
+And from his world notes (2026-12-18): a world's resources set its
+material flows, which set how many farms, power plants and factories it
+needs.
+
+## 2. What exists
+
+**CDDA** (`crafting.cpp`, `recipe.cpp`, `requirements.cpp`,
+`construction.cpp`, `activity_actor.cpp`; about 50,600 lines in the plan's
+count):
+
+- A recipe names its result, the skill used and a difficulty, a time,
+  how it is learned (automatically at a skill level, or from books),
+  **tool qualities** (CUT 1, HAMMER 2: what a tool can do, not which tool),
+  specific tools with the charges they use, **components** as nested
+  groups (every group needed, any one option inside a group), byproducts,
+  and proficiencies with time and failure multipliers.
+- Proficiencies are narrow expertise with a time to learn (for example 20
+  hours) and penalties when missing, typically 1.5x to 5x time.
+- Construction is a separate recipe kind that changes terrain and
+  furniture on a tile; activities are long tasks that can be interrupted
+  and resumed.
+- Crafted items remember their components, so disassembly gives back what
+  went in.
+
+Players praise tool qualities (any knife cuts) and the reality of needing
+a forge for steel. They complain about recipe lists that run to thousands,
+hard-to-find requirements, and proficiency penalties that feel hidden
+(from forum threads on proficiencies and crafting, general knowledge).
+CDDA's own `STEEL_CRAFTING.md` shows the team gaming real metallurgy:
+steel grades and processes abstracted into a few item tiers.
+
+**Real manufacturing: process selection.** Engineers screen processes in
+stages: first material compatibility (a table of routine, difficult or
+unsuitable for each material and process), then technical performance
+(size, shape, tolerance and surface finish the process can reach: sand
+casting is poor on both tolerance and finish, die casting very good), then
+cost, which depends on batch size (a set-up cost spread over the batch plus
+a cost per unit). Process families: shaping metals (casting, forging,
+rolling), shaping polymers and composites, ceramics, machining, joining,
+and today additive manufacturing.
+
+**Factory games** (Factorio, Satisfactory; general knowledge): material
+flows as chains of recipes with rates; players love planning chains and
+dislike chains whose only purpose is length.
+
+## 3. Responsibilities
+
+- **Materials:** what a world contains and what can be made from it, with
+  the properties other systems read (density, stiffness, strength,
+  hardness, melting point, conductivity, burn, and so on).
+- **Transformations:** material to material (ore to metal, wood to
+  charcoal, crude to fuel), each a recipe.
+- **Processes:** a small set of gamed manufacturing processes, each with
+  the materials it accepts, the tolerance grade it can reach, the tool
+  qualities and facility it needs, and its set-up and per-unit time.
+- **Parts:** made by one process from one material, carrying a tolerance
+  grade.
+- **Components:** assembled from parts; each names the minimum grade of
+  the parts it needs (a barrel needs precision parts; a crate does not).
+- **Frames:** an object's form factor, with slots for components.
+- **Recipes:** CDDA's shape (skill, difficulty, time, qualities, tools,
+  component groups, proficiencies, byproducts), generated for designs
+  (30) and written by authors for everything else.
+- **Construction:** recipes that change tiles (3).
+- **Activities:** long tasks with progress that survives interruption.
+
+It must never: create matter (every output traces to inputs), let an item
+skip the chain (an object always knows its frame, components, parts and
+materials), or run on a tile the reality bubble does not hold (out of the
+bubble, production is counted by system 28).
+
+## 4. Data
+
+```text
+Material   id, name, class (metal, polymer, ceramic, composite, organic,
+           ...), properties, transforms_to (recipes)
+Process    id, name, accepts (material classes), best grade (rough, fair,
+           fine, precision), tool qualities, facility, setup time,
+           per-unit time
+Part       id, kind, material, process, grade
+Component  id, kind, needs: [ {part kind, min grade, count} ], stats
+Frame      id, kind, slots: [ component kinds ], base stats
+Recipe     result, skill, difficulty, time, qualities, tools, component
+           groups, proficiencies, byproducts, process (optional)
+Activity   kind, actor, target, progress, needs (re-checked on resume)
+```
+
+An object made in play stores its bill of materials once (frame,
+components, their parts and materials), shared by every copy made in a
+batch, so a stack of a hundred bolts costs one record.
+
+## 5. Inputs and outputs
+
+- Reads: material, process, part, component, frame and recipe records (1);
+  skills, proficiencies and tool qualities (29, 8); the tile and its
+  furniture for facilities (3); designs (30).
+- Gives: `can_craft(actor, recipe) -> yes or reasons`, `craft(actor,
+  recipe, batch)` as an activity, `disassemble(actor, item)`,
+  `construct(actor, tile, recipe)`.
+- Writes: consumes inputs and creates outputs in the world (8, 3) at the
+  end of each activity step; practice to the actor's skills (16).
+- Gives system 28 per-process capacity so a facility can be counted as
+  output per day at the faction scale.
+
+## 6. Equivalence classes and transitions
+
+- **Material stages:** raw (extracted), refined (transformed), stock
+  (bars, sheets, planks), worked (a part). Each recipe moves one stage.
+- **Grades:** rough, fair, fine, precision. A process caps the grade; the
+  crafter's skill and tool quality decide where under the cap a part lands.
+- **Activity states:** queued, in progress, interrupted, resumed, done,
+  failed. Interrupted keeps progress; resuming re-checks tools and
+  components.
+- **Object states:** whole, damaged, broken, disassembled. Breaking a
+  component lowers the object's stats by that component's share.
+
+## 7. Boundaries
+
+- **8 Items and 9 Vehicles:** are objects made by this chain; they own how
+  an object is used, this system owns how it is made and taken apart.
+- **30 Design:** produces designs; this system turns a design into a
+  derived recipe and builds it.
+- **3 Tile map:** owns terrain and furniture; construction asks it to
+  change a tile.
+- **28 Scaling:** counts facilities' output out of the bubble from the
+  capacity this system reports.
+- **29 Vocabulary:** owns skills, proficiencies and the craft, construct
+  and disassemble verbs.
+
+## 8. How the editor controls it
+
+Materials, processes, parts, components, frames and recipes are forms with
+inheritance (copy-from, as CDDA does). The editor shows a recipe's whole
+chain down to raw materials and flags any chain with a missing step. The
+debug console spawns any part or component at a chosen grade.
+
+## 9. Tests that prove it
+
+- **Conservation:** every recipe's outputs come only from its inputs; a
+  loader check rejects a recipe that makes something from nothing unless it
+  is marked as extraction.
+- **Every chain closes:** for each craftable object, a walk down the chain
+  reaches materials that a world can extract.
+- **Grades:** a part made by a process never beats the process's best
+  grade; a component refuses parts below its minimum.
+- **Disassembly:** take apart what you made and get back the components,
+  minus the recipe's stated losses.
+- **Activities:** interrupt at each step, save, load, resume, and the
+  result equals an uninterrupted run's.
+- **Batch time:** set-up plus count times per-unit time, checked at batch
+  sizes 1, 10 and 100.
+
+## 10. Proposal
+
+1. Keep CDDA's recipe shape, tool qualities and proficiencies.
+2. Add the chain Jesse asked for: materials, parts, components, frames,
+   with every object remembering its bill of materials.
+3. Game real manufacturing with about eight processes (casting, forging,
+   machining, sheet forming, moulding, weaving and sewing, joining,
+   additive), each with accepted materials, a best grade, tools, a facility,
+   and set-up and per-unit time. Write a short research note on real
+   process capabilities when the first world's processes are chosen.
+4. Four part grades carry precision through the chain; components name
+   the grade they need.
+5. Construction and activities as in CDDA, on the same recipes.
+
+## 11. Open questions
+
+1. How many processes: about eight as above (my pick), CDDA's looser
+   approach (tool qualities only, no processes), or a finer list?
+2. Should quality (the grade) change an object's stats (my pick: a little,
+   through its components), or only whether it can be made?
+3. Is batch crafting with set-up time wanted in the first game, or only at
+   the faction scale?
+
+## 12. End goal and extension options
+
+Needed: the chain and its records; processes and grades; recipes,
+construction and activities; disassembly; the capacity report for scaling.
+
+Extension options: universes add materials, processes and recipes;
+designs (30) add objects; a factory the player runs in the bubble (Jesse's
+tycoon-style office) uses the same processes at batch scale; research
+unlocks processes.
+
+## Sources
+
+- [CDDA recipe JSON reference](https://srgnis.github.io/cdda-wiki/cdda_wiki/Recipe_JSON_Info.html).
+- [CDDA proficiencies documentation](https://docs.cataclysmdda.org/PROFICIENCY.html).
+- [Cambridge materials tutorial: process selection](https://www-materials.eng.cam.ac.uk/mpsite/tutorial/IE/processing.html).
+- CDDA `doc/STEEL_CRAFTING.md` (named from the search results, not read
+  in full for this note).

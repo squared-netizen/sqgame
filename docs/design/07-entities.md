@@ -1,0 +1,181 @@
+# 7. Entities at fine detail: objects, creatures and agents
+
+Status: draft, waiting for Jesse. Review entry 7 in the plan's Sprint 1.
+
+Everything in the world that is not terrain: the things (objects), the
+living things with simple minds (creatures) and the people and minds that
+matter (agents), each modelled at fine detail in the reality bubble and
+summarised outside it.
+
+## 1. Jesse's vision
+
+> for the in game entity i was thinking three main types, objects, agents
+> and creatures. We can aggregate them when casting up or down simulation
+> scales. (2026-12-20)
+
+> Agents have attributes, a Mind abstraction. [...] Creatures are like
+> agents but their minds are much simpiler with hard coded behaviors.
+> objects follow a crafting form [...] (2026-12-20)
+
+A hard constraint since 2026-12-17: every entity is modelled at a fine
+level of detail (body parts, materials, contents, parts that wear and
+break). And 2026-12-21: creature types and subtypes are hard-coded in the
+engine.
+
+## 2. What exists
+
+**CDDA** (about 91,700 lines for creatures, body parts, characters and
+NPCs): a C++ class tree, `Creature` with `monster` and `Character` (the
+avatar and NPCs) under it, items and vehicles apart. Body parts are JSON
+(`bodypart.h` reads them) with hit points, armour layers and functions.
+Monsters are JSON types (`mtype`) with species, size, flags and special
+attacks. The class tree is one of the reasons the plan chose a rewrite:
+behaviour lives in virtual functions spread across tens of thousands of
+lines, and a player and an NPC share code only partly.
+
+**GridWorld** (Jesse's prototype, `docs/research/gridworld/`): generational
+entity handles; an entity knows only its place and glyph; everything else
+is a component, a plain struct attached and walked by systems; creature
+kinds are data records with inheritance, not C++ types. Its README flags
+that handles change when an entity crosses maps, which a world history
+cannot afford.
+
+**Dwarf Fortress** (general knowledge): creatures defined by tissue layers
+over body parts, so a wound is a cut through skin, fat and muscle; famous
+for the stories this produces and for the CPU it costs ("FPS death" in
+large forts).
+
+**S.T.A.L.K.E.R.'s A-Life**: each character is either online (full detail,
+within about 150 metres of the player) or offline (a simplified level of
+detail with abstract combat and travel on a global graph); the system
+switches them as the player moves. The developers admit simplified needs
+and team behaviour were the cost.
+
+## 3. Responsibilities
+
+- **One entity store** for all three kinds, with handles for fast access
+  and a **stable world id** for anything history, relationships or the
+  Cast must refer to across maps, saves and levels of detail.
+- **Kinds:** object, creature, agent. An agent is a creature with a full
+  Mind (21); a creature has a body and a simple, hard-coded mind; an object
+  has a frame and components (11).
+- **Bodies:** body plans from data, placed under the engine's creature
+  types and subtypes (29). Each body part has tissue layers made of
+  materials, hit points, and functions (manipulate, walk, see, hear,
+  breathe).
+- **Fine detail:** every entity, bodies included, is made of materials, so
+  fire, cutting, crushing and acid have something to act on.
+- **Contents:** containers, pockets and the bodies that wear and carry
+  things (with system 8).
+- **Levels of detail:** full (in the bubble), summary (out of the bubble,
+  kept as one record), counted (folded into a group's count at a higher
+  scale, system 28).
+
+It must never: decide what an entity does (21 for agents, the creature
+behaviours here are the exception), draw anything (17), or store a fact
+in two places (a body part's damage lives on the body part only).
+
+## 4. Data
+
+```text
+Entity        handle (index + generation), world id (64-bit, never reused)
+              kind, position or carrier, detail level
+Components    plain structs: Body, Mind (agents), SimpleMind (creatures),
+              Frame (objects), Contents, Wear, Faction, CastRole, ...
+BodyPlan      data: parts, each with tissue layers (material, thickness),
+              hit points, functions, attachment
+SpeciesDef    data: subtype, body plan, size, simple behaviours,
+              attribute ranges, diet, senses
+Summary       the record kept when an entity leaves full detail: world id,
+              template, key state (health, inventory digest, location)
+```
+
+RAM budget (to measure in Sprint 3): an object in the bubble well under
+200 bytes plus its contents; a creature under 2 KB with its body; an agent
+under 16 KB with its Mind, most of it memories and relationships (23, 24).
+A summary well under 256 bytes.
+
+## 5. Inputs and outputs
+
+- Reads: body plans, species, frames (1); vocabulary (29).
+- Gives: create, destroy, find by world id, components by type, and the
+  level-of-detail switch (`detail(id, level)`), used by system 28.
+- Writes: only its own store. Other systems change components through
+  their own functions (damage through combat, wear through items).
+
+## 6. Equivalence classes and transitions
+
+- **Kind:** object, creature, agent. Transitions: a creature that dies
+  becomes an object (a corpse keeps its body parts and materials); an
+  agent never becomes a creature, but a dead agent's world id stays in
+  history.
+- **Life state** (creatures and agents): healthy, hurt, incapacitated,
+  dead. Transitions from damage, treatment and time.
+- **Detail level:** full, summary, counted. Full to summary when leaving
+  the bubble (state folded into the summary); summary to full when
+  entering (state rebuilt from the summary and caught up, system 28);
+  summary to counted when a level scales up, except for Cast members (31),
+  who are never counted away.
+
+## 7. Boundaries
+
+- **29 Vocabulary:** attributes, skills, creature types and verbs.
+- **21 Agent model:** owns the Mind; this system stores it as a component.
+- **8 Items, 9 Vehicles, 11 Crafting:** objects' use, vehicles and making.
+- **10 Combat:** applies damage to body parts and materials.
+- **28 Scaling:** decides when detail changes; this system performs it.
+- **15 Saving:** writes the store, summaries included.
+- **22 to 24, 31:** refer to entities only by world id.
+
+## 8. How the editor controls it
+
+Body plans, species and frames are forms. The debug console spawns any
+entity at any detail level, edits any component, and shows a creature's
+body part by part (the inspector from GridWorld, grown up).
+
+## 9. Tests that prove it
+
+- **World ids last:** an entity keeps its world id across a map change, a
+  save and load, and a full to summary to full round trip.
+- **Round trip of detail:** full to summary to full keeps every fact the
+  summary promises (health, key items, relationships by id).
+- **Death keeps the body:** a creature killed by a cut has a corpse whose
+  cut body part shows the cut through its layers.
+- **Materials everywhere:** every loaded species and frame resolves to
+  materials; a loader check names any that do not.
+- **Counts add up:** counting a group of summaries and expanding it again
+  gives the same number of entities of each template.
+
+## 10. Proposal
+
+1. One entity store with components, as in GridWorld, plus a 64-bit world
+   id that is never reused.
+2. Three kinds: objects, creatures, agents. Creatures run hard-coded
+   behaviours chosen by their species; agents run the Mind.
+3. Bodies as body parts with tissue layers of materials, as Dwarf
+   Fortress does, kept within the RAM budget by summarising outside the
+   bubble.
+4. Three detail levels, with Cast members never counted away.
+
+## 11. Open questions
+
+1. Can a creature be raised to an agent (a pet that becomes a character,
+   an uplifted animal), or are the kinds fixed for life?
+2. How deep should tissue layers go for the first game: three (skin, flesh,
+   bone; my pick) or Dwarf Fortress's finer layers?
+
+## 12. End goal and extension options
+
+Needed: the store, world ids, the three kinds, bodies with layers, the
+detail switch, summaries.
+
+Extension options: universes add species and body plans; new components
+for new systems; robots and ships as objects with frames (9, 20).
+
+## Sources
+
+- CDDA source, read 2026-12-22: `src/creature.h`, `src/character.h`,
+  `src/mtype.h`, `src/bodypart.h`.
+- GridWorld README in this repo (`docs/research/gridworld/README.md`).
+- [Inside the AI of S.T.A.L.K.E.R. (Game Developer interview)](https://www.gamedeveloper.com/game-platforms/interview-inside-the-ai-of-i-s-t-a-l-k-e-r-i-).
+- Dwarf Fortress tissue layers: general knowledge.

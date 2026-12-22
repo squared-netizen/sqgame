@@ -474,7 +474,9 @@ itself. Question 8 asks whether these sprints come before the editor's.
   elites almost always relate to each other, and a recognized opponent of
   an elite is an elite. A drama can target the PC but never acts for it.
   The Cast holds every elite, the PC and everyone the PC deals with
-  regularly, so it can be large (2026-12-22).
+  regularly, so it can be large. A PC outside the elites' reach (slice of
+  life) is touched only when a drama spirals into world-wide change; the
+  games Jesse authors aim to pull the PC in (2026-12-22).
 - **The design skill** (Jesse, 2026-12-21): players design new items in
   play (a drafting kit, table, studio or CAD) within trade-offs set by
   simple proportions and inverse variation, instead of modding.

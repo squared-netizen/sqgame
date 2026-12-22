@@ -230,7 +230,26 @@ with on a regular basis. The Cast can be large. Dramas still run only
 among elites, so a Cast member who is not an elite is not a drama's
 centre (they may still be in an elite's first node).
 
-### Still open
+### Settled: dramas and a PC outside the elites' reach
 
-Asked of him the same day, not yet answered: can a drama target a player
-character who is neither an elite nor within one node of one?
+Asked whether a drama can still target a PC who is neither an elite nor
+within one relationship of one, he answered, word for word:
+
+```text
+Thats the thing, if the pc chooses to play "slice of life" they get a job, work there, interact with npcs, start a relationship and a family Fable style then likely no. the pc doesnt deal directly with the drama, unless if spirals. A civil war or economic collapse will effect the npc no matter what they are doing. 
+
+However, the point will be to invlove the pc, at least in the sqgames i will author.
+```
+
+"effect the npc" is read as "affect the PC". So:
+
+- **A PC outside the elites' reach is not targeted directly.** A PC living
+  a slice of life (a job, the people there, a relationship, a family, as
+  in Fable) likely never deals with a drama directly.
+- **Dramas reach everyone when they spiral:** a civil war or an economic
+  collapse changes the world for the PC whatever they are doing. This is
+  the "dramas also change the world" half of his earlier answer.
+- **Authored games aim to involve the PC.** In the sqgames Jesse authors,
+  the point is to bring the PC in, so a campaign needs ways to draw the
+  PC into an elite's first node (a job with an elite, a family tie, a
+  recognized opposition).

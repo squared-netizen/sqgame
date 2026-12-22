@@ -260,8 +260,16 @@ attribute pairs fit in 16 bytes. The definitions are loaded once.
   fatigue across repeated depletions and recoveries (Jesse, 2026-12-22):
   "A Noodle stand guy may not be able to fight off and on for hours" where
   a spec ops soldier can, and a scholar can recover Focus again and again
-  but drops after the second Stamina depletion. What sets the meter's
-  capacity is being asked.
+  but drops after the second Stamina depletion. The meter is the
+  repeated-depletion rule above, counted: each depletion and recovery adds
+  to it, and the conditions start when it fills. How many depletions a
+  being can take, its tolerance, "comes from both and rusts with skills"
+  (Jesse, 2026-12-22): attributes set a base (Endurance for Stamina, Will
+  for Focus), training raises it, and rust lowers it like any skill. It
+  also depends on "the beings current place in its lifespace development"
+  (read as its life stage). A spec ops soldier "will likely keep up with
+  both" pools; the gap is like "a scholar with a Bachelors and a physician
+  with a professional degree". How life stage is modelled is open.
 - **Skill states:** unknown, theory only, practised, hidden. Transitions:
   reading or being taught raises theory; doing raises practice up to a cap
   set by theory; rust lowers practice over unused time, always on in

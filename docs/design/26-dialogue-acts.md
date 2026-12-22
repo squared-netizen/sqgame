@@ -90,8 +90,12 @@ squared, completion on by default and switchable per campaign.
 
 ## 11. Open questions
 
-1. Should sqedit's PEG engine move into squared (the plan's task), so the
-   game and sqedit share it? My pick: yes.
+1. Settled in part 2026-12-22. Asked whether the PEG engine moves into
+   squared, is copied into sqgame, or is written new, Jesse answered:
+   "Move it into squared, or have squared vender the repo. We can build
+   ontop of it if needed." Read "vender" as vendor. So squared holds the
+   engine either way and sqgame builds on it; which of the two routes is
+   still to be asked.
 
 ## 12. End goal and extension options
 

@@ -293,6 +293,10 @@ It started Sprint 1 and decides:
   cylinder that wraps east to west, with the poles as hard edges ("A
   cylinder but treat the poles as edges."). A z-level tile engine, not true 3D
   ([research/first-slice-and-tiles.md](../research/first-slice-and-tiles.md)).
+- **A slice with as many features as possible** (Jesse, 2026-12-22): "I
+  am looking for deep slice. Even if the features are shallow the first
+  game should have as many as possible." Whether that means a wide slice
+  (many features, each shallow) or something else is being asked.
 - **Pointwells** (Jesse, 2026-12-22,
   [research/pointwells-notes.md](../research/pointwells-notes.md)): every
   living thing has hit points (lethal, from Endurance and body size; any

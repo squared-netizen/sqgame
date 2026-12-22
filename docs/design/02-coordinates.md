@@ -115,7 +115,10 @@ asked.
 ## 11. Open questions
 
 1. Chunk size 16 (my pick, power of two) or CDDA's 12?
-2. Is one tile one metre in every world, or does a universe set it?
+2. Settled 2026-12-22 by his Dec 22 words, not asked again: one tile is
+   one metre in every world. He wrote of "having consistent size accross
+   the representation space" (docs/research/first-slice-and-tiles.md), and
+   storey cells keep that size everywhere; a universe does not set it.
 3. Settled 2026-12-22: storey cells, 1 m by 1 m by one storey. The exact
    storey height (about 3 m) is left to the multi-scale map spec.
 

@@ -191,7 +191,7 @@ list grows as the notes are written.
 | Resolution functions | Each core system's invariant functions (ranged attack, melee, defence, craft, design evaluation, piloting) and their integer parameters are what every universe's content feeds; they must be exact and stable (29, Jesse 2026-12-22). |
 | Command registry | The player's console and sqIDE's Commands search must list the same commands with typed arguments (19). |
 | Entity model | Objects, creatures and agents share one layout that crafting, combat, saving and the editor all walk. |
-| Skill definition | Skills can be added, hidden or changed by data, and each states when it can be used (the design skill's invariant). |
+| Skill definition | Core skills are fixed and only hidable, universes add their own, and each skill states its usable states, specializations, outcome bands and whether failure is concealed (29). |
 | Attribute and derived-value table | Every system that reads Strength, Speed, Focus or Perception must use the same integer formulas and bands (29). |
 | Verb table | The HUD, the agent model and the game loop must agree on each verb's preconditions, time cost and effects, for the player and NPCs alike (29, 21). |
 | Genome and character card | The genome's layout and its text form are what a character-bible entry carries between games and players (21, 31). |

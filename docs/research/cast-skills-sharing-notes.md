@@ -142,3 +142,38 @@ criminal skills for a neo-noir detective game, where a generic deduction
 skill is not enough), and an added skill mostly adds a qualitative scale
 to success. How an added skill reaches the fixed resolution functions is
 the next question to him.
+
+## Later: how added skills plug in, and outcome scales (2026-12-22)
+
+Asked whether an added skill such as Interrogation plugs in only through a
+generic skill check with a qualitative result, also as the skill a core
+system's function names, or both, he answered, word for word:
+
+```text
+lets do both. I was thinking skills and qualitative outcomes hace numeric ranges. Maybe negative values for failure and positive values for success. They could be done in threes: 1-3 partial (-1)-(-3) botched. 
+
+
+Also note that some skills when failed lie to the player. The player gets a result, not a score. maybe as a qualitative outcome, but an interrogation skill doesnt tell them when they failed. 
+
+Another good example of the usefulness of skill hiding is genre. A high fantasy magic universe doesnt need Engineering : Nuclear specialization. It needs Spellcraft : Invocation specialization. Having the former appear in a pure fantasy game would be disorderly and cluttered.
+```
+
+### What it decides
+
+- **Both:** an added skill can be used through a generic skill check, and
+  can be named as the skill a core system's resolution function uses.
+- **Outcomes are signed integers with words:** positive for success,
+  negative for failure, in bands of three: 1 to 3 is partial success, -1
+  to -3 is botched.
+- **Some skills hide failure:** the player gets a result, not a score,
+  and a failed interrogation does not say it failed.
+- **Skills have specializations** (Engineering: Nuclear, Spellcraft:
+  Invocation), and hiding by genre keeps a fantasy universe free of
+  nuclear engineering.
+
+### Open (asked separately)
+
+- What 0 means, and which bands sit above 3 and below -3 (his message names
+  only partial and botched).
+- Whether Spellcraft and magic are a core system with invariant
+  resolution functions, or added skills.

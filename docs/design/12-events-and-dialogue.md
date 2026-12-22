@@ -48,7 +48,8 @@ It must never bypass owning systems (an effect that spawns calls system
 
 ```text
 Event     id, trigger, condition, effects, false effects, repeat rules
-Condition a tree of checks from a fixed list (has item, skill at least,
+Condition a tree of checks from a fixed list (skill check outcome in a
+          band, has item, skill at least,
           relationship at least, time between, variable equals, ...)
 Effect    a list of acts from a fixed list (spawn, give, set variable,
           start quest stage, start drama, say line, move, ...)

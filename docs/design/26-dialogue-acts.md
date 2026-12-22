@@ -39,6 +39,11 @@ acts with completion; realising acts as text through grammars that vary
 with personality, relationship and knowledge; the campaign switch for
 completion.
 
+Concealed failure (Jesse, 2026-12-22): for skills whose definition hides
+failure, such as interrogation, the player gets a result, not a score;
+a failed interrogation produces an answer that may be false, with no sign
+that the check failed.
+
 It must never let the parser decide the outcome, or let an agent say what
 it cannot know (23).
 

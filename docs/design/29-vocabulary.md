@@ -27,6 +27,12 @@ design skill (30), combat (10) and the game loop (16) all read it.
 And from the HUD sketch: the character sheet shows stats, conditions,
 skills and traits; status shows stamina, mana and energy.
 
+> iq / will / affinity / strength / endurance / dexterity / beauty /
+> speed [...] affinity is a characters "it" factor, it has qualitative
+> values, like intimidating, charming, nondescript (for middle scores) low
+> affinity is like slovenly, grubby, slouching posture, etc. (2026-12-22;
+> kept whole in `docs/research/core-attributes-notes.md`)
+
 ## 2. What exists
 
 **CDDA** (read from its source, `master`, 2026-12-22):
@@ -80,7 +86,8 @@ practice is little noticed in play but useful to authors.
 
 The engine owns:
 
-- **Core attributes:** a fixed, small set. Never added or removed by data.
+- **Core attributes:** Jesse's eight (IQ, Will, Affinity, Strength,
+  Endurance, Dexterity, Beauty, Speed). Never added or removed by data.
 - **Derived attributes:** computed from core attributes, body state, skills
   and equipment by formulas written in the engine.
 - **The base skill list:** the skills the engine's own code looks up by
@@ -108,9 +115,12 @@ Proposal for the shapes, each an engine type with a data record where
 data may change it:
 
 ```text
-CoreAttribute (enum, engine)   Strength, Dexterity, Constitution,
-                               Perception, Intelligence, Willpower
+CoreAttribute (enum, engine)   IQ, Will, Affinity, Strength, Endurance,
+                               Dexterity, Beauty, Speed
 AttributeScore                 potential (from the genome), current
+AttributeBand (data per attr)  the words a score shows as, e.g. Affinity:
+                               slovenly, grubby, nondescript, charming,
+                               intimidating
 DerivedAttribute (enum)        e.g. hit points per body part, carry
                                weight, speed (moves per turn), stamina,
                                focus, dodge, sight and hearing range
@@ -130,8 +140,8 @@ Verb (enum, engine)            move, wait, pick up, drop, wield, wear,
 ```
 
 RAM: a character's skills are a small sorted array of (id, theory,
-practice, rust) for skills above zero, not a slot for every skill. Six
-attribute pairs fit in 12 bytes. The definitions are loaded once.
+practice, rust) for skills above zero, not a slot for every skill. Eight
+attribute pairs fit in 16 bytes. The definitions are loaded once.
 
 ## 5. Inputs and outputs
 
@@ -145,9 +155,11 @@ attribute pairs fit in 12 bytes. The definitions are loaded once.
 
 ## 6. Equivalence classes and transitions
 
-- **Attribute bands:** potential splits into bands (for example below
-  average, average, above average, exceptional) that set ranges for
-  derived values. Transitions: training and ageing move current toward or
+- **Attribute bands:** each score falls in a band with words a universe
+  can phrase (Jesse's Affinity bands: slovenly or grubby when low,
+  nondescript in the middle, charming or intimidating when high; which of
+  the high words applies may depend on personality). Bands set ranges for
+  derived values and what the character sheet and other characters see. Transitions: training and ageing move current toward or
   away from potential; current never passes potential except through an
   effect with a duration.
 - **Skill states:** unknown, theory only, practised, hidden. Transitions:
@@ -194,12 +206,11 @@ as forms. The debug console sets any character's attributes and skills.
 
 ## 10. Proposal
 
-1. Six core attributes: Strength, Dexterity, Constitution, Perception,
-   Intelligence, Willpower. CDDA's four plus Constitution (endurance and
-   resistance, which survival needs) and Willpower (resolve under fear,
-   pain and pressure, which the social and thief modes and the dramas
-   need). Social skill comes from skills and personality, not an
-   attribute. Question 1 asks Jesse to choose.
+1. Jesse's eight core attributes (2026-12-22): IQ, Will, Affinity,
+   Strength, Endurance, Dexterity, Beauty, Speed. Affinity and Beauty give
+   the social mode and the dramas two attributes of their own (presence
+   and looks); Speed is core rather than derived, so moves per turn come
+   from it, the body's state and load.
 2. Each attribute has a potential (in the genome) and a current score, as
    CDDA's max and current and Jesse's genome note describe.
 3. Skills keep CDDA's theory and practice split, because Jesse's Mind
@@ -216,8 +227,10 @@ as forms. The debug console sets any character's attributes and skills.
 
 ## 11. Open questions
 
-1. Which core attributes: CDDA's four; the six above (my pick); or seven,
-   adding a social attribute such as Presence?
+1. Perception is not among the eight. Where do sight range, hearing,
+   noticing hidden things and aim come from? Options: the body and species
+   (eyes, ears) with IQ for noticing; a derived attribute from IQ and the
+   senses; or a ninth core attribute. Asked 2026-12-22.
 2. "This one is an invariant": does it mean the design skill's usable
    states are fixed by the engine and no universe can change them (my
    reading), or that the design skill itself can never be hidden?
@@ -231,7 +244,7 @@ as forms. The debug console sets any character's attributes and skills.
 
 ## 12. End goal and extension options
 
-Needed: the six attributes and their derived values; the base skills the
+Needed: the eight attributes, their bands and their derived values; the base skills the
 first game's systems read; proficiencies; the verb set CDDA's kind of play
 needs; the type tree.
 

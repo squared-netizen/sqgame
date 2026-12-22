@@ -250,7 +250,11 @@ It started Sprint 1 and decides:
 - **The engine hard-codes its core vocabulary, like CDDA:** skills, core
   attributes, derived attributes, creature types and subtypes, and the
   action verbs. Skills can be added, hidden or changed by data; core
-  attributes stay stable. This narrows the vision's "rules are data":
+  attributes stay stable. The core attributes are Jesse's eight
+  (2026-12-22): IQ, Will, Affinity (a character's "it" factor, shown as
+  words from slovenly to charming or intimidating), Strength, Endurance,
+  Dexterity, Beauty and Speed
+  ([research/core-attributes-notes.md](../research/core-attributes-notes.md)). This narrows the vision's "rules are data":
   the engine fixes the vocabulary, and cartridges supply content and
   change what the engine lets them change. Review entry 29 (new).
 - **The design skill is a skill,** whose usable states are set in its

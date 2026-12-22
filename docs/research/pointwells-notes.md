@@ -3,7 +3,8 @@
 Jesse's design notes of 2026-12-22 on how much damage agents and objects
 can take, kept word for word. They are not yet folded into the design
 notes (10 combat, 7 entities, 29 vocabulary) and no specification has
-started; questions on them are being put to him one at a time.
+started; questions on them were put to him one at a time. All answered
+on 2026-12-22 and folded into notes 3, 7, 8, 10 and 29 and the plan.
 
 ## The notes
 
@@ -62,7 +63,9 @@ Tell me your thoughts
    injury, spill in with an injury per tick, or the creature goes
    down), he answered "One injury": the bleed keeps draining HP, but it
    counts as a single ongoing Injured condition until it is treated.
-6. A sensitive flag for objects such as computers.
+6. Settled: "Add it" (his words). Objects can carry a sensitive flag; a
+   sensitive object (a computer, an eye, a fuel line) stops working on
+   any pass-through or on any damage that gets past its DR, even 1 point.
 7. Asked whether DR is one number per object or armour, one per damage
    type (as CDDA has bash, cut, stab, bullet, heat), or one number plus
    exceptions, he answered, word for word:

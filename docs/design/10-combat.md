@@ -43,9 +43,33 @@ from weapon stats (30).
 It must never apply damage anywhere but through the body part and
 material model.
 
+**Damage resolution** (Jesse's pointwells, 2026-12-22;
+`docs/research/pointwells-notes.md`). Every attack has a penetration value
+(PV) per damage type; every object and every armour has a DR per physical
+damage type (bash, cut, stab, ballistic and so on) and an ER (energy
+resistance) per energy type (heat, cold, electric, radiation and so on)
+("Both split"). Effective DR = DR - PV, point for point, never below -3:
+
+- 2 or more: damage divided by 10 per point, rounded down; a result of 0
+  only marks the target.
+- 1: damage / 10. 0: full damage.
+- -1, -2, -3: the attack passes through, splitting damage 50/50, 10/90
+  and 1/99 between the target and what is behind it; past the cap,
+  PV - DR - 3 carries on ("Point for point").
+- A sensitive object (a computer, an eye, a fuel line) breaks on any
+  pass-through or any damage past its DR ("Add it").
+
+Each DR point is a tenfold step ("Keep 10x"); materials in between
+differ by SDC and thickness. On living targets, worn armour's SDC and DR
+come first, then the creature's PDC and HP as note 7 says: ballistic
+damage and some melee hits (critical, vital strike, called attack to the
+neck) go straight to HP, ongoing damage comes off PDC.
+
 ## 4. Data
 
-Damage instance (type, amount, penetration), armour (per layer, per type),
+Damage instance (type, amount, PV, whether it goes straight to HP,
+whether it is ongoing), armour (per layer: SDC, DR per physical type, ER
+per energy type), object resistances (SDC, DR, ER, sensitive flag),
 weapon stats (from item kinds or designs), and a shown hit chance computed
 from the same terms that decide the roll.
 
@@ -62,7 +86,10 @@ Targeting depends on the attacker's awareness of the target (14; Jesse,
 behind cover) allows indirect attacks such as grenades; "knows it's
 around" and "unaware" allow neither.
 
-Hit tiers: miss, graze, hit, good hit, critical. Wound states per part:
+Hit tiers: miss, graze, hit, good hit, critical. Damage outcome against
+an object: blocked (marked), reduced, full, passed through (with the
+split). Against a living target: PDC damage, wound (above the wound
+threshold), injury (any HP damage), and the injury kinds per part:
 bruised, cut, broken, severed. Combat mode in the bubble: none, alert,
 tactical.
 
@@ -83,6 +110,14 @@ by material blocks the right types; heavier recoil widens dispersion as
 the weapon's relations say; an explosion's damage falls with distance by
 its rule; abstract combat outside the bubble and full combat inside agree
 on average for the same forces.
+
+Damage resolution on table cases: DR 2 against PV 1 divides by 10; DR 3
+against PV 1 divides by 100 and a 0 result marks; PV 3 against DR 2
+splits 50/50; PV 5 against DR 1 hits at -3 and carries PV 1; a sensitive
+object breaks on a 1-point pass-through; a fist (low PV) never dents
+steel; PDC empties before HP; a ballistic hit reaches HP with PDC full;
+every HP hit adds one Injured condition; a bleed past empty PDC adds
+exactly one.
 
 Invariant resolution functions (Jesse, 2026-12-22): combat is the same
 system in every universe, and "if all ranged attacks work the same way,

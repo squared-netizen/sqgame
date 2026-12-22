@@ -293,6 +293,17 @@ It started Sprint 1 and decides:
   cylinder that wraps east to west, with the poles as hard edges ("A
   cylinder but treat the poles as edges."). A z-level tile engine, not true 3D
   ([research/first-slice-and-tiles.md](../research/first-slice-and-tiles.md)).
+- **Pointwells** (Jesse, 2026-12-22,
+  [research/pointwells-notes.md](../research/pointwells-notes.md)): every
+  living thing has hit points (lethal; any HP damage is a stacking Injured
+  condition) and personal damage capacity (taken first; a hit above the
+  wound threshold, from Endurance, adds a wound). Ballistic damage and
+  some melee hits go straight to HP; ongoing damage such as bleeding
+  comes off PDC. Objects have structural damage capacity. Attacks carry a
+  penetration value against DR per physical type and ER per energy type;
+  each DR point is a tenfold step, and negative DR passes through (50/50,
+  10/90, 1/99). Sensitive objects break on any pass-through. Review
+  entries 3, 7, 8, 10 and 29.
 - **Bubble modes are interface only** (Jesse, 2026-12-22): social,
   tactical, survival and thief change view and controls, because three
   swipe keys (27 buttons) and two side drawers can't hold every style of

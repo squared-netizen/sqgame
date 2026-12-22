@@ -183,8 +183,11 @@ AttributeBand (data per attr)  the words a score shows as, e.g. Affinity:
 DerivedAttribute (enum)        Jesse's: Focus (from Will; the mind's
                                stamina), Perception (modifier from IQ,
                                current value falls with Focus), Stamina
-                               (assumed from Endurance); also hit points
-                               per body part, carry weight, moves per
+                               (assumed from Endurance); Jesse's
+                               pointwells (2026-12-22): hit points,
+                               personal damage capacity and the wound
+                               threshold (from Endurance); also carry
+                               weight, moves per
                                turn (from Speed), dodge, sight and
                                hearing range (from Perception and the
                                body's senses)
@@ -326,6 +329,9 @@ as forms. The debug console sets any character's attributes and skills.
    with subtypes. This waits for the entity note (7).
 5. Do mana and energy (on the HUD sketch) belong to every universe as
    derived attributes, or does a universe turn them on?
+6. Which attributes do hit points and personal damage capacity derive
+   from? His notes give the wound threshold (Endurance) but not the two
+   pools.
 
 ## 12. End goal and extension options
 

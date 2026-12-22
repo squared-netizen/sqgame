@@ -185,7 +185,7 @@ list grows as the notes are written.
 | Map layout format | The tile map editor writes it and map generation reads it; rows, palettes, variants and nested pieces must be exact (5). |
 | Save format | Saves must load across engine and universe versions, with migrations (15). |
 | Item kind and pocket schema | Items, crafting, designs and the HUD's inventory all depend on the same pockets and limits (8). |
-| Damage types and armour | Combat, items, designs and bodies must agree on damage by type against materials and layers (10, 7). |
+| Damage types and armour | Combat, items, designs and bodies must agree on Jesse's pointwells: HP and PDC for living things, SDC for objects, PV against DR per physical type and ER per energy type, the tenfold step, pass-through splits, the sensitive flag (10, 7, 8, 3; `docs/research/pointwells-notes.md`). |
 | Event, condition and effect vocabulary | Campaign authors write against it and the editor completes from it; it must stay small and exact (12). |
 | History event schema | Memories, relationships, dramas, sifting and the history browser all refer to events by id and cause (22). |
 | Dialogue act vocabulary and grammar format | The parser, the agent model and every universe's grammars meet at the act (26). |

@@ -61,8 +61,22 @@ and team behaviour were the cost.
   has a frame and components (11).
 - **Bodies:** body plans from data, placed under the engine's creature
   types and subtypes (29). Each body part has tissue layers made of
-  materials, hit points, and functions (manipulate, walk, see, hear,
-  breathe).
+  materials and functions (manipulate, walk, see, hear, breathe), and is
+  where injuries and wounds sit.
+- **Pointwells** (Jesse, 2026-12-22; `docs/research/pointwells-notes.md`):
+  every living thing, creature or agent ("Every living thing"), has two
+  pools: hit points (HP, lethal damage) and personal damage capacity
+  (PDC, how much of a beating it can take). Damage comes off PDC first;
+  once PDC is gone it comes off HP. Ballistic damage and some melee hits
+  (a critical, a vital strike, a called attack to the neck) go straight
+  to HP. Ongoing damage, such as bleeding, even internal, comes off PDC;
+  once PDC is gone a bleed drains HP as one ongoing injury until treated
+  ("One injury"). Every instance of HP damage adds an Injured condition;
+  they stack. A hit above the wound threshold (derived from Endurance)
+  also adds a wound. Worn armour gives the creature an SDC pool and DR
+  and ER per type; natural armour (hide, chitin) gives only DR and ER.
+  Non-living objects have structural damage capacity (SDC) with DR and
+  ER per type, and may be flagged sensitive.
 - **Fine detail:** every entity, bodies included, is made of materials, so
   fire, cutting, crushing and acid have something to act on.
 - **Contents:** containers, pockets and the bodies that wear and carry
@@ -109,8 +123,18 @@ A summary well under 256 bytes.
   becomes an object (a corpse keeps its body parts and materials); an
   agent never becomes a creature, but a dead agent's world id stays in
   history.
-- **Life state** (creatures and agents): healthy, hurt, incapacitated,
-  dead. Transitions from damage, treatment and time.
+- **Life state** (creatures and agents): healthy, hurt (PDC reduced),
+  injured (any HP damage; Injured conditions stack), incapacitated, dead
+  (HP gone). Transitions from damage, treatment and time.
+- **Injury and wound** (per body part): a wound (a hit above the wound
+  threshold) is treated with basic skill or first aid, recovers fairly
+  quickly and can become infected; an injury (any HP damage, such as a
+  broken arm) carries separate injury and pain debuffs until healed or
+  treated with a higher skill (paramedic, doctor) or special medicine,
+  with realistic but gamified recovery times.
+- **Object condition:** intact, damaged (SDC reduced), marked (a hit
+  rounded down to 0 damage), broken (SDC gone, or any pass-through or
+  damage past DR on a sensitive object).
 - **Detail level:** full, summary, counted. Full to summary when leaving
   the bubble (state folded into the summary); summary to full when
   entering (state rebuilt from the summary and caught up, system 28);
@@ -175,6 +199,10 @@ are in the first slice (2026-12-22) as body parts and implants.
    an uplifted animal), or are the kinds fixed for life?
 2. How deep should tissue layers go for the first game: three (skin, flesh,
    bone; my pick) or Dwarf Fortress's finer layers?
+3. Jesse's HP and PDC are pools for the whole creature, while this note
+   (after CDDA) gave each body part its own hit points. Do body parts keep
+   their own hit points, or only carry injuries and wounds, with the two
+   pools for the whole creature (my pick)?
 
 ## 12. End goal and extension options
 

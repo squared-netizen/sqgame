@@ -17,6 +17,21 @@ As to the combat chances the player knows their skill level. Ranged attacks in c
   is asked what "action points" means: turns are fixed and acts cost
   turns, so no per-turn budget of action points exists yet.
 
+## His answer on action points (2026-12-22)
+
+Asked what "action points" means, since turns are fixed and acts cost
+turns (options: a per-turn budget, leftover turn time, a separate
+reaction pool). Filed word for word:
+
+```text
+A per turn budget that renews at the beginning of the beings next turn. CDDA and fallout have something similar. its a common mechanic. So the pc takes a turn and so does everyone else. 
+
+I like the stance idea, as well as attack defense maneuvers. More are aquired as  as skills and proficiency increases. The player can chose defaults.nbut i like the idea of a player being able to chose each action reaction per turn. For finer tuned combat sim games.
+```
+
+Folded into notes 10 and 6. Still being asked: whether Speed sets the
+budget.
+
 ## Research: reactions without a prompt on every hit
 
 **Palladium (Rifts and others).** Each character has attacks per melee

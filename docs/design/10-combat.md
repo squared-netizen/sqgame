@@ -34,6 +34,21 @@ Values are integers wherever they reasonably can be.
 
 ## 3. Responsibilities
 
+**Threat and reaction** (Jesse, 2026-12-22;
+`docs/research/focus-stamina-combat-notes.md`). An attack threatens a
+hit. A defender that knows of the attack (awareness at least "knows
+where", 14) and has action points left can react: roll with the damage,
+dodge it entirely, or counter-attack and take the damage. Action points
+are "A per turn budget that renews at the beginning of the beings next
+turn" (his words, like CDDA's moves and Fallout's AP), spent on acting and
+reacting. Reactions follow a stance and maneuvers: the player sets
+default reactions, and more attack and defence maneuvers are gained as
+skills and proficiencies rise; for finer combat-sim play the player can
+instead choose each action and reaction per turn. The player knows their
+own skill level; ranged attacks may show a chance as CDDA does, melee
+not (his words; the one place a probability would show instead of a
+band). An attack the defender does not know of cannot be reacted to.
+
 To-hit for melee and ranged; damage types (cut, stab, bash, heat, cold,
 electric, acid, and so on); armour layers and materials absorbing by type;
 wounds to body parts through tissue layers (7); projectiles along lines
@@ -142,8 +157,9 @@ from the design skill's relations.
 
 ## 11. Open questions
 
-1. Show hit chances to the player (XCOM, my pick for the tactical mode) or
-   keep them hidden as CDDA does?
+1. Settled 2026-12-22 by his answer (section 3): the player knows their
+   skill level; ranged may show a chance like CDDA, melee does not.
+2. Does Speed set the number of action points per turn? (Being asked.)
 
 ## 12. End goal and extension options
 

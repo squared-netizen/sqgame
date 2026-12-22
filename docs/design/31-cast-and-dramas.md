@@ -133,7 +133,9 @@ player-managed sharing because players wanted control.
   across (news, rumours, documents, changed places, arrivals), not into
   cut-scenes.
 - **Pacing:** how many dramas run and how often new ones start, like a
-  storyteller's settings, chosen by the campaign.
+  storyteller's settings, chosen by the campaign. The campaign's author
+  scripts the key dramas, and a storyteller starts others from templates
+  between them (Jesse, 2026-12-22, "Both").
 - **Hooks for the PC:** Jesse's authored games aim to involve the PC
   ("the point will be to invlove the pc, at least in the sqgames i will
   author"), so a campaign can offer ways into an elite's first node: a
@@ -275,8 +277,10 @@ it.
    first node is not targeted directly; dramas reach them only by
    spiralling into world-wide change (a civil war, an economic collapse).
    Authored campaigns aim to pull the PC in.
-2. Who picks new dramas: a storyteller (RimWorld's idea, my pick, with
-   the campaign choosing its pacing) or only the campaign's author?
+2. Settled 2026-12-22. Asked who decides which new dramas start (a
+   storyteller, only the author, or both), Jesse picked "Both" (the
+   option's label): the author scripts the key dramas, and a storyteller
+   fills in between them from templates.
 3. How does a character from the bible fit a universe that lacks their
    species or skills: refuse, or adapt with a warning?
 4. Is the character bible per player across all universes, or per

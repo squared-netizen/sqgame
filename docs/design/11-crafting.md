@@ -23,6 +23,12 @@ And from his world notes (2026-12-18): a world's resources set its
 material flows, which set how many farms, power plants and factories it
 needs.
 
+> We first need to workout the entire tree; material, parts, components,
+> frames and formfactors. (2026-12-22)
+
+The tree's research and a draft with questions are in
+`docs/research/crafting-tree.md`.
+
 ## 2. What exists
 
 **CDDA** (`crafting.cpp`, `recipe.cpp`, `requirements.cpp`,

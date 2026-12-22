@@ -248,8 +248,13 @@ switched off, so authors make universe items with the tool players use.
    picked "Blueprints as items" (the option's label): an agent knows a
    design, and it can also be written down as an item, like a data chip,
    that the player can find, steal, buy or copy.
-4. Which families should the first game have: the firearm and armour plate
-   above, or Jesse's coil gun?
+4. Asked 2026-12-22 which families the first game has (firearm and
+   armour plate, coil gun and armour plate, or all three), Jesse answered:
+   "weapons, armor, clothing, computers, vehicles, drugs, medicine, etc."
+   and asked first to "workout the entire tree; material, parts,
+   components, frames and formfactors". That research is in
+   `docs/research/crafting-tree.md`; its questions are being asked one at
+   a time.
 
 ## 12. End goal and extension options
 

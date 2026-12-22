@@ -171,9 +171,20 @@ Another good example of the usefulness of skill hiding is genre. A high fantasy 
   Invocation), and hiding by genre keeps a fantasy universe free of
   nuclear engineering.
 
-### Open (asked separately)
+### Settled the same day: 0, the bands beyond, and magic
 
-- What 0 means, and which bands sit above 3 and below -3 (his message names
-  only partial and botched).
-- Whether Spellcraft and magic are a core system with invariant
-  resolution functions, or added skills.
+Asked what 0 means, which bands sit beyond 3 and -3, and whether magic is a
+core system or an added skill, he answered, word for word:
+
+```text
+yes. the bands continue. 0 means nothing happended, wasted effort, not failure not success. Think failure but without consequences.
+
+Magic is a core system. but it comes later. I want to focus on one genre at a time. and i choose Space SiFi, with a colonial plot.
+```
+
+So: the bands continue in threes beyond 3 and -3; 0 means nothing
+happened, wasted effort, neither failure nor success ("failure but without
+consequences"). Magic is a core system, built later. sqgame focuses on one
+genre at a time, starting with space science fiction with a colonial plot.
+Names for the bands beyond partial and botched are not given; note 29
+proposes draft names.

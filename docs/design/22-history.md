@@ -80,9 +80,13 @@ with summaries, Dwarf Fortress-style prehistory for campaigns.
 
 ## 11. Open questions
 
-1. How much prehistory should a campaign generate: none (authored only),
-   a few decades, or centuries like Dwarf Fortress? My pick: authored plus
-   a few generated decades around the Cast, within the phone budget.
+1. Settled 2026-12-22. Asked how much history a campaign generates
+   before play (authored only, back to the landing, or centuries), Jesse
+   answered: "The author decided, for the first universe and campaign it
+   will be back to the founding." So history depth is each universe
+   author's choice, and the first universe and campaign go back to the
+   colony's founding. Whether the decades from the founding to the start
+   of play are generated or authored is being asked.
 
 ## 12. End goal and extension options
 

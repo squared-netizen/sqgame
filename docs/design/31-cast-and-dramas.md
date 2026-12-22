@@ -148,8 +148,8 @@ player-managed sharing because players wanted control.
   delete archetypes. The storyteller uses them with procedural
   generation to make a drama's characters and the elites, so a character
   is "not completely random or arbitrary". The bestiary is the same for
-  creatures. Whether the bible also holds finished characters a player
-  can share is being asked.
+  creatures. It also holds finished characters an author or player saves,
+  so one character can still be shared (Jesse, 2026-12-22, "Both").
 - **Roles:** a drama's parts are its roles (our word, proposed to him;
   his "cast" there meant a drama's characters, who are not all Cast
   members).
@@ -292,8 +292,8 @@ it.
 3. Superseded 2026-12-22: the bible holds archetypes, not a player's
    portable characters, so the question of a character joining another
    universe no longer fits (his answer and our view are in
-   `docs/research/character-bible-notes.md`). Being asked: does the bible
-   also hold the characters made from archetypes?
+   `docs/research/character-bible-notes.md`). The bible holds archetypes
+   and saved finished characters (his pick "Both", the same day).
 4. Superseded with question 3: an author's bible belongs to a universe
    and can be shared like any record.
 

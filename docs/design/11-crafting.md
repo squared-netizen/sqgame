@@ -95,14 +95,16 @@ bubble, production is counted by system 28).
 ```text
 Material   id, name, class (metal, polymer, ceramic, composite, organic,
            ...), properties, transforms_to (recipes)
-Process    id, name, accepts (material classes), best grade (rough, fair,
-           fine, precision), tool qualities, facility, setup time,
-           per-unit time
-Part       id, kind, material, process, grade
+Room       id, kind, tool qualities it supplies, size, build recipe
+Crew       id, kind, skills, headcount, labour per day
+Process    a business's rooms and crews together: the recipes their
+           qualities and skills allow, at a rate set by the crews, with
+           set-up time per batch (Jesse, 2026-12-22, "Rooms and crews")
+Part       id, kind, material, grade
 Component  id, kind, needs: [ {part kind, min grade, count} ], stats
 Frame      id, kind, slots: [ component kinds ], base stats
 Recipe     result, skill, difficulty, time, qualities, tools, component
-           groups, proficiencies, byproducts, process (optional)
+           groups, proficiencies, byproducts
 Activity   kind, actor, target, progress, needs (re-checked on resume)
 ```
 
@@ -120,8 +122,8 @@ batch, so a stack of a hundred bolts costs one record.
   `construct(actor, tile, recipe)`.
 - Writes: consumes inputs and creates outputs in the world (8, 3) at the
   end of each activity step; practice to the actor's skills (16).
-- Gives system 28 per-process capacity so a facility can be counted as
-  output per day at the faction scale.
+- Gives system 28 each business's capacity from its rooms and crews, so a
+  facility can be counted as output per day at the faction scale.
 
 ## 6. Equivalence classes and transitions
 
@@ -186,10 +188,11 @@ supply.
 3. Start from tool qualities, as CDDA does (Jesse, 2026-12-22, open
    question 1): an individual crafts from tool qualities and materials
    alone, and "a business needs a process".
-   A process names its accepted materials, a best grade, tools, a
-   facility, and set-up and per-unit time; casting, forging, machining,
-   sheet forming, moulding, weaving and sewing, joining and additive are
-   candidates, not a fixed list. Handmade or home-made things need no
+   A business's process is built from rooms and crews, after Pathfinder's
+   rooms and teams: each room supplies tool qualities and a place, and
+   each crew supplies skill and labour, which set the rate. Casting,
+   forging, machining and the like are names for what a set of rooms can
+   do, not records of their own. Handmade or home-made things need no
    facility, and the PC can build facilities through construction, CDDA
    style. Write a short research note on real process capabilities when
    the first world's processes are chosen.
@@ -219,8 +222,12 @@ supply.
    and steady quality, or some items need one), he picked "Only scale"
    (the option's label): anyone with the right tool qualities can make an
    item, and a process lets a business make many at a set rate after
-   set-up time; nothing is locked behind a process. What building
-   processes from qualities means is being asked.
+   set-up time; nothing is locked behind a process. Asked what "use
+   qualities to create processes" means (rooms and crews, process
+   records, or designed in play), he picked "Rooms and crews" (the
+   option's label): a business builds rooms that each supply tool
+   qualities and a place, and hires crews that supply skill and labour,
+   which set the rate.
 2. Should quality (the grade) change an object's stats (my pick: a little,
    through its components), or only whether it can be made?
 3. Partly settled 2026-12-22 by "Only scale": batch crafting with set-up

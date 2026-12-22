@@ -41,7 +41,8 @@ where", 14) and has action points left can react: roll with the damage,
 dodge it entirely, or counter-attack and take the damage. Action points
 are "A per turn budget that renews at the beginning of the beings next
 turn" (his words, like CDDA's moves and Fallout's AP), spent on acting and
-reacting. Reactions follow a stance and maneuvers: the player sets
+reacting. Ranged attacks spend Focus and melee attacks spend Stamina
+(Jesse, 2026-12-22), so combat ability is tied to both pools (29). Reactions follow a stance and maneuvers: the player sets
 default reactions, and more attack and defence maneuvers are gained as
 skills and proficiencies rise; for finer combat-sim play the player can
 instead choose each action and reaction per turn. The player knows their

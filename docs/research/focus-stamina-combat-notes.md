@@ -32,6 +32,24 @@ I like the stance idea, as well as attack defense maneuvers. More are aquired as
 Folded into notes 10 and 6. Asked whether Speed sets the budget, he
 picked "From Speed" (the option's label).
 
+## Combat costs, the activity meter and turn order (2026-12-22)
+
+Asked whether "the pc takes a turn and so does everyone else" meant one
+queue ordered by Speed or phases (the PC, then everyone else). Filed word
+for word:
+
+```text
+Yes, combat ability is tied to focus and stamina. Ranged attacks use focus and melee attacks use stamina. 
+
+But a general activity meter tracks aggregate fatigue. A Noodle stand guy may not be able to fight off and on for hours. deplete stamina, and or focus recover but a spec ops guy can. Or a scholar recovering focus repeatedly, while dropping after the second stamina depletion
+
+queue.
+```
+
+Folded into notes 6, 10 and 29. Still being asked: what sets a being's
+activity meter capacity, and how it relates to the earlier rule that
+repeated depletion causes fatigue.
+
 ## Research: reactions without a prompt on every hit
 
 **Palladium (Rifts and others).** Each character has attacks per melee

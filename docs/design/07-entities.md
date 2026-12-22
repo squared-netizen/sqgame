@@ -105,7 +105,9 @@ BodyPlan      data: parts, each with up to four tissue layers (skin,
               functions, attachment, injuries and wounds on it
               (no hit points of its own: HP and PDC are per creature)
 SpeciesDef    data: subtype, body plan, size, simple behaviours,
-              attribute ranges, diet, senses
+              attribute ranges, diet, senses, life stages (a short
+              list of integers per stage: start age and shifts to
+              attributes and depletion tolerance; Jesse, 2026-12-22)
 Summary       the record kept when an entity leaves full detail: world id,
               template, key state (health, inventory digest, location)
 ```

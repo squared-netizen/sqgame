@@ -269,7 +269,13 @@ attribute pairs fit in 16 bytes. The definitions are loaded once.
   also depends on "the beings current place in its lifespace development"
   (read as its life stage). A spec ops soldier "will likely keep up with
   both" pools; the gap is like "a scholar with a Bachelors and a physician
-  with a professional degree". How life stage is modelled is open.
+  with a professional degree". Life stages, Jesse (2026-12-22): "stages
+  from data, but they can still be a short list of ints. The origin story
+  slash tutorial follows the pc as they progress through the lifespan
+  development. Fallout 3 style". So each species' data lists its own
+  stages, each a few integers (when it starts and what it shifts), and a
+  long-lived species can have more of them. The origin story plays the PC
+  through those stages (plan, origin story).
 - **Skill states:** unknown, theory only, practised, hidden. Transitions:
   reading or being taught raises theory; doing raises practice up to a cap
   set by theory; rust lowers practice over unused time, always on in

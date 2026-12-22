@@ -67,7 +67,9 @@ pressure and wind; a generator varies them through the seasons.
      and run at computer speed, while the bubble runs on player actions
      (Jesse, 2026-12-22; note 31), which is why they never share the
      bubble's thread. They stay on the game clock ("Game clock"): never
-     ahead of in-game time.
+     ahead of in-game time, and allowed to run a little behind; a drama
+     that reaches the bubble catches up and then steps turn by turn with
+     the player (31).
   3. **Aggregate:** the faction, empire and universe levels, history and
      off-bubble travel (28, 22, 27).
   4. **World I/O:** map generation ahead of the player and saving chunks

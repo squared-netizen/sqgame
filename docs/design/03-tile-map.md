@@ -26,8 +26,9 @@ door, seen).
 
 ## 3. Responsibilities
 
-Terrain and furniture per tile; fields; per-tile state (open, broken,
-burnt); light; the bubble's chunks in memory; map memory (what each agent
+Terrain and furniture per tile; fields; triggers (traps, links between
+maps and the like, placed here and run by system 12); per-tile state
+(open, broken, burnt); light; the bubble's chunks in memory; map memory (what each agent
 has seen, kept by system 23 for NPCs, here for the player's view).
 
 It must never hold entities (7 holds them, with a per-tile index for fast
@@ -41,13 +42,24 @@ Proposal, from GridWorld grown for furniture and fields:
 Cell (8 bytes)   terrain id (16), furniture id (16), flags (16),
                  state (8), light (8)
 Field layer      sparse: (tile, kind, intensity, age), only where present
+Trigger layer    sparse, only where present: (tiles covered, cause,
+                 condition, effects, hidden, repeat), with cause,
+                 condition and effects from system 12's fixed lists
 TerrainDef,      data records: materials (11), move cost, flags (opaque,
 FurnitureDef     flammable, climbable), what breaking or burning leaves
 Chunk            16 × 16 × z cells + its sparse fields, stored compressed
 ```
 
 Fields go in a sparse layer because most tiles have none; the cell stays
-8 bytes. RAM for the bubble's cells: about 3 MB (system 28).
+8 bytes. Triggers are the same (Jesse, 2026-12-22: "maybe a generic
+trigger layer? so transitions, traps, etc all use the same machinery ?",
+where transitions means "Links between maps"): one machinery for traps
+(a hidden trigger with a damage effect, found through awareness, 14),
+links between maps (stairs, a shuttle hatch, a door to another area: a
+trigger with a move effect, as GridWorld's link and exit triggers) and
+authored events placed on tiles. Causes: enter, leave, use, touch,
+notice, time. In this note "transitions" (section 6) still means a tile's
+state changes, which do not go through triggers. RAM for the bubble's cells: about 3 MB (system 28).
 
 ## 5. Inputs and outputs
 
@@ -99,8 +111,11 @@ sparse field layer, data-defined transitions.
 
 ## 11. Open questions
 
-1. Traps: their own sparse layer like fields (my pick), or furniture with a
-   trap flag?
+1. Settled 2026-12-22: neither of the two offered. Jesse proposed "a
+   generic trigger layer" for traps and links between maps, with "a fixed
+   list for as many trigger types as reasonable, maybe the most common for
+   speed and ease. But this is maybe where those later lua hook go." See
+   section 4 and system 12.
 
 ## 12. End goal and extension options
 

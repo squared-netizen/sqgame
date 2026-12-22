@@ -44,7 +44,11 @@ Cell (8 bytes)   terrain id (16), furniture id (16), flags (16),
 Field layer      sparse: (tile, kind, intensity, age), only where present
 Trigger layer    sparse, only where present: (tiles covered, cause,
                  condition, effects, hidden, repeat), with cause,
-                 condition and effects from system 12's fixed lists
+                 condition and effects from system 12's fixed lists;
+                 a cell can hold several triggers, and one trigger can
+                 have several effects (Jesse, 2026-12-22: "the trigger
+                 layer should allow multiple trigger aswell.", then
+                 "Both")
 TerrainDef,      data records: materials (11), move cost, flags (opaque,
 FurnitureDef     flammable, climbable), what breaking or burning leaves
 Chunk            16 × 16 × z cells + its sparse fields, stored compressed

@@ -111,8 +111,10 @@ list already matches his five, plus technology.
 
 ## Questions for him, one at a time
 
-1. Does the bible hold only archetypes, or also the characters made from
-   them, so a player can still share one character?
+1. Settled 2026-12-22. Asked whether the bible holds only archetypes or
+   also the characters made from them, he picked "Both" (the option's
+   label): archetypes, plus any finished character an author or player
+   saves, so one character can still be shared.
 2. When a drama needs someone for a role, does it reuse an existing agent
    who fits before generating a new one? (Our view: yes.)
 

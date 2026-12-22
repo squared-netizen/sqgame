@@ -1,0 +1,60 @@
+# Focus, stamina and combat reactions (2026-12-22)
+
+Jesse's answer when asked whether the player sees hit chances before an
+attack (options: a band, exact percentages, hidden). Filed word for word.
+
+```text
+Focus is spend to study and practice and learn technical skills while stamina is used to practice and learn physical skills. Both have threasholds. Stamina maybe be depleted in a single fight and recover but repeated depletion causes conditions like fatigue. Time management and mental fog or physical exhaustion. Metabolic requirements for food, etc. all cap a living beings potential. providing a balance. 
+
+
+As to the combat chances the player knows their skill level. Ranged attacks in cdda give percentages, but melee doesnt. Maybe something like that. Although i was thinking for combat having a threat range system like Palladium. An attack threatens a hit, but if the being has action points left and they know about the attack they can attempt a counter. Roll with the damage, dodge the attack entire. counter attack and eat the damage. what do you think?
+```
+
+## Where it went
+
+- **Focus and stamina** (part 1) is folded into note 29 as his decision.
+- **Combat reactions** (part 2) is held out of the design notes while he
+  is asked what "action points" means: turns are fixed and acts cost
+  turns, so no per-turn budget of action points exists yet.
+
+## Research: reactions without a prompt on every hit
+
+**Palladium (Rifts and others).** Each character has attacks per melee
+round. On the defender's side, a parry or dodge is declared after the
+attack roll and must equal or beat it, so a tie goes to the defender. Per
+Palladium's own forum FAQ, an Automatic Parry (from hand-to-hand training)
+"doesn't actually cost any attacks to use", while "each dodge roll still
+counts as one attack" (in Rifts, deducted from the next round). Rolling
+with a punch halves damage on a success. Off one's own initiative, spare
+attacks can only be spent on defences. One write-up of the rules
+(World Anvil, Rifts NPC-style) adds that a counter takes initiative
+right after the triggering action, then initiative returns to normal.
+Players' main complaint across the forums is bookkeeping: tracking spent
+attacks and declaring a defence against every strike slows play.
+
+**CDDA.** Defence is automatic: the game rolls dodge and block for the
+player without asking. A forum write-up of the code (2014, so possibly
+dated) says "You can dodge only once per turn, unless something allows
+more", with further dodges penalised; dodge chance comes from Dexterity,
+dodge skill and encumbrance against the attacker's skill. Martial arts
+unlock blocks by skill level. Nothing prompts the player mid-turn.
+
+**XCOM 2.** Reactions are chosen ahead of time: Overwatch costs the unit's
+action and "ends the unit's turn"; it then fires automatically when an
+enemy moves into range, at a 0.7 multiplier to hit (0.6 against dashing
+enemies), usually once, and lapses at the start of the next turn.
+
+**What it suggests for sqgame.** All three avoid a prompt per hit:
+Palladium by making the common defence automatic and free, CDDA by
+rolling defences for the player, XCOM by setting the reaction in advance.
+A sqgame version that fits his idea and the swipe-key budget: each being
+keeps a reaction allowance per turn, spent only when it knows of the
+attack (awareness at least "knows where"), and a preset stance (dodge,
+roll with it, counter) chosen in advance and changed in a drawer, so the
+engine reacts without asking. Defender wins ties, as in Palladium. All
+values integers; the outcome bands decide how well the reaction works.
+
+Sources: [Palladium forum, Melee Combat FAQ](https://www.palladiumbooks.com/forums/viewtopic.php?p=1610031);
+[Combat Rules in Rifts Earth NPC-Style (World Anvil)](https://www.worldanvil.com/w/rifts-earth-npc-style-nonplayer/a/combat-rules-article);
+[CDDA forum: how martial arts, melee and dodge work code-wise](https://discourse.cataclysmdda.org/t/martial-arts-and-melee-dodge-too-how-do-they-actually-work-code-wise/7930);
+[Overwatch (XCOM 2), XCOM wiki](https://xcom.fandom.com/wiki/Overwatch_(XCOM_2)).

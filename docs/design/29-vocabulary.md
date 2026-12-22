@@ -247,7 +247,15 @@ attribute pairs fit in 16 bytes. The definitions are loaded once.
 - **Pools (Focus and Stamina):** full, strained, exhausted. Transitions:
   acts spend them (hard thinking, watching, aiming spend Focus; exertion
   spends Stamina); rest and sleep restore them. Current Perception falls
-  as Focus falls, by a rule in the engine.
+  as Focus falls, by a rule in the engine. Jesse (2026-12-22;
+  `docs/research/focus-stamina-combat-notes.md`): studying, practising
+  and learning technical skills spends Focus, and practising and learning
+  physical skills spends Stamina. Both have thresholds. Stamina can be
+  emptied in one fight and recover, but emptying a pool again and again
+  brings on conditions: fatigue and physical exhaustion from Stamina,
+  mental fog from Focus. Time, these pools and metabolic needs (food and
+  so on) together cap what a living being can reach, "providing a
+  balance".
 - **Skill states:** unknown, theory only, practised, hidden. Transitions:
   reading or being taught raises theory; doing raises practice up to a cap
   set by theory; rust lowers practice over unused time, always on in

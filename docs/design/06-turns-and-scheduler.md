@@ -41,6 +41,11 @@ pressure and wind; a generator varies them through the seasons.
 - The clock: turns (one second each, CDDA's choice), the calendar and
   seasons per world.
 - Who acts: CDDA-style moves per turn from speed (29's derived value),
+  which Jesse calls action points: "A per turn budget that renews at the
+  beginning of the beings next turn" (2026-12-22; 10). Points left at the
+  end of a being's own acts pay for its reactions until its next turn.
+  Whether moves and action points are the same number is being asked
+  with whether Speed sets it.
   one queue for every actor.
 - Timed events: a deadline queue.
 - **The turn boundary:** the one point each turn when worker threads'

@@ -61,6 +61,11 @@ Paths are valid step by step; blocked goals give none quickly; a mover
 that cannot open doors routes around them; changing a tile invalidates
 cached paths through it; the search stays within its node budget.
 
+Large entities (Jesse, 2026-12-22): paths plan the reference cell and
+check the whole footprint fits, with each cell annotated with the largest
+footprint that fits there (clearance, as in Harabor and Botea's annotated
+A*), so movers of every size share one map.
+
 ## 10. Proposal
 
 A generic A* (like CDDA's simple pathfinding) over sqgame's map with

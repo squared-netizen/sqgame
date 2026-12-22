@@ -275,6 +275,14 @@ It started Sprint 1 and decides:
 - **One genre at a time, starting with space science fiction with a
   colonial plot** (Jesse, 2026-12-22). The first game and its universe are
   space sci-fi; fantasy and magic come later.
+- **The first slice is the colony's star system** (Jesse, 2026-12-22): the
+  planet, its moons and the orbital station, with travel between them, so
+  the map system proves it can handle very different scales before much
+  else is built. Cybernetics are in it; psychic powers are a core system
+  that comes later. Entities can be larger than one square, as in
+  tabletop games. 1 m "voxel" tiles (1 m levels) are being considered, in
+  a z-level tile engine, not true 3D
+  ([research/first-slice-and-tiles.md](../research/first-slice-and-tiles.md)).
 - **Integers wherever they can reasonably be used** (Jesse, 2026-12-22),
   to avoid floating point's inaccuracy. Every quantity has an integer
   unit, and the data format names one rounding rule. A design constraint
@@ -412,6 +420,10 @@ itself. Question 8 asks whether these sprints come before the editor's.
 - **A small first game** with CDDA's kind of gameplay, as a universe and a
   campaign made in the editor, in sqgame's own data format, in space
   science fiction with a colonial plot (Jesse, 2026-12-22).
+- **The colony's star system** in the first game (Jesse, 2026-12-22): a
+  system map, the planet, its moons and the station, ships and the station
+  as their own grids, travel between them in turns; cybernetics; entities
+  larger than one square.
 - **A simple debug console in the player** (Jesse; libgdx's third-party
   console is his reference).
 - **RAM and frame time recorded** on the phone, player and debug builds,
@@ -525,8 +537,10 @@ references to them hold.
 Genre (Jesse, 2026-12-22): one genre at a time, starting with space
 science fiction with a colonial plot, the setting of his first colony
 (First Lansing, its station and its three planets). Magic, a core system,
-comes after. Which space systems (review entry 20) the first game needs is
-a question to Jesse.
+comes after. The first slice is the colony's star system (Jesse,
+2026-12-22), so the multi-scale map model (nested grids) is specified
+early and the star system parts of review entry 20 move into the first
+game.
 
 ### Sprint 1: Review every system (before any code)
 

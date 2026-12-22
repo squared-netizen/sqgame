@@ -146,6 +146,17 @@ body part by part (the inspector from GridWorld, grown up).
 - **Counts add up:** counting a group of summaries and expanding it again
   gives the same number of entities of each template.
 
+Larger entities (Jesse, 2026-12-22): "The tile grid needs to be able to
+handle entities larger than a single square like tabletop games do." An
+entity has a footprint in whole cells (tabletop sizes as defaults: one
+cell for small and medium, 2 by 2 for large, 3 by 3 for huge, 4 by 4 or
+more for gargantuan; and height in cells if levels are 1 m), a reference
+cell, and a handle in every cell it covers (Cogmind's way). Squeezing
+through a gap one size smaller costs extra, as in the tabletop rules.
+Area effects hit a large entity once, not once per cell. Built in from
+Sprint 3, because retrofitting is painful (Cogmind's lesson). Cybernetics
+are in the first slice (2026-12-22) as body parts and implants.
+
 ## 10. Proposal
 
 1. One entity store with components, as in GridWorld, plus a 64-bit world

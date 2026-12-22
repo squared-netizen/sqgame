@@ -46,9 +46,26 @@ But a general activity meter tracks aggregate fatigue. A Noodle stand guy may no
 queue.
 ```
 
-Folded into notes 6, 10 and 29. Still being asked: what sets a being's
-activity meter capacity, and how it relates to the earlier rule that
-repeated depletion causes fatigue.
+Folded into notes 6, 10 and 29.
+
+## Depletion tolerance (2026-12-22)
+
+Asked what sets how many depletions a being can take: training,
+attributes (Endurance for Stamina, Will for Focus), or both. Filed word
+for word:
+
+```text
+Well the spec ops guy will likely keep up with both. Its the deference between a scholar with a Bachelors and a physician with a professional degree. 
+
+
+The tolerance comes from both and rusts with skills. Its also dependent on the beings current place in its lifespace development
+```
+
+Read "deference" as difference and "lifespace" as lifespan (life stage).
+He corrects the earlier example: the spec ops soldier keeps up with both
+pools, not only Stamina. Folded into note 29: attributes set a base,
+training raises it, rust lowers it, and life stage changes it. How life
+stage is modelled is not in the notes yet.
 
 ## Research: reactions without a prompt on every hit
 

@@ -46,7 +46,10 @@ pressure and wind; a generator varies them through the seasons.
 - **The turn boundary:** the one point each turn when worker threads'
   results (dramas, macro levels) are applied, in a fixed order.
 - Worker threads: dramas and the faction, empire and universe levels each
-  step on their own schedule against a snapshot.
+  step on their own schedule against a snapshot, each on its own thread
+  (Jesse, 2026-12-22, "One each"). They never share writable state: each
+  reads a snapshot and hands its results over at the turn boundary, so no
+  locks are needed between them.
 - Fast-forward: many turns with no input, stopping on events (27).
 - Weather from region settings and the season.
 
@@ -107,8 +110,9 @@ boundary.
 
 ## 11. Open questions
 
-1. Should the drama and macro workers share one thread (simpler, my pick
-   for the phone) or have one each?
+1. Settled 2026-12-22, his words "One each": every worker (dramas, and
+   the faction, empire and universe levels) has its own thread. The
+   universe level, which changes rarely, is counted as a worker too.
 
 ## 12. End goal and extension options
 

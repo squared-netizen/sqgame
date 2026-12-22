@@ -187,7 +187,10 @@ AttributeBand (data per attr)  the words a score shows as, e.g. Affinity:
 DerivedAttribute (enum)        Jesse's: Focus (from Will; the mind's
                                stamina), Perception (modifier from IQ,
                                current value falls with Focus), Stamina
-                               (assumed from Endurance); Jesse's
+                               (assumed from Endurance); Mana (magic)
+                               and Power (cybernetics), each switched
+                               on per universe (Jesse, 2026-12-22,
+                               "Mana and power"); Jesse's
                                pointwells (2026-12-22): hit points
                                (from Endurance and body size),
                                personal damage capacity (from Endurance
@@ -333,8 +336,12 @@ as forms. The debug console sets any character's attributes and skills.
    like Humanoid : Human.": humanoid, beast, avian, aquatic, arthropod,
    plant and fungus, construct and other, each with fine-grained
    subtypes.
-5. Do mana and energy (on the HUD sketch) belong to every universe as
-   derived attributes, or does a universe turn them on?
+5. Settled 2026-12-22, his words "Mana and power" (picking the first
+   option): mana is the pool for magic and power the pool for cybernetics,
+   both engine pools like stamina, each switched on per universe and
+   shown only where used. The colony game shows power and hides mana until
+   magic comes. His word "power" replaces the sketch's "energy", which
+   also keeps it apart from ER (energy resistance) in note 10.
 6. Settled: "Endurance, size, Str" (Jesse, 2026-12-22, picking the
    first option offered): hit points from Endurance and body size,
    personal damage capacity from Endurance and Strength. The formulas

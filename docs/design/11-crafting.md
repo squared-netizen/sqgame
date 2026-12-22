@@ -192,8 +192,11 @@ debug console spawns any part or component at a chosen grade.
   reaches materials that a world can extract.
 - **Grades:** a part never beats the grade its tools allow; a component
   refuses parts below its minimum.
-- **Disassembly:** take apart what you made and get back the components,
-  minus the recipe's stated losses.
+- **Disassembly:** take an object apart and get back the items it was
+  made from, from its bill of materials, minus the recipe's stated
+  losses. **Salvage:** cut any item, even a found one with no recipe,
+  down to its materials by weight with a cutting tool, as CDDA does
+  (Jesse, 2026-12-22, "Plus salvage").
 - **Activities:** interrupt at each step, save, load, resume, and the
   result equals an uninterrupted run's.
 - **Batch time:** set-up plus count times per-unit time, checked at batch

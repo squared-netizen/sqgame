@@ -186,8 +186,11 @@ layer at all; a steel bar is just an item.
    record and roles, or separate Part, Component and Frame records, he
    picked "Roles" (the option's label). Folded into note 11.
 3. Settled: a formula for chemicals, medicine and drugs (above).
-4. Does breaking an object down give back components (Fallout 4 style),
-   or does salvage also cut things back to materials (CDDA style)?
+4. Settled 2026-12-22. Asked what taking an object apart gives back
+   (what went in, what went in plus salvage, or salvage only), he picked
+   "Plus salvage" (the option's label): disassembly returns what went in,
+   minus losses, and salvage cuts any item down to its materials by
+   weight. Folded into note 11. All four questions are now settled.
 
 ## Sources
 

@@ -40,6 +40,18 @@ decides what a noticed sneak leads to: in a fast-food restaurant NPCs
 note it as weird behaviour; in a corporate high-rise an agent may call
 security.
 
+**Awareness is a state** (Jesse, 2026-12-22, "A state"), held by both
+creatures in a stealth contest. Seeing and knowing are separate: a
+creature fully behind cover is out of direct observation but can still be
+known to be there. Draft levels of one creature's awareness of another,
+from his example: observed (can be targeted directly); known position,
+not observed (behind cover, open to indirect attacks such as grenades
+aimed at that position); known presence, unknown position (it changed
+cover with a successful stealth check: the agent knows something is
+skulking about but can't target it); unaware. Whether awareness is this
+per-creature knowledge, an observer's overall alertness, or both is
+asked of him and held open.
+
 ## 3. Responsibilities
 
 Field of view per viewer (shadowcasting across z-levels), light from
@@ -93,9 +105,9 @@ observer's activity (21).
 
 ## 11. Open questions
 
-1. What is awareness: a state that rises with the observer's activity
-   and suspicion (my pick), a derived attribute like Perception, or a
-   skill? Asked 2026-12-22.
+1. Settled 2026-12-22: awareness is a state both creatures have. Still
+   asked: is it knowledge of a particular creature, overall alertness, or
+   both?
 
 ## 12. End goal and extension options
 

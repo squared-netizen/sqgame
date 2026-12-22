@@ -57,6 +57,11 @@ fields and tile damage (3), noise (14), history events (22).
 
 ## 6. Equivalence classes and transitions
 
+Targeting depends on awareness (14; Jesse, 2026-12-22): an observed
+creature can be targeted directly; a concealed one whose position is
+known can still be hit by indirect attacks such as grenades; one whose
+position is unknown can't be targeted.
+
 Hit tiers: miss, graze, hit, good hit, critical. Wound states per part:
 bruised, cut, broken, severed. Combat mode in the bubble: none, alert,
 tactical.

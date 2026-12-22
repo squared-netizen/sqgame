@@ -261,7 +261,9 @@ It started Sprint 1 and decides:
 - **Shared core systems, invariant resolution functions** (Jesse,
   2026-12-22): every universe has the same crafting, combat, design,
   vehicle piloting, stealth and similar systems (stealth: an opposed
-  check of stealth skill against perception and awareness); skills tied to them always exist,
+  check of stealth skill against perception and awareness, awareness
+  being a state both creatures have; hidden behind cover is not unknown,
+  and a concealed creature can still take indirect attacks); skills tied to them always exist,
   even when a universe hides them; the functions that resolve their
   actions are fixed in the engine, and universes feed them parameters.
   Core skills can only be hidden; changing one means recompiling the

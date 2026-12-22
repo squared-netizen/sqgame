@@ -177,3 +177,32 @@ no bonuses, no states and no verb behaviour; every rule stays in the
 systems, and states come from what an agent is doing (skulking, guarding).
 This replaces his earlier line that modes "can also affect states and they
 way the action verbs behave".
+
+### Settled: awareness is a state
+
+Asked whether awareness in the stealth check is a state, a derived
+attribute or a skill, he answered, word for word:
+
+```text
+A state. If a creature hides behind cover and is completely hidden behind it outside the agents direct observation that doesnt mean the agent doesnt know that the creture is theirv just that they cant observe them. So if the creature successfully uses stealth to change cover then the agent doesnt even know where the creature is, but knows a creatures is skulking about. They are still aware of the creature, but cant target it. However, the creature behind cover, even though concealed can still be the target of indirect attacks like granados.
+
+
+So its a state both creatures have.
+```
+
+So:
+
+- **Awareness is a state,** and both creatures in a stealth contest have it.
+- **Hidden is not unknown.** A creature fully behind cover, out of an
+  agent's direct observation, can still be known to be there; the agent
+  just can't observe it.
+- **Stealth can move the hidden creature unseen.** If it changes cover
+  with a successful stealth check, the agent no longer knows where it is,
+  only that something is skulking about. The agent is still aware of it
+  but can't target it.
+- **Concealed is not safe from indirect attacks:** a creature behind cover
+  can still be hit by indirect attacks such as grenades.
+
+Held open (asked of him the same day): is awareness one creature's
+knowledge of a particular other creature (as his example describes), an
+observer's overall alertness (as the question described), or both?

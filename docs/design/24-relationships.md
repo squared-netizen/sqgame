@@ -43,6 +43,9 @@ Edge      from, to, weights {liking, trust, attraction, fear, respect,
 Change    edge, dimension, delta, reason (event or belief id), turn
 ```
 
+Weights are small integers (for example -1000 to 1000), not the floats of
+the agent notes' sketch, per Jesse's integer rule of 2026-12-22.
+
 Edges exist only between agents who have met or are linked by role; a
 background agent keeps a few, a Cast member many (21's tiers).
 

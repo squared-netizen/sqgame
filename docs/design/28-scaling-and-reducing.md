@@ -119,7 +119,8 @@ Reduce rule    data: from a record and its counts, which templates and
                placements make the detail (uses map generation, 5)
 Scale rule     data: what detail folds into which counts and stocks
 Catch-up rule  per process: a closed-form function of elapsed time, or an
-               event rate for sampling
+               event rate for sampling, in integer arithmetic (rates as
+               counts per period, Jesse's integer rule)
 Stored chunk   a generated area of tiles, compressed (uniform chunks as
                one value, otherwise run-length), plus its differences
 ```

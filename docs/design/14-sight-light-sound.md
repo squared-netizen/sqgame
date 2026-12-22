@@ -25,6 +25,10 @@ marks tiles seen.
 and surfaces with different footstep noise; the reference for stealth
 feedback.
 
+Jesse, 2026-12-22: perception is a derived attribute whose modifier comes
+from IQ and whose current value falls as the agent's focus falls (system
+29).
+
 ## 3. Responsibilities
 
 Field of view per viewer (shadowcasting across z-levels), light from
@@ -38,7 +42,9 @@ system says it saw and heard).
 ## 4. Data
 
 Light per cell (in the cell's light byte, 3), light sources, viewer
-profiles (sight range, night vision), noise events (point, volume, kind).
+profiles (sight range and night vision from the body's senses, scaled by
+current Perception, 29), noise events (point, volume, kind). All integers:
+light levels, ranges in tiles, volumes in steps.
 
 ## 5. Inputs and outputs
 

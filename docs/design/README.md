@@ -30,6 +30,19 @@ extension options) and the plan's list for Sprint 1:
 12. **End goal and extension options:** needed features, then what users
     and later sprints can add.
 
+## Design constraints for every note
+
+- **Integers wherever they can reasonably be used** (Jesse, 2026-12-22:
+  "this will allow use to avoid the inaccuracy and weirdness associated
+  with floating point numbers. At least as much as possible."). Every
+  quantity has an integer unit: grams, millimetres, millilitres, turns,
+  per-mille for fractions and chances. Arithmetic runs in 64-bit integers
+  with one rounding rule written in the data format specification.
+  Floating point stays only where no reasonable integer form exists, such
+  as the renderer's drawing, and each such use is named in its note.
+- Tiles and turns in every game, a z-level tile map for every world,
+  entities at fine detail (the plan's hard constraints).
+
 ## The notes
 
 Status is one of: not started, draft (waiting for Jesse), accepted.
@@ -156,7 +169,7 @@ list grows as the notes are written.
 
 | Specification | Why it is needed |
 | --- | --- |
-| Data format | Every cartridge, the editor and the engine read the same files, so ids, kinds, inheritance and merge rules must be exact. |
+| Data format | Every cartridge, the editor and the engine read the same files, so ids, kinds, inheritance, merge rules, integer units and the rounding rule must be exact. |
 | Cartridge manifest and share pack | Universes, campaigns, adventures, add-ons and shared packs name what they need and must close over their references, from one character card to a universe (1). |
 | Coordinate ladder | Every spatial system converts between tile, chunk, block, region and world; one table of sizes keeps them in step (2). |
 | Map layout format | The tile map editor writes it and map generation reads it; rows, palettes, variants and nested pieces must be exact (5). |
@@ -171,7 +184,7 @@ list grows as the notes are written.
 | Command registry | The player's console and sqIDE's Commands search must list the same commands with typed arguments (19). |
 | Entity model | Objects, creatures and agents share one layout that crafting, combat, saving and the editor all walk. |
 | Skill definition | Skills can be added, hidden or changed by data, and each states when it can be used (the design skill's invariant). |
-| Attribute and derived-value table | Every system that reads strength, speed or carry weight must use the same formulas and bands (29). |
+| Attribute and derived-value table | Every system that reads Strength, Speed, Focus or Perception must use the same integer formulas and bands (29). |
 | Verb table | The HUD, the agent model and the game loop must agree on each verb's preconditions, time cost and effects, for the player and NPCs alike (29, 21). |
 | Genome and character card | The genome's layout and its text form are what a character-bible entry carries between games and players (21, 31). |
 | Frame family and relation forms | Designs made in play are content; their relations and budgets must be exact for designs to be valid in any universe that has the family (30). |

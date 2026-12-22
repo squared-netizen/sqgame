@@ -92,6 +92,13 @@ cartridge/
   maps/, art/, text/     assets referred to by records
 ```
 
+**Integers** (Jesse, 2026-12-22): every number in a record is an integer
+in the unit its schema names (grams, millimetres, millilitres, turns,
+per-mille for fractions). The loader rejects a decimal point in a field
+that is not declared otherwise, with file and line. A field may be
+declared as a fraction only where no reasonable integer unit exists, and
+the schema then says why.
+
 A share pack is a cartridge of kind `share`; a single character card is a
 share pack whose one record is a bible entry, also carried inside a PNG
 card for sharing as an image (31).

@@ -89,7 +89,8 @@ Mind
               heritable markers (a few dozen bytes)
   sheet       current attribute scores, skills, proficiencies (29)
   traits      current trait values (start from the genome, move slowly)
-  state       needs and emotions (hunger, fatigue, fear, anger, ...)
+  state       needs and emotions (hunger, fatigue, fear, anger, ...);
+              Focus and Stamina pools (29), integers
   goals       a short ranked list
   tier        background | named | cast | player
   refs        memory store id (23), relationship node id (24)
@@ -173,6 +174,12 @@ can set any value or switch an NPC to manual control.
 4. The controller of his notes: a domain state machine, candidate acts
    scored by utility from traits, state and goals, budgets per turn.
 5. One action interface for every agent.
+
+Focus as the thinking budget: Jesse calls Focus "the stamina of the mind"
+(2026-12-22). A natural fit is that slow thinking (planning, reflection)
+spends Focus, so a tired agent falls back on habit and notices less, since
+Perception falls with Focus. This links the controller's budgets to a
+value the player can see on the character sheet. To try in Sprint 3.
 
 ## 11. Open questions
 

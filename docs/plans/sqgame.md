@@ -254,7 +254,14 @@ It started Sprint 1 and decides:
   (2026-12-22): IQ, Will, Affinity (a character's "it" factor, shown as
   words from slovenly to charming or intimidating), Strength, Endurance,
   Dexterity, Beauty and Speed
-  ([research/core-attributes-notes.md](../research/core-attributes-notes.md)). This narrows the vision's "rules are data":
+  ([research/core-attributes-notes.md](../research/core-attributes-notes.md)). Derived attributes
+  include Focus (from Will, "the stamina of the mind"), Perception (its
+  modifier from IQ, its current value falling as Focus falls) and Stamina;
+  Dexterity is hand-eye coordination.
+- **Integers wherever they can reasonably be used** (Jesse, 2026-12-22),
+  to avoid floating point's inaccuracy. Every quantity has an integer
+  unit, and the data format names one rounding rule. A design constraint
+  for every system. This narrows the vision's "rules are data":
   the engine fixes the vocabulary, and cartridges supply content and
   change what the engine lets them change. Review entry 29 (new).
 - **The design skill is a skill,** whose usable states are set in its

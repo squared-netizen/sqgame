@@ -89,6 +89,11 @@ and volume.
   proportional (y = k·x), inverse (y = k/x), product (y = k·x1·x2) and
   power (y = k·x^n). Nothing else, so every relation can be shown to the
   player as a sentence ("double the power, double the recoil").
+- **Integer arithmetic** (Jesse, 2026-12-22): every parameter and stat is
+  an integer in a stated unit (grams, millimetres, joules, per-mille), and
+  each relation is evaluated in 64-bit integers with one rounding rule, so
+  the same design gives the same stats on every device. A power relation
+  uses a small table of whole and half powers rather than floating point.
 - **Budgets:** mass, volume, cost and complexity, shared by every
   parameter and feature in a design.
 - **The skill's effect:** how close a design can come to the ideal

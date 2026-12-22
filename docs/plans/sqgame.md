@@ -201,7 +201,7 @@ read as design input, not as the plan.
 
 His notes are kept word for word in [research/world-design-notes.md](../research/world-design-notes.md). He calls them evolving thoughts, with more on dynamic quests to come. What they add:
 
-- **A first setting:** players start at a far colony with one city, First Lansing, and one orbital station (mining, trade, starship docks and yards), in a system of three planets; the main planet has three moons. This is the natural home for the small first game.
+- **A first setting:** players start at a far colony with one city, First Landing (Jesse, 2026-12-22; his first notes spelt it "firstlansing"), and one orbital station (mining, trade, starship docks and yards), in a system of three planets; the main planet has three moons. This is the natural home for the small first game.
 - **Planets are finite but made on demand:** a planet has a total surface area in squares, and squares are generated as they are needed, up to that number. No planet-wide map is generated, so long trips stay possible within space and processing limits. This bounds his earlier "never run out of map".
 - **Travel at every scale:** on foot, mounted, by land vehicle, boat, ship, aircraft, spacecraft, teleport or portal. The player picks a square or a destination on the overmap, or a named place they have visited from a list or a search. A route finder for that mode takes the first suitable route (not always the best one), straight where it can, or follows the player's waypoints, down to every square. The game fast-forwards, and travel stops when a choice is needed or an event fires. Unexplored or fogged land is crossed region by region, the player choosing each next step; roads, highways and trails are followed until they branch. Only the terrain the trip needs is generated.
 - **One way to describe systems:** everything is a system with equivalence classes and transition functions, so each Sprint 1 review note states its system's classes and transitions.
@@ -579,7 +579,7 @@ references to them hold.
 
 Genre (Jesse, 2026-12-22): one genre at a time, starting with space
 science fiction with a colonial plot, the setting of his first colony
-(First Lansing, its station and its three planets). Magic, a core system,
+(First Landing, its station and its three planets). Magic, a core system,
 comes after. The first slice is the colony's star system (Jesse,
 2026-12-22), so the multi-scale map model (nested grids) is specified
 early and the star system parts of review entry 20 move into the first

@@ -109,8 +109,10 @@ player-managed sharing because players wanted control.
   players reality bubble touches on a region where a drama needs to play
   out then it catches up and plays out turn by turn with the player."
   So a drama may lag the game clock but never lead it; once it reaches
-  the bubble it runs in step with the player's turns. How the catch-up
-  fits the rule that the bubble never waits is being asked of him.
+  the bubble it runs in step with the player's turns. The catch-up keeps
+  the bubble's never-wait rule by fast-forwarding the gap, as a fallback:
+  priority caching and simulation of the regions where the PC spends game
+  time keep their dramas current, and dramas resolve there first (28).
 - **Dramas:** background simulations that start from a Cast member (or a
   few), a conflict and a plot, build a weighted graph of the people around
   them, run those people at a coarse time step on a worker thread, and

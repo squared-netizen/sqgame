@@ -60,7 +60,9 @@ Status is one of: not started, draft (waiting for Jesse), accepted.
 Jesse accepts the notes in groups (2026-12-22, "In groups"): each group
 gets a short summary, and he accepts or corrects it as a whole.
 
-1. **World and map:** 2, 3, 4, 5, 6, 13, 20, 27.
+1. **World and map:** 2, 3, 4, 5, 6, 13, 20, 27. Accepted 2026-12-22
+   ("Accept group 1"), including our parts: the four thread groups,
+   A* pathfinding and space as more scales.
 2. **Agents and minds:** 21, 23, 24, 25, 29.
 3. **Combat and bodies:** 7, 10, 14.
 4. **Crafting and design:** 8, 9, 11, 30.
@@ -70,32 +72,32 @@ gets a short summary, and he accepts or corrects it as a whole.
 | # | System | Note | Status |
 | --- | --- | --- | --- |
 | 1 | Ids, data loading, inheritance, cartridges, sharing | [01-data-and-cartridges.md](01-data-and-cartridges.md) | draft |
-| 2 | Coordinates and scales | [02-coordinates.md](02-coordinates.md) | draft |
-| 3 | The tile map | [03-tile-map.md](03-tile-map.md) | draft |
-| 4 | The world map and regions | [04-world-map.md](04-world-map.md) | draft |
-| 5 | Map generation and placed maps | [05-map-generation.md](05-map-generation.md) | draft |
-| 6 | Time, turns and the scheduler; weather | [06-turns-and-scheduler.md](06-turns-and-scheduler.md) | draft |
+| 2 | Coordinates and scales | [02-coordinates.md](02-coordinates.md) | accepted |
+| 3 | The tile map | [03-tile-map.md](03-tile-map.md) | accepted |
+| 4 | The world map and regions | [04-world-map.md](04-world-map.md) | accepted |
+| 5 | Map generation and placed maps | [05-map-generation.md](05-map-generation.md) | accepted |
+| 6 | Time, turns and the scheduler; weather | [06-turns-and-scheduler.md](06-turns-and-scheduler.md) | accepted |
 | 7 | Entities at fine detail | [07-entities.md](07-entities.md) | draft |
 | 8 | Items | [08-items.md](08-items.md) | draft |
 | 9 | Vehicles and ships | [09-vehicles.md](09-vehicles.md) | draft |
 | 10 | Combat | [10-combat.md](10-combat.md) | draft |
 | 11 | Crafting, construction, recipes, activities | [11-crafting.md](11-crafting.md) | draft |
 | 12 | Authored events, conditions and dialogue | [12-events-and-dialogue.md](12-events-and-dialogue.md) | draft |
-| 13 | Pathfinding and movement | [13-pathfinding.md](13-pathfinding.md) | draft |
+| 13 | Pathfinding and movement | [13-pathfinding.md](13-pathfinding.md) | accepted |
 | 14 | Sight, light and sound | [14-sight-light-sound.md](14-sight-light-sound.md) | draft |
 | 15 | Saving and loading | [15-saving.md](15-saving.md) | draft |
 | 16 | The game loop and actions | [16-game-loop.md](16-game-loop.md) | draft |
 | 17 | Rendering and tilesets | [17-rendering.md](17-rendering.md) | draft |
 | 18 | UI and input | [18-ui-and-input.md](18-ui-and-input.md) | draft |
 | 19 | The debug console, test play and decision traces | [19-debug-console.md](19-debug-console.md) | draft |
-| 20 | Space | [20-space.md](20-space.md) | draft |
+| 20 | Space | [20-space.md](20-space.md) | accepted |
 | 21 | The agent model and the Mind | [21-agent-model.md](21-agent-model.md) | draft |
 | 22 | World history | [22-history.md](22-history.md) | draft |
 | 23 | Memories, beliefs and news | [23-memories-and-news.md](23-memories-and-news.md) | draft |
 | 24 | The relationship graph | [24-relationships.md](24-relationships.md) | draft |
 | 25 | The behaviour VM and evolution | [25-behaviour-vm.md](25-behaviour-vm.md) | draft |
 | 26 | Dialogue acts and PEG text | [26-dialogue-acts.md](26-dialogue-acts.md) | draft |
-| 27 | Travel and fast-forward | [27-travel.md](27-travel.md) | draft |
+| 27 | Travel and fast-forward | [27-travel.md](27-travel.md) | accepted |
 | 28 | Top-down world simulation, scaling and reducing | [28-scaling-and-reducing.md](28-scaling-and-reducing.md) | draft |
 | 29 | Skills, attributes, creature types and action verbs | [29-vocabulary.md](29-vocabulary.md) | draft |
 | 30 | The design skill | [30-design-skill.md](30-design-skill.md) | draft |

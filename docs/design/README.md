@@ -52,10 +52,10 @@ Status is one of: not started, draft (waiting for Jesse), accepted.
 | 14 | Sight, light and sound | [14-sight-light-sound.md](14-sight-light-sound.md) | draft |
 | 15 | Saving and loading | [15-saving.md](15-saving.md) | draft |
 | 16 | The game loop and actions | [16-game-loop.md](16-game-loop.md) | draft |
-| 17 | Rendering and tilesets | | not started |
-| 18 | UI and input | | not started |
-| 19 | The debug console, test play and decision traces | | not started |
-| 20 | Space | | not started |
+| 17 | Rendering and tilesets | [17-rendering.md](17-rendering.md) | draft |
+| 18 | UI and input | [18-ui-and-input.md](18-ui-and-input.md) | draft |
+| 19 | The debug console, test play and decision traces | [19-debug-console.md](19-debug-console.md) | draft |
+| 20 | Space | [20-space.md](20-space.md) | draft |
 | 21 | The agent model and the Mind | [21-agent-model.md](21-agent-model.md) | draft |
 | 22 | World history | [22-history.md](22-history.md) | draft |
 | 23 | Memories, beliefs and news | [23-memories-and-news.md](23-memories-and-news.md) | draft |
@@ -70,8 +70,82 @@ Status is one of: not started, draft (waiting for Jesse), accepted.
 
 ## The map of the systems
 
-Drawn once the notes exist (Sprint 1's done-when asks for one map of
-every boundary).
+A first draw of the boundaries, for Jesse to correct with the notes. An
+arrow reads "is read or driven by"; every system reads its records through
+1, and every change to the world goes through the game loop (16) or, from
+worker threads, through the turn boundary (6).
+
+```mermaid
+flowchart LR
+  subgraph Data
+    D1[1 Data and cartridges]
+    D29[29 Vocabulary]
+  end
+  subgraph World
+    W2[2 Coordinates]
+    W4[4 World map]
+    W5[5 Map generation]
+    W3[3 Tile map]
+    W28[28 Scaling and reducing]
+    W20[20 Space]
+  end
+  subgraph Things
+    T7[7 Entities]
+    T8[8 Items]
+    T9[9 Vehicles]
+    T11[11 Crafting]
+    T30[30 Design skill]
+    T10[10 Combat]
+  end
+  subgraph Minds
+    M21[21 Agent model]
+    M23[23 Memories and news]
+    M24[24 Relationships]
+    M22[22 History]
+    M26[26 Dialogue acts]
+    M25[25 VM, optional]
+    M31[31 Cast and dramas]
+  end
+  subgraph Time
+    L6[6 Turns and scheduler]
+    L16[16 Game loop]
+    L27[27 Travel]
+    L13[13 Pathfinding]
+    L14[14 Sight and sound]
+    L12[12 Authored events]
+    L15[15 Saving]
+  end
+  subgraph Screen
+    S17[17 Rendering]
+    S18[18 UI and input]
+    S19[19 Debug console]
+  end
+  D29 --> T7 & M21 & T11 & T30 & L16
+  W2 --> W3 & W4
+  W4 --> W5 --> W3
+  W28 --> W4 & T7
+  T11 --> T8 & T9
+  T30 --> T11
+  T7 --> T10
+  W3 --> L13 & L14
+  L14 --> M23
+  M23 --> M21
+  M24 --> M21
+  M22 --> M23 & M24
+  M25 -.-> M21
+  M26 <--> M21
+  M21 -- acts --> L16
+  S18 -- player's acts --> L16
+  L16 --> L6
+  L6 -- turn boundary --> M31 & W28
+  M31 --> M22
+  L27 --> L6
+  L12 --> L16
+  W20 --- W28
+  L16 --> S17
+  S19 --> L16
+  L15 --- L6
+```
 
 ## Specifications sqgame will need
 
@@ -92,6 +166,9 @@ list grows as the notes are written.
 | Event, condition and effect vocabulary | Campaign authors write against it and the editor completes from it; it must stay small and exact (12). |
 | History event schema | Memories, relationships, dramas, sifting and the history browser all refer to events by id and cause (22). |
 | Dialogue act vocabulary and grammar format | The parser, the agent model and every universe's grammars meet at the act (26). |
+| HUD layout and bindings | Universes and campaigns carry the HUD as data and players rebind it; panels, anchors and verb bindings must be exact (18). |
+| Tileset and animation format | The sprite editor writes it, the renderer reads it, and universes share it; pages, layers, keys and cell swaps (17). |
+| Command registry | The player's console and sqIDE's Commands search must list the same commands with typed arguments (19). |
 | Entity model | Objects, creatures and agents share one layout that crafting, combat, saving and the editor all walk. |
 | Skill definition | Skills can be added, hidden or changed by data, and each states when it can be used (the design skill's invariant). |
 | Attribute and derived-value table | Every system that reads strength, speed or carry weight must use the same formulas and bands (29). |

@@ -148,11 +148,42 @@ Our reading, not yet his: with frame meaning the kind of object, a pistol
 and a rifle are two designs on the firearm frame (note 30), not two
 frames.
 
+## Stock, and layers as roles
+
+Asked whether stock is its own layer, part of material, or left out:
+
+```text
+It seems like part of material and own layer are the same?
+
+I was thinking CDDA here. An ore can be a material, but i could also be a part. Given the context. Part of material like iron ore is a material, but can be turned into steel with the appropriate tools, skills and time. Tell me what you think here.
+```
+
+He's right that the two options were nearly the same: both let a recipe
+ask for a steel bar. They differed only in whether stock is a record kind
+of its own or a field on a material.
+
+Our view, given to him: CDDA's model fits what he describes. CDDA has one
+item record kind; every item lists the materials it is made of (steel,
+cotton), and any item can be an ingredient in any recipe. So there are two
+different things in play:
+
+- **Material** is a substance with properties (density, hardness,
+  melting point), what things are made of. It is never held on its own.
+- **Item** is anything you can hold: iron ore, a steel bar, a spring, a
+  receiver, a rifle. Each item says what materials it is made of.
+
+Iron ore to steel is then a recipe from one item to another, with tools,
+skill and time, as he says. Part, component and frame stop being record
+kinds and become roles: what an item is depends on where it is used, his
+"Given the context". Two roles still need data of their own: a frame
+carries slots, and a component names the frames it fits. Stock is not a
+layer at all; a steel bar is just an item.
+
 ## Questions for him, one at a time
 
 1. Settled: one layer (above).
-2. Is stock (bar, sheet, wire, fabric) its own layer, or part of
-   Material?
+2. Answered by his CDDA reading (above): asked now is whether layers
+   are roles on one item kind rather than record kinds.
 3. Settled: a formula for chemicals, medicine and drugs (above).
 4. Does breaking an object down give back components (Fallout 4 style),
    or does salvage also cut things back to materials (CDDA style)?

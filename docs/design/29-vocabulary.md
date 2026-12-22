@@ -361,8 +361,9 @@ as forms. The debug console sets any character's attributes and skills.
 
 ## 11. Open questions
 
-1. Stamina's source: Endurance (assumed in this note), or something
-   else? Only worth asking if Jesse's notebook says otherwise.
+1. Accepted with group 2 (2026-12-22): stamina comes from Endurance,
+   unless his notebook says otherwise. The draft band names and "theory
+   doesn't rust" were accepted with it.
 2. Settled 2026-12-22: 0 is wasted effort without consequences and the
    bands continue in threes; magic is a core system, built later (only the
    draft band names above are left for Jesse to change).

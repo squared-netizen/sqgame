@@ -80,25 +80,33 @@ dislike chains whose only purpose is length.
 - **Materials:** what a world contains and what can be made from it, with
   the properties other systems read (density, stiffness, strength,
   hardness, melting point, conductivity, burn, and so on).
-- **Transformations:** material to material (ore to metal, wood to
-  charcoal, crude to fuel), each a recipe.
-- **Processes:** a small set of gamed manufacturing processes, each with
-  the materials it accepts, the tolerance grade it can reach, the tool
-  qualities and facility it needs, and its set-up and per-unit time.
-- **Parts:** made by one process from one material, carrying a tolerance
-  grade.
-- **Components:** assembled from parts; each names the minimum grade of
-  the parts it needs (a barrel needs precision parts; a crate does not).
-- **Frames:** an object's form factor, with slots for components.
+- **Items:** anything you can hold, from iron ore and a steel bar to a
+  spring, a receiver or a rifle, each listing the materials it is made
+  of, as in CDDA. Any item can be an ingredient in any recipe. Part,
+  component and frame are roles an item plays where it is used, not
+  record kinds (Jesse, 2026-12-22, "Roles"; his "Given the context").
+- **Transformations:** item to item (iron ore to steel, wood to charcoal,
+  crude to fuel), each a recipe with tools, skill and time.
+- **Processes:** a business's rooms and crews (Jesse, "Rooms and crews").
+- **The part role:** an item carrying a grade, capped by the tools that
+  made it.
+- **The component role:** an item that fills a slot, names the frames it
+  fits (a receiver fits any firearm, rifle or pistol), and names the
+  minimum grade of the items it needs.
+- **The frame role:** the kind of object, such as a firearm, vehicle or
+  computer, with slots for components. Frame and form factor are one
+  layer (Jesse, "One layer").
+- **Formulas:** chemicals, medicine and drugs mix ingredients into a dose
+  in a dosage form instead of filling slots (Jesse, 2026-12-22).
 - **Recipes:** CDDA's shape (skill, difficulty, time, qualities, tools,
   component groups, proficiencies, byproducts), generated for designs
   (30) and written by authors for everything else.
 - **Construction:** recipes that change tiles (3).
 - **Activities:** long tasks with progress that survives interruption.
 
-It must never: create matter (every output traces to inputs), let an item
-skip the chain (an object always knows its frame, components, parts and
-materials), or run on a tile the reality bubble does not hold (out of the
+It must never: create matter (every output traces to inputs), lose an
+object's bill of materials (an object always knows what it was made from,
+down to materials, though a recipe may skip layers), or run on a tile the reality bubble does not hold (out of the
 bubble, production is counted by system 28).
 
 ## 4. Data
@@ -111,9 +119,13 @@ Crew       id, kind, skills, headcount, labour per day
 Process    a business's rooms and crews together: the recipes their
            qualities and skills allow, at a rate set by the crews, with
            set-up time per batch (Jesse, 2026-12-22, "Rooms and crews")
-Part       id, kind, material, grade
-Component  id, kind, needs: [ {part kind, min grade, count} ], stats
-Frame      id, kind, slots: [ component kinds ], base stats
+Item       id, kind, materials: [ {material, portion} ], grade, stats;
+           roles it can play, each optional:
+             fits:  [ frame kinds ]  and needs: [ {item kind, min
+                    grade, count} ]  (the component role)
+             slots: [ component kinds ]  (the frame role)
+           (Jesse, 2026-12-22, "Roles": one item record, CDDA style)
+Formula    result, ingredients with amounts, dosage form
 Recipe     result, skill, difficulty, time, qualities, tools, component
            groups, proficiencies, byproducts
 Activity   kind, actor, target, progress, needs (re-checked on resume)

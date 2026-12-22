@@ -182,8 +182,9 @@ layer at all; a steel bar is just an item.
 ## Questions for him, one at a time
 
 1. Settled: one layer (above).
-2. Answered by his CDDA reading (above): asked now is whether layers
-   are roles on one item kind rather than record kinds.
+2. Settled 2026-12-22. Asked whether to follow CDDA with one item
+   record and roles, or separate Part, Component and Frame records, he
+   picked "Roles" (the option's label). Folded into note 11.
 3. Settled: a formula for chemicals, medicine and drugs (above).
 4. Does breaking an object down give back components (Fallout 4 style),
    or does salvage also cut things back to materials (CDDA style)?

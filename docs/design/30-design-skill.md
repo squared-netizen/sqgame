@@ -214,17 +214,22 @@ switched off, so authors make universe items with the tool players use.
    the complexity a designer can handle there and how long it takes.
 4. A design is ordinary content with a derived recipe; crafting builds it;
    testing reveals its flaws.
-5. Each family's relations come from a short research note on the real
+5. Research is part of this system (Jesse, 2026-12-22, "Part of
+   design"): research acts unlock families, features and better values,
+   and NPC researchers in dramas use the same rules.
+6. Each family's relations come from a short research note on the real
    engineering (firearms, coil guns, armour, structures, engines), written
    when that family is first needed, as Jesse asked.
-6. The first game ships two families to prove the system: a firearm and a
+7. The first game ships two families to prove the system: a firearm and a
    plate of armour.
 
 ## 11. Open questions
 
-1. Research: is it part of this system (research unlocks families,
-   features and better constants) or a system of its own? My pick: its own
-   small entry later, after the first game, with this note leaving a hook.
+1. Settled 2026-12-22, his words "Part of design": in-game research is
+   part of this system; research unlocks families, features and better
+   values. Still asked: how medical or biological research (the lead
+   researcher's work on the native people in his drama) fits a skill that
+   so far reads as engineering.
 2. Are a design's flaws hidden until tested (my pick, it makes prototypes
    matter), or shown at once?
 3. Should NPC designers in dramas produce designs the player can find,
@@ -238,8 +243,8 @@ Needed: frame families with the four relation forms and budgets; the skill
 effect; the design screen; designs as content; DRAFTING tool qualities;
 two families in the first game.
 
-Extension options: universes add families and features; research (if
-accepted) unlocks them; designs exported as add-on cartridges; vehicle and
+Extension options: universes add families and features; research, part
+of this system (Jesse, 2026-12-22), unlocks them and better values; designs exported as add-on cartridges; vehicle and
 ship design (systems 9 and 20) as large families; agents trading and
 stealing blueprints.
 

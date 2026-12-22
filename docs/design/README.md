@@ -191,7 +191,7 @@ list grows as the notes are written.
 | Dialogue act vocabulary and grammar format | The parser, the agent model and every universe's grammars meet at the act (26). |
 | HUD layout and bindings | Universes and campaigns carry the HUD as data and players rebind it; panels, anchors and verb bindings must be exact (18). |
 | Tileset and animation format | The sprite editor writes it, the renderer reads it, and universes share it; pages, layers, keys and cell swaps (17). |
-| Multi-scale map model | Jesse wants the map system to handle very different scales before anything else is built on it: nested grids (system, planet, station, ships), each with one cell size, placed in a parent with a position and facing (2, 20, 28). |
+| Multi-scale map model | Jesse wants the map system to handle very different scales before anything else is built on it: nested grids (system, planet, station, ships), each with one cell size, placed in a parent with a position and facing; storey cells (1 m by 1 m by one storey, about 3 m, the exact height set here) with cell shapes and integer heights inside a cell (2, 3, 20, 28). |
 | Entity footprint | Entities larger than one square, tabletop style, touch movement, pathfinding, sight, combat and saving (7, 13). |
 | Resolution functions | Each core system's invariant functions (ranged attack, melee, defence, craft, design evaluation, piloting) and their integer parameters are what every universe's content feeds; they must be exact and stable (29, Jesse 2026-12-22). |
 | Command registry | The player's console and sqIDE's Commands search must list the same commands with typed arguments (19). |

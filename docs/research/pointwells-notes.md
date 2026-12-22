@@ -63,6 +63,17 @@ Tell me your thoughts
    down), he answered "One injury": the bleed keeps draining HP, but it
    counts as a single ongoing Injured condition until it is treated.
 6. A sensitive flag for objects such as computers.
+7. Asked whether DR is one number per object or armour, one per damage
+   type (as CDDA has bash, cut, stab, bullet, heat), or one number plus
+   exceptions, he answered, word for word:
+
+   ```text
+   Per damage type with ER energy resistance applying to non physical damage events
+   ```
+
+   So DR is kept per damage type, and a separate ER (energy resistance)
+   applies to non-physical damage events. Still asked of him: is ER one
+   value, or split per energy type too?
 
 ## Worked rule, as the notes now read
 
@@ -136,6 +147,7 @@ damage to the first target. Jesse's pass-through split (50/50, 10/90,
 Points the research raises for later (not yet asked):
 
 - One DR per object, or one per damage type (CDDA has several)?
+  Answered: per damage type, with ER for non-physical damage (question 7).
 - A single DR step is a factor of ten; materials between wood and steel
   may want finer steps, or the same step with more S.D.C.
 

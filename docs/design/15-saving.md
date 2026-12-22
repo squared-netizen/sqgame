@@ -1,6 +1,6 @@
 # 15. Saving and loading
 
-Status: draft, waiting for Jesse. Review entry 15 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 15 in the plan's Sprint 1.
 
 What a save holds and how it is written and read: the world as play left
 it, within the disk cap, readable across versions.

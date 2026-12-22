@@ -1,6 +1,6 @@
 # 6. Time, turns and the scheduler; weather
 
-Status: draft, waiting for Jesse. Review entry 6 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 6 in the plan's Sprint 1.
 
 How time passes: the turn, who acts when, timed events, the threads that
 run dramas and the macro levels, and the turn boundary where their results

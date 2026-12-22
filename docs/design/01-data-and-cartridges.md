@@ -1,6 +1,6 @@
 # 1. Ids, data loading, inheritance, cartridges and sharing
 
-Status: draft, waiting for Jesse. Review entry 1 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 1 in the plan's Sprint 1.
 
 How every record a game needs (species, items, recipes, maps, Cast,
 dramas, designs) is named, written, inherited, loaded from cartridges,

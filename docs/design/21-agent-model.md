@@ -1,6 +1,6 @@
 # 21. The agent model and the Mind
 
-Status: draft, waiting for Jesse. Review entry 21 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 21 in the plan's Sprint 1.
 
 One model for every agent, the player character included: what an agent
 is made of (its Mind: genome, personality, knowledge), how much thinking

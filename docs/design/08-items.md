@@ -1,6 +1,6 @@
 # 8. Items: materials, contents, containers and uses
 
-Status: draft, waiting for Jesse. Review entry 8 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 8 in the plan's Sprint 1.
 
 Objects small enough to carry: what they are made of, what they hold, how
 they are worn, wielded and used, and how they wear out.

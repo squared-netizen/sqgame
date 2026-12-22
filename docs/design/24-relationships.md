@@ -1,6 +1,6 @@
 # 24. The relationship graph
 
-Status: draft, waiting for Jesse. Review entry 24 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 24 in the plan's Sprint 1.
 
 How each agent sees each other agent: a directed graph with several
 dimensions on each edge, changed only by evidence and traceable to it. It

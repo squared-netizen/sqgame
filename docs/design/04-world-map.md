@@ -1,6 +1,6 @@
 # 4. The world map and regions
 
-Status: draft, waiting for Jesse. Review entry 4 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 4 in the plan's Sprint 1.
 
 The coarse map of a whole world (CDDA's overmap): what kind of place each
 block is, roads, rivers, cities and specials, generated region by region

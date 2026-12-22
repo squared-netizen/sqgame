@@ -1,6 +1,6 @@
 # 18. UI and input
 
-Status: draft, waiting for Jesse. Review entry 18 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 18 in the plan's Sprint 1.
 
 The HUD and sheets on the phone, one-handed touch, swipe keys and keyboard
 commands, all programmable as data a universe or campaign carries.

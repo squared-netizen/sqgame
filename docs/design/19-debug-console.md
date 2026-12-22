@@ -1,6 +1,6 @@
 # 19. The debug console, test play and decision traces
 
-Status: draft, waiting for Jesse. Review entry 19 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 19 in the plan's Sprint 1.
 
 Complete control over a running game from sqIDE and a simple console in
 the player, plus the inspectors and traces that explain why things

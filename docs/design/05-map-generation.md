@@ -1,6 +1,6 @@
 # 5. Map generation and placed maps
 
-Status: draft, waiting for Jesse. Review entry 5 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 5 in the plan's Sprint 1.
 
 How the tiles of a block are made from its kind: authored layouts with
 variants, nested pieces and parameters, plus maps placed by hand in a

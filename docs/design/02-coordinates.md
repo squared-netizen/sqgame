@@ -1,6 +1,6 @@
 # 2. Coordinates and scales
 
-Status: draft, waiting for Jesse. Review entry 2 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 2 in the plan's Sprint 1.
 
 Where everything is, at every scale from a tile to a dimension, with
 conversions that cannot be mixed up by accident.

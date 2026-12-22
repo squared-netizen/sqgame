@@ -1,6 +1,6 @@
 # 13. Pathfinding and movement
 
-Status: draft, waiting for Jesse. Review entry 13 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 13 in the plan's Sprint 1.
 
 How anything gets from here to there inside the bubble: walking, climbing,
 swimming, flying, through doors and up stairs, by A* over the tile map.

@@ -1,6 +1,6 @@
 # 23. Memories, beliefs and how news spreads
 
-Status: draft, waiting for Jesse. Review entry 23 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 23 in the plan's Sprint 1.
 
 What each agent saw, heard, was told or worked out; what they believe,
 rightly or wrongly; and how news travels from person to person and, out of

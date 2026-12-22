@@ -1,6 +1,6 @@
 # 17. Rendering and tilesets
 
-Status: draft, waiting for Jesse. Review entry 17 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 17 in the plan's Sprint 1.
 
 Drawing the bubble on the phone: tiles, entities, fields, light and fog
 from tilesets a phone can hold, with sprite animation.

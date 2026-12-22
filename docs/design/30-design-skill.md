@@ -1,6 +1,6 @@
 # 30. The design skill
 
-Status: draft, waiting for Jesse. Review entry 30 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 30 in the plan's Sprint 1.
 
 Players and agents design new items inside the game, within trade-offs
 taken from real engineering, instead of modding the game. A design is

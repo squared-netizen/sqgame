@@ -1,6 +1,6 @@
 # 11. Crafting, construction, recipes and activities
 
-Status: draft, waiting for Jesse. Review entry 11 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 11 in the plan's Sprint 1.
 
 How things are made: materials are taken from the world and transformed,
 parts are made from materials, components from parts, and objects from a

@@ -1,6 +1,6 @@
 # 16. The game loop and actions
 
-Status: draft, waiting for Jesse. Review entry 16 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 16 in the plan's Sprint 1.
 
 The loop that takes an act from any actor, the player's from the HUD and
 everyone else's from the agent model, runs it, charges its time, applies

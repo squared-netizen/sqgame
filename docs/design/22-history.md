@@ -1,6 +1,6 @@
 # 22. World history
 
-Status: draft, waiting for Jesse. Review entry 22 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 22 in the plan's Sprint 1.
 
 What happened, recorded as events with stable ids and causes, from the
 history generated before play to what play and dramas add, with rules for

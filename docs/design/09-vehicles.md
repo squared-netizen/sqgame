@@ -1,6 +1,6 @@
 # 9. Vehicles and ships built from parts
 
-Status: draft, waiting for Jesse. Review entry 9 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 9 in the plan's Sprint 1.
 
 Things you ride or crew: carts, cars, mechs, boats, aircraft, starships,
 built from parts on a grid of their own, moving across the tile map.

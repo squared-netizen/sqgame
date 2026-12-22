@@ -1,6 +1,6 @@
 # 25. The behaviour VM and evolution
 
-Status: draft, waiting for Jesse. Review entry 25 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 25 in the plan's Sprint 1.
 
 A small, bounded bytecode machine that could score or parameterise an
 agent's candidate acts cheaply, with programs trained offline. Jesse

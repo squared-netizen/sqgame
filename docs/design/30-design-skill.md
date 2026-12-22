@@ -253,8 +253,12 @@ switched off, so authors make universe items with the tool players use.
    "weapons, armor, clothing, computers, vehicles, drugs, medicine, etc."
    and asked first to "workout the entire tree; material, parts,
    components, frames and formfactors". That research is in
-   `docs/research/crafting-tree.md`; its questions are being asked one at
-   a time.
+   `docs/research/crafting-tree.md`, and its four questions are settled
+   (one item record with roles, formulas for drugs and medicine,
+   disassembly plus salvage). So the first game's families are the ones
+   he listed (weapons, armour, clothing, computers, vehicles, drugs and
+   medicine), each as a simple first version under "Wide and shallow"
+   (the plan). That last step is our reading of his two answers.
 
 ## 12. End goal and extension options
 

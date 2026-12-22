@@ -7,7 +7,8 @@ vision (an editor and player on CDDA's engine, confirmed the same
 afternoon) is replaced by this one. Nothing is built until Sprint 1, a
 review of every system, is done and Jesse has accepted it. **Sprint 1
 started 2026-12-21** (Jesse: "we can start the system design and research
-can begin in the background"). Process: squared `docs/guidelines/planning.md`.
+can begin in the background") **and was done 2026-12-22**, when Jesse
+accepted all 31 design notes in six groups (`docs/design/README.md`). Process: squared `docs/guidelines/planning.md`.
 
 Research: [../research/editor-player.md](../research/editor-player.md)
 (EasyRPG's editor and player, CDDA's systems and their sizes, rewrite

@@ -749,7 +749,7 @@ sqIDE, scored on the notes' tiers.
 System 26 (Jesse's phase 7): player text parsed into intent, agents'
 dialogue acts written as text by grammars that vary with the speaker.
 
-- Repos: sqgame, squared (if the PEG engine moves there), sqedit.
+- Repos: sqgame, squared (the PEG engine moves there), sqedit.
 - Done when: typed text such as a promise to a trader reaches the agent
   model as an act, and the trader answers in words built from its own
   grammar.
@@ -769,7 +769,8 @@ dialogue acts written as text by grammars that vary with the speaker.
   settings section.
 - Record build times, binary sizes, RAM and frame times in this plan as
   each sprint measures them.
-- Move sqedit's PEG engine into squared if review entry 26 accepts it.
+- Move sqedit's PEG engine into squared, and change sqedit to use it from
+  there (Jesse, 2026-12-22, "Move it"; review entry 26).
 - Keep the first research's tileset work (the composer in Lua, the UltiCa
   measurements) for Sprint 4.
 

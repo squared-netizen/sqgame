@@ -265,7 +265,11 @@ It started Sprint 1 and decides:
   actions are fixed in the engine, and universes feed them parameters.
   Core skills can only be hidden; changing one means recompiling the
   engine. Universes can add skills of their own, which mostly add a
-  qualitative scale to success (Jesse, 2026-12-22).
+  qualitative scale to success (Jesse, 2026-12-22). Added skills work
+  through a generic check and as the skill a core function uses; outcomes
+  are signed integers in bands of three (1 to 3 partial, -1 to -3
+  botched); some skills hide failure from the player (interrogation);
+  skills have specializations, hidden by genre.
 - **Integers wherever they can reasonably be used** (Jesse, 2026-12-22),
   to avoid floating point's inaccuracy. Every quantity has an integer
   unit, and the data format names one rounding rule. A design constraint

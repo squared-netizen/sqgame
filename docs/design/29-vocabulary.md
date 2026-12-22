@@ -111,8 +111,21 @@ The engine owns:
   neo-noir detective game where a generic deduction skill is not enough.
   An added skill "would mostly add a qualitative scale to the success": a
   result read as words (for example botched, partial, clean, masterful)
-  rather than only a number. How it reaches the resolution functions is
-  question 2.
+  rather than only a number. It reaches play both ways (Jesse,
+  2026-12-22): through a generic skill check, and as the skill a core
+  system's resolution function is told to use (a weapon, recipe or
+  dialogue act naming it).
+- **Outcomes:** every skill use resolves to a signed integer outcome,
+  positive for success and negative for failure, read through bands of
+  three with words (Jesse: 1 to 3 partial, -1 to -3 botched; the meaning
+  of 0 and the bands beyond ±3 are open, question 2).
+- **Concealed failure:** a skill's definition can say that failure is
+  hidden from the player, who then gets a result, not a score (Jesse's
+  interrogation example: a failed interrogation does not say it failed;
+  what the suspect says may simply be false).
+- **Specializations:** a skill can have specializations (Jesse's
+  Engineering: Nuclear, Spellcraft: Invocation), each hidable on its own,
+  so a universe shows only what its genre needs.
 - **Resolution functions are invariant:** the engine functions that turn a
   skill and its circumstances into a result (how effective an attack, a
   defence, a craft, a design or a manoeuvre is) are the same in every
@@ -157,7 +170,10 @@ Pool (Focus, Stamina)          integer current and maximum; spent by
 SkillId                        interned id; base ids are engine constants
 SkillDef (data record)         id, name, description, category, visible,
                                theory and practice level texts, learning
-                               and rust constants, usable_when (conditions)
+                               and rust constants, usable_when (conditions),
+                               specializations, outcome bands (words per
+                               band of three), conceals_failure (bool)
+Outcome                        signed integer; band = words for its range
 ProficiencyDef (data record)   id, skill (optional), prerequisites,
                                time to learn, time and failure penalties
 CreatureType, CreatureSubtype  engine enums; data names species under a
@@ -277,11 +293,10 @@ as forms. The debug console sets any character's attributes and skills.
 
 1. Stamina's source: Endurance (assumed in this note), or something
    else? Only worth asking if Jesse's notebook says otherwise.
-2. How does an added skill reach the fixed resolution functions: only
-   through a generic skill check whose qualitative result events and
-   dialogue read; also as the named skill a core function uses (a weapon,
-   recipe or dialogue act naming an added skill); or both? Asked
-   2026-12-22.
+2. Outcome bands: what does 0 mean, and which bands sit above 3 (clean,
+   masterful?) and below -3? Asked 2026-12-22.
+   Also asked: is Spellcraft (magic) a core system with invariant resolution
+   functions, or a universe's added skill? Asked 2026-12-22.
 3. Is skill rust on, off, or a campaign setting (CDDA made it a setting)?
 4. Which creature types sit at the top of the tree? A first proposal:
    humanoid, beast, avian, aquatic, arthropod, plant and fungus, construct

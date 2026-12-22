@@ -182,8 +182,9 @@ supply.
 1. Keep CDDA's recipe shape, tool qualities and proficiencies.
 2. Add the chain Jesse asked for: materials, parts, components, frames,
    with every object remembering its bill of materials.
-3. Start from tool qualities, as CDDA does, and add a process to a
-   recipe only where one is needed (Jesse, 2026-12-22, open question 1).
+3. Start from tool qualities, as CDDA does (Jesse, 2026-12-22, open
+   question 1): an individual crafts from tool qualities and materials
+   alone, and "a business needs a process".
    A process names its accepted materials, a best grade, tools, a
    facility, and set-up and per-unit time; casting, forging, machining,
    sheet forming, moulding, weaving and sewing, joining and additive are
@@ -205,7 +206,16 @@ supply.
    Read "tool quantities" as tool qualities. So recipes start from tool
    qualities, a process is added to a recipe only where it is needed,
    handmade things need no facility, and the PC can build facilities.
-   Whether this reading is right is being checked with him.
+   Asked to confirm, he refined it (`docs/research/crafting-notes.md`):
+   an individual agent needs only tool qualities and materials up the
+   chain ("materials for parts, parts for components and components and a
+   frame or formfactor"), as in his garage chip example (lithography 1+,
+   semiconductor materials, doping chemicals); "a business needs a
+   process"; casting is "a matter of quantity over necessity". He floated
+   Pathfinder Ultimate Campaign's rooms and teams combining into
+   businesses or factions, and "Maybe we could use qualities to create
+   processes?" What "quantity over necessity" and building processes from
+   qualities mean is being asked, one at a time.
 2. Should quality (the grade) change an object's stats (my pick: a little,
    through its components), or only whether it can be made?
 3. Is batch crafting with set-up time wanted in the first game, or only at

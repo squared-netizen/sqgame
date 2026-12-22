@@ -1,6 +1,6 @@
 # 26. Dialogue acts and PEG text
 
-Status: draft, waiting for Jesse. Review entry 26 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 26 in the plan's Sprint 1.
 
 Talk as acts: agents choose what to communicate (ask, promise, threaten,
 refuse, warn, deceive, apologise), grammars turn the act into words in the

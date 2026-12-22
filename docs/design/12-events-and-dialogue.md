@@ -1,6 +1,6 @@
 # 12. Authored events, conditions and dialogue
 
-Status: draft, waiting for Jesse. Review entry 12 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 12 in the plan's Sprint 1.
 
 What campaign authors write by hand: triggers, conditions and effects
 (CDDA's effect-on-conditions), quests, and authored dialogue trees. The

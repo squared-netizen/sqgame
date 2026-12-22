@@ -1,6 +1,6 @@
 # 7. Entities at fine detail: objects, creatures and agents
 
-Status: draft, waiting for Jesse. Review entry 7 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 7 in the plan's Sprint 1.
 
 Everything in the world that is not terrain: the things (objects), the
 living things with simple minds (creatures) and the people and minds that

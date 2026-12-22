@@ -1,6 +1,6 @@
 # 14. Sight, light and sound
 
-Status: draft, waiting for Jesse. Review entry 14 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 14 in the plan's Sprint 1.
 
 What each agent and creature can see and hear: field of view, light
 levels, line of fire, and noise that travels.

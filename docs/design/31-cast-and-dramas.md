@@ -1,6 +1,6 @@
 # 31. The Cast and dramas
 
-Status: draft, waiting for Jesse. Review entry 31 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 31 in the plan's Sprint 1.
 
 The characters that matter, and the background stories they live through
 while the player plays. Together with the reality bubble the player drags

@@ -1,6 +1,6 @@
 # 3. The tile map: terrain, furniture, fields and map memory
 
-Status: draft, waiting for Jesse. Review entry 3 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 3 in the plan's Sprint 1.
 
 What each tile is made of in the reality bubble: its terrain, the
 furniture on it, the fields over it (fire, smoke, gas, blood), its light,

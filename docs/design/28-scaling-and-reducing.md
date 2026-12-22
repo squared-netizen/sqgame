@@ -1,6 +1,6 @@
 # 28. Top-down world simulation: scaling and reducing
 
-Status: draft, waiting for Jesse. Review entry 28 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 28 in the plan's Sprint 1.
 Also covers the reality bubble and world size; the world map itself is
 entry 4.
 

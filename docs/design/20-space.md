@@ -1,6 +1,6 @@
 # 20. Space: galaxy, jump points, survey, ship design, ship combat, colonies
 
-Status: draft, waiting for Jesse. Review entry 20 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 20 in the plan's Sprint 1.
 
 The later space game's systems, on squares and in turns like everything
 else, as more levels of the same world tree.

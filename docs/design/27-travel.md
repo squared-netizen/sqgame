@@ -1,6 +1,6 @@
 # 27. Travel and fast-forward
 
-Status: draft, waiting for Jesse. Review entry 27 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 27 in the plan's Sprint 1.
 
 Long trips in any mode, chosen on the world map, run fast with the game
 stopping when a choice is needed or something happens, and generating only

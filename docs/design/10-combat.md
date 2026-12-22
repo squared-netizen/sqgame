@@ -1,6 +1,6 @@
 # 10. Combat: melee, ranged, projectiles, explosions and damage
 
-Status: draft, waiting for Jesse. Review entry 10 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 10 in the plan's Sprint 1.
 
 How a hit lands and what it does: to-hit, damage by type against body
 parts, armour and materials, projectiles, explosions.

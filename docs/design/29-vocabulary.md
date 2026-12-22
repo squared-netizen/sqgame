@@ -1,6 +1,6 @@
 # 29. Skills, attributes, creature types and action verbs
 
-Status: draft, waiting for Jesse. Review entry 29 in the plan's Sprint 1.
+Status: accepted 2026-12-22 (group acceptance, see README). Review entry 29 in the plan's Sprint 1.
 
 The engine's fixed vocabulary: the words every universe, campaign, add-on
 and system uses to describe what a body can do, what a mind knows and what

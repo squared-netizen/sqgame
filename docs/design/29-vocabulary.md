@@ -102,10 +102,17 @@ The engine owns:
   (crafting, combat, design, vehicle piloting, communication and the
   like), and the skills tied to them are invariant: they always exist,
   even when a universe hides them (Jesse, 2026-12-22). Hiding is the most
-  data can do to them. Whether a universe may rename or retune one is open
-  (question 2).
+  data can do to them; changing one (renaming it, retuning how it grows)
+  is an engine change made by recompiling (Jesse, 2026-12-22: "core
+  skills can only be hidden, unless they wish to recompile the engine").
 - **Universe skills:** skills a universe adds for its own content, read by
   its recipes, events and dialogue; data may add, hide and change these.
+  Jesse's example (2026-12-22): law enforcement and criminal skills for a
+  neo-noir detective game where a generic deduction skill is not enough.
+  An added skill "would mostly add a qualitative scale to the success": a
+  result read as words (for example botched, partial, clean, masterful)
+  rather than only a number. How it reaches the resolution functions is
+  question 2.
 - **Resolution functions are invariant:** the engine functions that turn a
   skill and its circumstances into a result (how effective an attack, a
   defence, a craft, a design or a manoeuvre is) are the same in every
@@ -270,10 +277,11 @@ as forms. The debug console sets any character's attributes and skills.
 
 1. Stamina's source: Endurance (assumed in this note), or something
    else? Only worth asking if Jesse's notebook says otherwise.
-2. Can a universe rename or retune a system skill (its name, description,
-   learning constants), as his notes of 2026-12-21 ("added, hidden or
-   changed") suggest, or only hide it, as his invariant answer of
-   2026-12-22 suggests? Asked separately; open.
+2. How does an added skill reach the fixed resolution functions: only
+   through a generic skill check whose qualitative result events and
+   dialogue read; also as the named skill a core function uses (a weapon,
+   recipe or dialogue act naming an added skill); or both? Asked
+   2026-12-22.
 3. Is skill rust on, off, or a campaign setting (CDDA made it a setting)?
 4. Which creature types sit at the top of the tree? A first proposal:
    humanoid, beast, avian, aquatic, arthropod, plant and fungus, construct

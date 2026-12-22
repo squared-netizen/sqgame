@@ -263,7 +263,9 @@ It started Sprint 1 and decides:
   vehicle piloting and similar systems; skills tied to them always exist,
   even when a universe hides them; the functions that resolve their
   actions are fixed in the engine, and universes feed them parameters.
-  Whether a universe may rename or retune a system skill is open.
+  Core skills can only be hidden; changing one means recompiling the
+  engine. Universes can add skills of their own, which mostly add a
+  qualitative scale to success (Jesse, 2026-12-22).
 - **Integers wherever they can reasonably be used** (Jesse, 2026-12-22),
   to avoid floating point's inaccuracy. Every quantity has an integer
   unit, and the data format names one rounding rule. A design constraint

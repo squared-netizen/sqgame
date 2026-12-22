@@ -15,6 +15,14 @@ walk there; swipe keys like CleverKeys (a tap and eight swipes per key);
 "almost fully programmable". Touch with one hand through squared's input
 (one key, one act).
 
+**The input budget** (Jesse, 2026-12-22): "3 cleverkeys with a total 27
+buttons and 2 side drawer just isnt enough for every style of play." Three
+swipe keys of nine gestures each (a tap and eight swipes) give 27 bound
+actions, plus two side drawers. That is why the bubble has modes (28):
+each mode (social, tactical, survival, thief) is a binding set and panel
+layout for those 27 buttons and two drawers, so every style of play gets
+the verbs it needs within the same budget.
+
 ## 2. What exists
 
 **CDDA** (about 45,900 lines of UI): menus everywhere, keyboard first;
@@ -29,14 +37,16 @@ The HUD as a data layout (panels, anchors, swipe keys and bindings to
 verbs, 29), sheets (character, social, inventory, crafting, design), the
 log, blocked-reason messages from verb checks, the light gem (14), the
 dialogue box with options and typed text with completion (26), and the
-bubble mode lens (28) choosing which verbs come first.
+bubble mode (28) choosing which verbs the 27 buttons and two drawers
+hold.
 
 It must never act on the model except by submitting acts (21).
 
 ## 4. Data
 
 HUD layout (panels, anchors, sizes), bindings (key or swipe to verb with
-parameters), sheet layouts; all universe or campaign data, overridable in
+parameters) as one set per bubble mode, each fitting 27 buttons and two
+drawers, sheet layouts; all universe or campaign data, overridable in
 Settings.
 
 ## 5. Inputs and outputs
@@ -62,6 +72,8 @@ players rebind.
 ## 9. Tests that prove it
 
 Every binding points at a real verb; each blocked verb shows its reason;
+every mode's binding set fits three swipe keys (27 buttons) and two
+drawers, and a mode switch changes bindings without losing input state;
 the whole first game is playable with one hand on the phone (a manual
 test list in Sprint 4).
 

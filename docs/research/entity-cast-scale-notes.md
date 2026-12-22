@@ -101,3 +101,31 @@ automatically; skills, attributes, creature types and action verbs are
 hard-coded in the engine; the design and engineering skill is a skill
 with its own subsystem; and sharing runs from one character to a whole
 universe. See [cast-skills-sharing-notes.md](cast-skills-sharing-notes.md).
+
+## Later: the bubble modes (2026-12-22)
+
+Asked whether the reality bubble's modes (social, tactical, survival,
+thief) are views of one game, a playstyle picked for the whole game, or a
+picked home mode that situations switch away from, he answered, word for
+word:
+
+```text
+views, but things like turns remain constant. The number of turns a pc or npc uses changes based on activity. 
+
+They can also affect states and they way the action verbs behave. But largely its view and controls. Its a big game and 3 cleverkeys with a total 27 buttons and 2 side drawer just isnt enough for every style of play.
+```
+
+So:
+
+- **Modes are views of one game,** largely view and controls.
+- **Turns stay constant.** A turn is the same length in every mode; what
+  changes with activity is how many turns an action takes a PC or NPC.
+- **Modes can also affect states and how the action verbs behave.**
+- **Why modes exist:** the phone's input is three CleverKeys-style swipe
+  keys (27 buttons in all) and two side drawers, which can't hold every
+  style of play at once, so each mode puts its own verbs and panels there.
+
+Still open, asked of him the same day: does a mode only change the
+parameters fed to the fixed resolution functions (see
+[cast-skills-sharing-notes.md](cast-skills-sharing-notes.md)), never the
+functions themselves?

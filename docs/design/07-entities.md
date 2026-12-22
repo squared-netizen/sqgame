@@ -97,7 +97,8 @@ in two places (a body part's damage lives on the body part only).
 ```text
 Entity        handle (index + generation), world id (64-bit, never reused)
               kind, position or carrier, detail level
-Components    plain structs: Body, Mind (agents), SimpleMind (creatures),
+Components    plain structs: Body, Mind (agents), SimpleMind (creatures;
+              swappable for a Mind as a rare event, Jesse 2026-12-22),
               Frame (objects), Contents, Wear, Faction, CastRole, ...
 BodyPlan      data: parts, each with tissue layers (material, thickness),
               functions, attachment, injuries and wounds on it
@@ -199,8 +200,12 @@ are in the first slice (2026-12-22) as body parts and implants.
 
 ## 11. Open questions
 
-1. Can a creature be raised to an agent (a pet that becomes a character,
-   an uplifted animal), or are the kinds fixed for life?
+1. Settled 2026-12-22, his words "Yes to rare event. In code it should be
+   as aimple as swapping out one mind type for another.": a creature can
+   be raised to an agent (an uplifted animal, a pet that becomes a
+   character, a native creature given cybernetics) only through an effect
+   (a trigger, a drama, a design). The entity keeps its body and id; its
+   SimpleMind component is swapped for a Mind (section 4).
 2. How deep should tissue layers go for the first game: three (skin, flesh,
    bone; my pick) or Dwarf Fortress's finer layers?
 3. Settled: "Per creature" (Jesse, 2026-12-22). One pair of HP and PDC

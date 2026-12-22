@@ -63,7 +63,10 @@ pressure and wind; a generator varies them through the seasons.
      pathfinding, sight and sound (6, 7, 10, 13, 14, 16). Always its own
      thread, the game's model.
   2. **Social:** dramas and the Cast, memories and news, relationships,
-     off-bubble agent behaviour (31, 23, 24, 25).
+     off-bubble agent behaviour (31, 23, 24, 25). Dramas are "off stage"
+     and run at computer speed, while the bubble runs on player actions
+     (Jesse, 2026-12-22; note 31), which is why they never share the
+     bubble's thread.
   3. **Aggregate:** the faction, empire and universe levels, history and
      off-bubble travel (28, 22, 27).
   4. **World I/O:** map generation ahead of the player and saving chunks

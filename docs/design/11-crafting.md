@@ -182,19 +182,30 @@ supply.
 1. Keep CDDA's recipe shape, tool qualities and proficiencies.
 2. Add the chain Jesse asked for: materials, parts, components, frames,
    with every object remembering its bill of materials.
-3. Game real manufacturing with about eight processes (casting, forging,
-   machining, sheet forming, moulding, weaving and sewing, joining,
-   additive), each with accepted materials, a best grade, tools, a facility,
-   and set-up and per-unit time. Write a short research note on real
-   process capabilities when the first world's processes are chosen.
+3. Start from tool qualities, as CDDA does, and add a process to a
+   recipe only where one is needed (Jesse, 2026-12-22, open question 1).
+   A process names its accepted materials, a best grade, tools, a
+   facility, and set-up and per-unit time; casting, forging, machining,
+   sheet forming, moulding, weaving and sewing, joining and additive are
+   candidates, not a fixed list. Handmade or home-made things need no
+   facility, and the PC can build facilities through construction, CDDA
+   style. Write a short research note on real process capabilities when
+   the first world's processes are chosen.
 4. Four part grades carry precision through the chain; components name
    the grade they need.
 5. Construction and activities as in CDDA, on the same recipes.
 
 ## 11. Open questions
 
-1. How many processes: about eight as above (my pick), CDDA's looser
-   approach (tool qualities only, no processes), or a finer list?
+1. Settled 2026-12-22. Asked about eight processes, tool qualities only,
+   or a finer list, Jesse answered: "i like processes and tools. A
+   "handmade" or "home made" thing doesnt need a facility and the pc
+   should be able to build a facility CDDA style. The list doesnt need to
+   be fine. Start with tool quantities and use add process if needed".
+   Read "tool quantities" as tool qualities. So recipes start from tool
+   qualities, a process is added to a recipe only where it is needed,
+   handmade things need no facility, and the PC can build facilities.
+   Whether this reading is right is being checked with him.
 2. Should quality (the grade) change an object's stats (my pick: a little,
    through its components), or only whether it can be made?
 3. Is batch crafting with set-up time wanted in the first game, or only at

@@ -188,9 +188,9 @@ DerivedAttribute (enum)        Jesse's: Focus (from Will; the mind's
                                stamina), Perception (modifier from IQ,
                                current value falls with Focus), Stamina
                                (assumed from Endurance); Mana (magic)
-                               and a cybernetics pool (name open:
-                               energy or power), each switched on per
-                               universe (Jesse, 2026-12-22); Jesse's
+                               and Energy (cybernetics; not ER), each
+                               switched on per universe (Jesse,
+                               2026-12-22); Jesse's
                                pointwells (2026-12-22): hit points
                                (from Endurance and body size),
                                personal damage capacity (from Endurance
@@ -337,11 +337,11 @@ as forms. The debug console sets any character's attributes and skills.
    plant and fungus, construct and other, each with fine-grained
    subtypes.
 5. Settled 2026-12-22 (Jesse picked the first option): mana is the pool
-   for magic and a second pool serves cybernetics, both engine pools like
+   for magic and energy the pool for cybernetics, both engine pools like
    stamina, each switched on per universe and shown only where used. The
-   colony game shows the cybernetics pool and hides mana until magic
-   comes. Still open: that pool's name. His HUD sketch says "energy";
-   "power" came from the option's label, not from him (being asked).
+   colony game shows energy and hides mana until magic comes. The name is
+   his ("Energy", 2026-12-22), as on his HUD sketch; this pool is not the
+   same thing as ER, energy resistance (10).
 6. Settled: "Endurance, size, Str" (Jesse, 2026-12-22, picking the
    first option offered): hit points from Endurance and body size,
    personal damage capacity from Endurance and Strength. The formulas

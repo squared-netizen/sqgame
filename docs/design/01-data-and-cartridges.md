@@ -74,6 +74,10 @@ classic pain.
 - **Validation:** every field checked on load, unknown fields and broken
   references are errors with file and line.
 
+Data supplies parameters to the core systems' resolution functions and
+never replaces them (Jesse, 2026-12-22): no record kind holds logic that
+stands in for an engine resolution function.
+
 It must never: let two records share an id within a kind; load a record
 that refers to something missing; or change engine vocabulary (29).
 

@@ -40,6 +40,13 @@ extension options) and the plan's list for Sprint 1:
   with one rounding rule written in the data format specification.
   Floating point stays only where no reasonable integer form exists, such
   as the renderer's drawing, and each such use is named in its note.
+- **Shared core systems with invariant resolution functions** (Jesse,
+  2026-12-22): every sqgame universe has the same crafting, combat,
+  design, vehicle piloting and similar systems. The skills tied to them
+  always exist, even when a universe hides them, and the functions that
+  resolve their actions (one ranged attack function for every ranged
+  attack, for example) are fixed in the engine. Universes supply
+  parameters, never the functions.
 - Tiles and turns in every game, a z-level tile map for every world,
   entities at fine detail (the plan's hard constraints).
 
@@ -181,6 +188,7 @@ list grows as the notes are written.
 | Dialogue act vocabulary and grammar format | The parser, the agent model and every universe's grammars meet at the act (26). |
 | HUD layout and bindings | Universes and campaigns carry the HUD as data and players rebind it; panels, anchors and verb bindings must be exact (18). |
 | Tileset and animation format | The sprite editor writes it, the renderer reads it, and universes share it; pages, layers, keys and cell swaps (17). |
+| Resolution functions | Each core system's invariant functions (ranged attack, melee, defence, craft, design evaluation, piloting) and their integer parameters are what every universe's content feeds; they must be exact and stable (29, Jesse 2026-12-22). |
 | Command registry | The player's console and sqIDE's Commands search must list the same commands with typed arguments (19). |
 | Entity model | Objects, creatures and agents share one layout that crafting, combat, saving and the editor all walk. |
 | Skill definition | Skills can be added, hidden or changed by data, and each states when it can be used (the design skill's invariant). |

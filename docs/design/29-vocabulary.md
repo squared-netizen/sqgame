@@ -98,12 +98,19 @@ The engine owns:
   Endurance, Dexterity, Beauty, Speed). Never added or removed by data.
 - **Derived attributes:** computed from core attributes, body state, skills
   and equipment by formulas written in the engine.
-- **The base skill list:** the skills the engine's own code looks up by
-  id (dodge, the combat skills, the design skill, and others the systems
-  need). Data may add skills, hide skills a universe does not use, and
-  change a skill's name, description, level descriptions and learning
-  constants. The engine never lets data remove a base skill that its own
-  code reads; hiding it is the most data can do.
+- **System skills:** every sqgame universe has the same core systems
+  (crafting, combat, design, vehicle piloting, communication and the
+  like), and the skills tied to them are invariant: they always exist,
+  even when a universe hides them (Jesse, 2026-12-22). Hiding is the most
+  data can do to them. Whether a universe may rename or retune one is open
+  (question 2).
+- **Universe skills:** skills a universe adds for its own content, read by
+  its recipes, events and dialogue; data may add, hide and change these.
+- **Resolution functions are invariant:** the engine functions that turn a
+  skill and its circumstances into a result (how effective an attack, a
+  defence, a craft, a design or a manoeuvre is) are the same in every
+  universe. An action calls its system's resolution function with its
+  parameters; data supplies the parameters, never the function.
 - **Proficiencies:** data, like CDDA's, under a skill or standing alone.
 - **Creature types and subtypes:** a fixed tree. Species and individual
   creature kinds are data placed under a subtype.
@@ -111,7 +118,8 @@ The engine owns:
   when it is valid, its time cost and its effects. Key bindings, swipe
   keys and menus point at verbs; they are data (the HUD sketch).
 - **Usable states:** each skill's definition says in which states it can
-  be used. For the design skill that rule is an invariant (section 10).
+  be used. For system skills, the design skill among them, that rule is
+  part of the invariant (Jesse, 2026-12-22).
 
 It must never: let data change what a core attribute means, invent a verb
 the engine has no code for, or let a hidden skill's level vanish from a
@@ -238,9 +246,13 @@ as forms. The debug console sets any character's attributes and skills.
 4. Proficiencies are data, as in CDDA, and are the "proficiencies" of
    Jesse's Mind note.
 5. Each skill's definition carries `usable_when`: the states and tool
-   qualities it needs. The design skill's rule is fixed in the engine and
-   data cannot change or remove it (question 2 checks this reading of
-   "this one is an invariant").
+   qualities it needs. For system skills it is fixed in the engine
+   (Jesse's invariant, 2026-12-22).
+   Skills come in two kinds: system skills, which every universe has and
+   may only hide, and universe skills, which a universe adds and controls.
+   Each core system exposes a small set of invariant resolution functions
+   (for example one ranged attack function) that every action of that
+   system calls with its parameters.
 6. Verbs are an engine enum with one precondition function each. Key
    bindings and menus are data.
 7. Creature types and subtypes are an engine tree; species are data.
@@ -258,9 +270,10 @@ as forms. The debug console sets any character's attributes and skills.
 
 1. Stamina's source: Endurance (assumed in this note), or something
    else? Only worth asking if Jesse's notebook says otherwise.
-2. "This one is an invariant": does it mean the design skill's usable
-   states are fixed by the engine and no universe can change them (my
-   reading), or that the design skill itself can never be hidden?
+2. Can a universe rename or retune a system skill (its name, description,
+   learning constants), as his notes of 2026-12-21 ("added, hidden or
+   changed") suggest, or only hide it, as his invariant answer of
+   2026-12-22 suggests? Asked separately; open.
 3. Is skill rust on, off, or a campaign setting (CDDA made it a setting)?
 4. Which creature types sit at the top of the tree? A first proposal:
    humanoid, beast, avian, aquatic, arthropod, plant and fungus, construct

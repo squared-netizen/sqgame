@@ -103,6 +103,11 @@ and volume.
   data format as a universe's own items and recipes.
 - **Usable states:** when and where designing is allowed, from the design
   skill's definition (system 29), an invariant.
+- **A shared system** (Jesse, 2026-12-22): the design system is the same
+  in every sqgame universe, and its resolution functions (evaluating a
+  design against its family's relations and the designer's skill) are
+  invariant. Universes supply frame families as data; they never replace
+  the evaluation.
 
 It must never: make an item whose stats come from anywhere but its
 family's relations; beat the frontier; or write a design straight into the

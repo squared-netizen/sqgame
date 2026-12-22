@@ -54,7 +54,9 @@ pressure and wind; a generator varies them through the seasons.
   snapshot and hand results over at the turn boundary; they never share
   writable state.
 - **The bubble never waits.** The player character and the reality bubble
-  never block on a background system, at a boundary or anywhere else.
+  never block on a background system, at a boundary or anywhere else. A
+  result that is not ready at a boundary lands at the next boundary it is
+  ready for (Jesse, 2026-12-22, "Lands next turn"); nothing is dropped.
 - Groups (draft, for Jesse to check): systems that read and write the
   same state share a group, and each group is one squared `ModelRunner`.
   1. **Bubble:** the turn loop, the PC, actors in the bubble, combat,
@@ -138,8 +140,9 @@ boundary.
    and the bubble never wait on a background system, and threads follow
    the core count "if its works". The groups in section 3 are a draft for
    him to check.
-2. What happens when a background result is not ready at a turn
-   boundary? (Being asked of Jesse.)
+2. Settled 2026-12-22, his words "Lands next turn": a background result
+   not ready at a turn boundary is applied at a later boundary; the
+   bubble goes on and nothing is dropped.
 
 ## 12. End goal and extension options
 

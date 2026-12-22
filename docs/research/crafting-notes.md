@@ -34,6 +34,11 @@ Two phrases read more than one way and are being asked about one at a
 time: "a matter of quantity over necessity", and "use qualities to create
 processes".
 
+Asked what a business's process adds (only scale, scale and steady
+quality, or some items need one), he picked "Only scale" (the option's
+label): anyone with the right tool qualities can make an item, and a
+process lets a business make many at a set rate after set-up time.
+
 ## Research: Pathfinder Ultimate Campaign, rooms and teams
 
 From the rules reference (Rooms and Teams, Archives of Nethys legacy

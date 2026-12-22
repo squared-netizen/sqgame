@@ -127,8 +127,9 @@ batch, so a stack of a hundred bolts costs one record.
 
 - **Material stages:** raw (extracted), refined (transformed), stock
   (bars, sheets, planks), worked (a part). Each recipe moves one stage.
-- **Grades:** rough, fair, fine, precision. A process caps the grade; the
-  crafter's skill and tool quality decide where under the cap a part lands.
+- **Grades:** rough, fair, fine, precision. Tool quality caps the grade;
+  the crafter's skill decides where under the cap a part lands. (Our
+  reading after "Only scale": a process adds rate, not grade.)
 - **Activity states:** queued, in progress, interrupted, resumed, done,
   failed. Interrupted keeps progress; resuming re-checks tools and
   components.
@@ -162,8 +163,8 @@ debug console spawns any part or component at a chosen grade.
   is marked as extraction.
 - **Every chain closes:** for each craftable object, a walk down the chain
   reaches materials that a world can extract.
-- **Grades:** a part made by a process never beats the process's best
-  grade; a component refuses parts below its minimum.
+- **Grades:** a part never beats the grade its tools allow; a component
+  refuses parts below its minimum.
 - **Disassembly:** take apart what you made and get back the components,
   minus the recipe's stated losses.
 - **Activities:** interrupt at each step, save, load, resume, and the
@@ -214,12 +215,17 @@ supply.
    process"; casting is "a matter of quantity over necessity". He floated
    Pathfinder Ultimate Campaign's rooms and teams combining into
    businesses or factions, and "Maybe we could use qualities to create
-   processes?" What "quantity over necessity" and building processes from
-   qualities mean is being asked, one at a time.
+   processes?" Asked what a business's process adds (only scale, scale
+   and steady quality, or some items need one), he picked "Only scale"
+   (the option's label): anyone with the right tool qualities can make an
+   item, and a process lets a business make many at a set rate after
+   set-up time; nothing is locked behind a process. What building
+   processes from qualities means is being asked.
 2. Should quality (the grade) change an object's stats (my pick: a little,
    through its components), or only whether it can be made?
-3. Is batch crafting with set-up time wanted in the first game, or only at
-   the faction scale?
+3. Partly settled 2026-12-22 by "Only scale": batch crafting with set-up
+   time is what a business's process does. Whether businesses are in the
+   first game is still open.
 
 ## 12. End goal and extension options
 

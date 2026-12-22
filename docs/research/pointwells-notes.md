@@ -33,7 +33,9 @@ Tell me your thoughts
    below -3; whatever PV is left once the cap is reached carries on to
    the next thing: leftover PV = PV - DR - 3. So PV 5 against DR 1 hits
    at DR -3 and carries PV 1; PV 6 carries PV 2.
-2. Does "all agents" mean every creature (animals, zombies)?
+2. Settled: "Every living thing" (his words). Creatures (animals,
+   zombies) and agents alike have hit points and personal damage
+   capacity; only non-living objects use structural damage capacity.
 3. How is the wound threshold set?
 4. What does "and or conditions warrent it" cover for lethal damage?
 5. Does flesh have a DR?

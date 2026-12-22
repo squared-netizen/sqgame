@@ -16,7 +16,7 @@ corrects.
 | Spec | File | Version | Status |
 | --- | --- | --- | --- |
 | Data format | [data-format.md](data-format.md) | 1 | accepted 2026-12-22 ("Accept data format") |
-| Cartridge manifest and share pack | [cartridges.md](cartridges.md) | 1 | draft, waiting for Jesse |
+| Cartridge manifest and share pack | [cartridges.md](cartridges.md) | 1 | accepted 2026-12-22, with his corrections |
 | Coordinate ladder | [coordinates.md](coordinates.md) | 1 | draft, waiting for Jesse |
 | Multi-scale map model | [map-model.md](map-model.md) | 1 | draft, waiting for Jesse |
 | Save format | [save-format.md](save-format.md) | 1 | draft, waiting for Jesse |

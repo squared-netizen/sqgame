@@ -1,6 +1,8 @@
 # Cartridge manifest and share pack
 
-Version 1. Status: draft, waiting for Jesse. Design note 1.
+Version 1. Status: accepted 2026-12-22 (Jesse, "accept cartridges"), with
+his two corrections in sections 1 and 2, and the parts marked ours.
+Design note 1.
 
 What a sqgame cartridge is, what its manifest says, how cartridges load
 together, and how a share pack of any size is made and taken in. The
@@ -9,13 +11,21 @@ records inside are in [data-format.md](data-format.md).
 ## 1. The container
 
 A sqgame cartridge is a squared cartridge (sqcart 3.0), so squared's
-reader, packing, digests and signatures work on it unchanged (ours). As
-squared does with every cartridge, it is an exploded folder while in use
-and a packed `.sq` file to travel (Jesse, 2026-12-17: users load "a .sq
-cartridge").
+reader, packing, digests and signatures work on it unchanged (ours).
+
+**Used packaged.** The game reads a cartridge straight from its packed
+`.sq` file: sqcart's reader looks up each entry and checks its digest as
+it reads (Jesse, 2026-12-22: "sqcart 3.0 cartridge are designed to be
+used packaged. If sqcarts where meant to only be used as archives then a
+simple zip would be better."). An author edits the cartridge's source
+folder in the editor, and the editor packs it (ours). Users load "a .sq
+cartridge" (Jesse, 2026-12-17). How saves are written is in
+[save-format.md](save-format.md).
+
+The packed file's tree:
 
 ```text
-<cartridge>/
+<cartridge>.sq
   SQ-INF/manifest.json
   tree/
     data/<kind>/*.json    records
@@ -30,12 +40,14 @@ cartridge").
 | --- | --- | --- |
 | `universe` | the setting: its worlds, rules, skills, species, items | nothing |
 | `campaign` | authored content and starting state on one universe | exactly one universe |
-| `adventure` | a small campaign, working the same way (Jesse, 2026-12-17) | exactly one universe |
+| `adventure` | a campaign meant to be short: the only difference is intended length (Jesse, 2026-12-22: "the only difference between a campaign and an adventure is intended length") | exactly one universe |
 | `addon` | adds to or changes a universe or campaign, from one sprite to a dimension (Jesse, 2026-12-17) | one or more universes or campaigns |
 | `share` | a closed set of records a player shares, from one character to a universe (Jesse, 2026-12-21) | the universe, and the campaign if its records come from one |
 | `save` | what play produced ([save-format.md](save-format.md)) | the exact versions it was made with |
 
-The kind names are ours.
+The kind names are ours. A campaign and an adventure follow every same
+rule in this spec and the others; the engine treats them alike, and the
+kind only tells players and the library how long the game is meant to be.
 
 ## 3. The manifest
 

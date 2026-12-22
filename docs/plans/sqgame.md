@@ -295,8 +295,10 @@ It started Sprint 1 and decides:
   ([research/first-slice-and-tiles.md](../research/first-slice-and-tiles.md)).
 - **Pointwells** (Jesse, 2026-12-22,
   [research/pointwells-notes.md](../research/pointwells-notes.md)): every
-  living thing has hit points (lethal; any HP damage is a stacking Injured
-  condition) and personal damage capacity (taken first; a hit above the
+  living thing has hit points (lethal, from Endurance and body size; any
+  HP damage is a stacking Injured condition; one pair of pools per
+  creature, body parts carry only injuries and wounds) and personal
+  damage capacity (from Endurance and Strength; taken first; a hit above the
   wound threshold, from Endurance, adds a wound). Ballistic damage and
   some melee hits go straight to HP; ongoing damage such as bleeding
   comes off PDC. Objects have structural damage capacity. Attacks carry a

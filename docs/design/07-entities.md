@@ -67,8 +67,9 @@ and team behaviour were the cost.
   Jesse, 2026-12-22).
 - **Pointwells** (Jesse, 2026-12-22; `docs/research/pointwells-notes.md`):
   every living thing, creature or agent ("Every living thing"), has two
-  pools: hit points (HP, lethal damage) and personal damage capacity
-  (PDC, how much of a beating it can take). Damage comes off PDC first;
+  pools: hit points (HP, lethal damage; from Endurance and body size) and
+  personal damage capacity (PDC, how much of a beating it can take; from
+  Endurance and Strength). Damage comes off PDC first;
   once PDC is gone it comes off HP. Ballistic damage and some melee hits
   (a critical, a vital strike, a called attack to the neck) go straight
   to HP. Ongoing damage, such as bleeding, even internal, comes off PDC;

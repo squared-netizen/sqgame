@@ -115,8 +115,10 @@ list already matches his five, plus technology.
    also the characters made from them, he picked "Both" (the option's
    label): archetypes, plus any finished character an author or player
    saves, so one character can still be shared.
-2. When a drama needs someone for a role, does it reuse an existing agent
-   who fits before generating a new one? (Our view: yes.)
+2. Settled 2026-12-22. Asked where a drama's characters come from, he
+   picked "Reuse first" (the option's label): an existing agent who fits
+   the role, the Cast first, and a new character from the role's
+   archetype only when nobody fits.
 
 ## Sources
 

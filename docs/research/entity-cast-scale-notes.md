@@ -121,6 +121,8 @@ So:
 - **Turns stay constant.** A turn is the same length in every mode; what
   changes with activity is how many turns an action takes a PC or NPC.
 - **Modes can also affect states and how the action verbs behave.**
+  (Replaced later the same day: modes are interface only; see "Settled:
+  modes are interface only" below.)
 - **Why modes exist:** the phone's input is three CleverKeys-style swipe
   keys (27 buttons in all) and two side drawers, which can't hold every
   style of play at once, so each mode puts its own verbs and panels there.
@@ -154,8 +156,24 @@ What it decides:
   is at most noted by NPCs as weird behaviour; skulking in a corporate
   high-rise may get an agent to call security.
 
-Held open: he says here that "the only real change is interface" and
+Flagged to him: he says here that "the only real change is interface" and
 that bonuses and systems stay the same, while his earlier answer said
-modes "can also affect states and they way the action verbs behave". The
-mode wording in notes 6, 18 and 28 stays as it is until he settles which
-holds. "awareness" is not yet defined (a state, an attribute or a skill).
+modes "can also affect states and they way the action verbs behave".
+"awareness" is not yet defined (a state, an attribute or a skill).
+
+### Settled: modes are interface only
+
+Asked whether modes are interface only, with states coming from
+activities such as skulking or guarding rather than from the mode, he
+answered, word for word:
+
+```text
+Interface only
+```
+
+So bubble modes change only the view and the controls (which verbs the
+27 swipe-key buttons and two drawers hold, which panels show). They change
+no bonuses, no states and no verb behaviour; every rule stays in the
+systems, and states come from what an agent is doing (skulking, guarding).
+This replaces his earlier line that modes "can also affect states and they
+way the action verbs behave".

@@ -21,7 +21,9 @@ swipe keys of nine gestures each (a tap and eight swipes) give 27 bound
 actions, plus two side drawers. That is why the bubble has modes (28):
 each mode (social, tactical, survival, thief) is a binding set and panel
 layout for those 27 buttons and two drawers, so every style of play gets
-the verbs it needs within the same budget.
+the verbs it needs within the same budget. Modes are "Interface only"
+(Jesse, 2026-12-22): switching one changes bindings and panels, never a
+bonus, a state or how a verb resolves.
 
 ## 2. What exists
 
@@ -74,6 +76,7 @@ players rebind.
 Every binding points at a real verb; each blocked verb shows its reason;
 every mode's binding set fits three swipe keys (27 buttons) and two
 drawers, and a mode switch changes bindings without losing input state;
+the same act gives the same result whatever mode is showing;
 the whole first game is playable with one hand on the phone (a manual
 test list in Sprint 4).
 

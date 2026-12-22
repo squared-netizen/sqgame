@@ -156,13 +156,13 @@ roughly 20,000 square kilometres visited.
   only by scaling and down only by reducing.
 - **Bubble modes:** social, tactical, survival, thief. Jesse
   (2026-12-22): "views, but things like turns remain constant." Modes are
-  views of one simulation, largely view and controls (which verbs the
-  swipe keys and drawers hold, which panels show); they can also affect
-  states and how action verbs behave. A turn is the same length in every
-  mode; the number of turns an action takes a PC or NPC varies with the
-  activity. Switched by the situation (a threat starts tactical) and by
-  the player. Open: a mode changes only the parameters passed to the
-  resolution functions, never the functions (asked 2026-12-22).
+  views of one simulation and, as he settled later that day, "Interface
+  only": a mode changes which verbs the swipe keys and drawers hold and
+  which panels show, and nothing else (no bonuses, states or verb
+  behaviour). States come from activities (skulking, guarding). A turn is
+  the same length in every mode; the number of turns an action takes a PC
+  or NPC varies with the activity. Switched by the situation (a threat
+  starts tactical) and by the player.
 
 ## 7. Boundaries
 
@@ -209,13 +209,13 @@ catch-up.
 5. Generated chunks stored compressed on first visit, CDDA's way, rather
    than regenerated from seeds, which fits Jesse's choice not to chase
    reproducibility.
-6. The four bubble modes as views of one simulation, as Jesse settled.
+6. The four bubble modes as interface only (view and controls), as Jesse
+   settled.
 
 ## 11. Open questions
 
-1. Settled 2026-12-22: modes are views of one game, with constant turns;
-   they can affect states and verb behaviour. Still asked: do they only
-   change the parameters given to the resolution functions?
+1. Settled 2026-12-22: modes are interface only, with constant turns;
+   states come from activities, never from the mode.
 2. What is the universe level for? My pick for now: dimensions and the
    rules in force in each, plus galaxy-scale facts, updated rarely; a
    meta-game layer can wait.

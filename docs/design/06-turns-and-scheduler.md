@@ -95,7 +95,8 @@ condition; weather stays within region bounds across a year.
 Jesse (2026-12-22), on the bubble modes: "views, but things like turns
 remain constant. The number of turns a pc or npc uses changes based on
 activity." A turn has one fixed length in every mode; an action's cost in
-turns depends on the activity, never on the mode's view.
+turns depends on the activity, never on the mode, which is interface only
+(Jesse, 2026-12-22).
 
 ## 10. Proposal
 

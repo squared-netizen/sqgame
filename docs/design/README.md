@@ -69,7 +69,11 @@ gets a short summary, and he accepts or corrects it as a whole.
    behaviour VM as optional, and note 29's assumptions (stamina from
    Endurance, theory doesn't rust, the draft band names, a squadmate
    refusing an order).
-3. **Combat and bodies:** 7, 10, 14.
+3. **Combat and bodies:** 7, 10, 14. Accepted 2026-12-22 ("Accept group
+   3"), including our parts: the component store with never-reused world
+   ids, three detail levels with Cast members never counted away, the
+   ranged hit chance from the roll's own terms, and sight and sound as
+   proposed.
 4. **Crafting and design:** 8, 9, 11, 30.
 5. **Dramas and history:** 12, 22, 26, 28, 31.
 6. **Engine and tools:** 1, 15, 16, 17, 18, 19.
@@ -82,14 +86,14 @@ gets a short summary, and he accepts or corrects it as a whole.
 | 4 | The world map and regions | [04-world-map.md](04-world-map.md) | accepted |
 | 5 | Map generation and placed maps | [05-map-generation.md](05-map-generation.md) | accepted |
 | 6 | Time, turns and the scheduler; weather | [06-turns-and-scheduler.md](06-turns-and-scheduler.md) | accepted |
-| 7 | Entities at fine detail | [07-entities.md](07-entities.md) | draft |
+| 7 | Entities at fine detail | [07-entities.md](07-entities.md) | accepted |
 | 8 | Items | [08-items.md](08-items.md) | draft |
 | 9 | Vehicles and ships | [09-vehicles.md](09-vehicles.md) | draft |
-| 10 | Combat | [10-combat.md](10-combat.md) | draft |
+| 10 | Combat | [10-combat.md](10-combat.md) | accepted |
 | 11 | Crafting, construction, recipes, activities | [11-crafting.md](11-crafting.md) | draft |
 | 12 | Authored events, conditions and dialogue | [12-events-and-dialogue.md](12-events-and-dialogue.md) | draft |
 | 13 | Pathfinding and movement | [13-pathfinding.md](13-pathfinding.md) | accepted |
-| 14 | Sight, light and sound | [14-sight-light-sound.md](14-sight-light-sound.md) | draft |
+| 14 | Sight, light and sound | [14-sight-light-sound.md](14-sight-light-sound.md) | accepted |
 | 15 | Saving and loading | [15-saving.md](15-saving.md) | draft |
 | 16 | The game loop and actions | [16-game-loop.md](16-game-loop.md) | draft |
 | 17 | Rendering and tilesets | [17-rendering.md](17-rendering.md) | draft |

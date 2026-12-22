@@ -204,7 +204,10 @@ value the player can see on the character sheet. To try in Sprint 3.
    keep their own minds, and tactical mode is an interface for giving them
    direct orders each turn, so modes stay interface only (18). That a
    squadmate with low morale or loyalty could refuse an order is our
-   suggestion, not yet his.
+   suggestion, not yet his. He added the same day: "This is good becuase
+   a construction crew and adventuring team or a tactical all work the
+   same way." So group orders are one mechanic, for a work crew, an
+   adventuring party or a tactical squad.
 3. His open questions on the weighted graph (directed, a set of weights per
    edge) stay with Sprint 9's experiments, as the plan says.
 

@@ -156,7 +156,9 @@ States of a design:
    some").
 3. **Prototype:** one item crafted from it.
 4. **Proven:** tested in use; its flaws are now known and listed.
-5. **Shared:** taught to another agent, or exported as content (1, 31).
+5. **Shared:** taught to another agent, written down as a blueprint item
+   that can be found, stolen, bought or copied (Jesse, 2026-12-22), or
+   exported as content (1, 31).
 
 Transitions: evaluate (1 to 2 or back with reasons), craft (2 to 3, by
 system 11), test (3 to 4: firing, wearing, driving it reveals flaws),
@@ -241,8 +243,11 @@ switched off, so authors make universe items with the tool players use.
    by testing, at once, or skill shows some), Jesse picked "Skill shows
    some" (the option's label): a skilled designer spots some flaws while
    designing, and testing a prototype reveals the rest.
-3. Should NPC designers in dramas produce designs the player can find,
-   steal or buy (blueprints as items)?
+3. Settled 2026-12-22. Asked whether the player can get hold of NPC
+   designs (blueprints as items, taught only, or products only), Jesse
+   picked "Blueprints as items" (the option's label): an agent knows a
+   design, and it can also be written down as an item, like a data chip,
+   that the player can find, steal, buy or copy.
 4. Which families should the first game have: the firearm and armour plate
    above, or Jesse's coil gun?
 
@@ -254,8 +259,7 @@ two families in the first game.
 
 Extension options: universes add families and features; research, part
 of this system (Jesse, 2026-12-22), unlocks them and better values; designs exported as add-on cartridges; vehicle and
-ship design (systems 9 and 20) as large families; agents trading and
-stealing blueprints.
+ship design (systems 9 and 20) as large families.
 
 ## Sources
 

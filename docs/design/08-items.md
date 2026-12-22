@@ -46,7 +46,14 @@ ItemKind  frame (11), uses (verbs it supports), pockets, wear data
 Pocket    type, max volume, max weight, max length, rigid, watertight,
           airtight, restrictions, sealed
 Item      entity (7) + Frame + Contents + Wear + count (stacks)
+Resist    SDC, DR per physical damage type, ER per energy type,
+          sensitive flag (Jesse's pointwells, 2026-12-22)
 ```
+
+Every item is an object with SDC, DR and ER from its materials and
+thickness (10). Worn armour gives its wearer its SDC pool and DR and ER;
+a sensitive item (a computer, a scope) breaks on any pass-through or any
+damage past its DR.
 
 ## 5. Inputs and outputs
 
@@ -57,7 +64,8 @@ Writes: contents and wear components.
 ## 6. Equivalence classes and transitions
 
 Item place: on a tile, in a pocket, worn, wielded. Condition: new, worn,
-damaged, broken (per component). Pocket: empty, partly full, full,
+marked, damaged, broken (per component; broken when SDC is gone, or at
+once for a sensitive item hit past its DR). Pocket: empty, partly full, full,
 sealed.
 
 ## 7. Boundaries

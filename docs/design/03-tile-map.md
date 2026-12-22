@@ -57,8 +57,11 @@ Gives: terrain, furniture, fields and light at a point; `change(point,
 
 ## 6. Equivalence classes and transitions
 
-Tile states from its definitions: intact, damaged, broken, burnt, open,
-closed. Field states: spreading, steady, decaying, gone. Each definition
+Tile states from its definitions: intact, marked, damaged, broken, burnt,
+open, closed. Terrain and furniture are objects for damage (Jesse's
+pointwells, 2026-12-22): SDC, DR per physical type and ER per energy type
+from their materials and thickness, so a shot can pass through a wall
+with the split that system 10 gives. Field states: spreading, steady, decaying, gone. Each definition
 lists its transitions (wall to rubble when broken).
 
 ## 7. Boundaries

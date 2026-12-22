@@ -40,17 +40,21 @@ decides what a noticed sneak leads to: in a fast-food restaurant NPCs
 note it as weird behaviour; in a corporate high-rise an agent may call
 security.
 
-**Awareness is a state** (Jesse, 2026-12-22, "A state"), held by both
-creatures in a stealth contest. Seeing and knowing are separate: a
-creature fully behind cover is out of direct observation but can still be
-known to be there. Draft levels of one creature's awareness of another,
-from his example: observed (can be targeted directly); known position,
-not observed (behind cover, open to indirect attacks such as grenades
-aimed at that position); known presence, unknown position (it changed
-cover with a successful stealth check: the agent knows something is
-skulking about but can't target it); unaware. Whether awareness is this
-per-creature knowledge, an observer's overall alertness, or both is
-asked of him and held open.
+**Awareness is two states** (Jesse, 2026-12-22: "A state", then "Yes,
+both"), held by every creature:
+
+- **Alertness:** how watchful an agent is right now, an integer set by its
+  activity (a guard on duty high, someone eating lunch low) and raised by
+  noise or anything odd. It feeds the stealth check.
+- **Awareness of a creature:** one value per pair, in integer steps:
+  unaware; knows it's around (it changed cover with a successful stealth
+  check, so the agent knows something is skulking about but not where);
+  knows where (behind cover, out of direct observation, but known to be
+  there); can see it. Only "can see it" allows a direct attack; "knows
+  where" allows indirect ones such as grenades; "knows it's around"
+  allows neither.
+
+Seeing and knowing are separate: hidden behind cover is not unknown.
 
 ## 3. Responsibilities
 
@@ -105,9 +109,8 @@ observer's activity (21).
 
 ## 11. Open questions
 
-1. Settled 2026-12-22: awareness is a state both creatures have. Still
-   asked: is it knowledge of a particular creature, overall alertness, or
-   both?
+1. Settled 2026-12-22: awareness is two states every creature has,
+   alertness and awareness of each other creature.
 
 ## 12. End goal and extension options
 

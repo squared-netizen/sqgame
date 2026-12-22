@@ -64,7 +64,7 @@ pressure and wind; a generator varies them through the seasons.
   never block on a background system, at a boundary or anywhere else. A
   result that is not ready at a boundary lands at the next boundary it is
   ready for (Jesse, 2026-12-22, "Lands next turn"); nothing is dropped.
-- Groups (draft, for Jesse to check): systems that read and write the
+- Groups (accepted with group 1, 2026-12-22, "Accept group 1"): systems that read and write the
   same state share a group, and each group is one squared `ModelRunner`.
   1. **Bubble:** the turn loop, the PC, actors in the bubble, combat,
      pathfinding, sight and sound (6, 7, 10, 13, 14, 16). Always its own

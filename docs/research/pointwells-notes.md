@@ -41,8 +41,25 @@ Tell me your thoughts
    the way Perception's modifier comes from IQ. A creature-type modifier
    (so a bear shrugs off what wounds a person) was suggested to him but
    not confirmed; it stays a suggestion.
-4. What does "and or conditions warrent it" cover for lethal damage?
-5. Does flesh have a DR?
+4. Asked what "and or conditions warrent it" covers for lethal damage
+   (either one sends damage to HP, or both are needed), he answered,
+   word for word:
+
+   ```text
+   armor is treated as the living creature having a SDC score and dr, with natural armor just granting the DR value.
+
+    I was thinking ballistic damage and maybe some melee attacks, like a crit or vital stike or called attack to the neck, etc. deal the damage direct to hp, but ongoing damage is subtracted from pdc. so bleed would come from PDC even if its internal. And any hp damage results in an injury, these conditions stack and every instance grants another.
+   ```
+
+   Read as: either one sends damage straight to HP. Ballistic damage
+   always does; some melee attacks do too (a critical, a vital strike, a
+   called attack to the neck). Ongoing damage, such as bleeding, even
+   internal bleeding, is always taken from PDC. Every instance of HP
+   damage adds another Injured condition, and they stack.
+5. Answered by the same message: worn armour gives the living creature
+   an SDC pool and a DR; natural armour (hide, chitin) gives only the DR.
+   Still asked of him: what bleeding does once PDC is gone, since an
+   injury per tick could pile up fast.
 6. A sensitive flag for objects such as computers.
 
 ## Worked rule, as the notes now read

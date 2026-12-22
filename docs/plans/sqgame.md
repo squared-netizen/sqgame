@@ -5,7 +5,9 @@ Jesse's words of 2026-12-17 (evening). **Decided: rewrite the engine
 (Jesse, 2026-12-17).** The earlier
 vision (an editor and player on CDDA's engine, confirmed the same
 afternoon) is replaced by this one. Nothing is built until Sprint 1, a
-review of every system, is done and Jesse has accepted it. Process: squared `docs/guidelines/planning.md`.
+review of every system, is done and Jesse has accepted it. **Sprint 1
+started 2026-12-21** (Jesse: "we can start the system design and research
+can begin in the background"). Process: squared `docs/guidelines/planning.md`.
 
 Research: [../research/editor-player.md](../research/editor-player.md)
 (EasyRPG's editor and player, CDDA's systems and their sizes, rewrite
@@ -19,7 +21,12 @@ his world and travel notes: [../research/world-design-notes.md](../research/worl
 his GridWorld tile map prototype, mapped to the Sprint 1 systems:
 [../research/gridworld/README.md](../research/gridworld/README.md);
 his entity, Cast and scale notes of 2026-12-20 (loose ideas, design
-input): [../research/entity-cast-scale-notes.md](../research/entity-cast-scale-notes.md).
+input): [../research/entity-cast-scale-notes.md](../research/entity-cast-scale-notes.md);
+his notes of 2026-12-21 on the Cast, hard-coded skills and attributes, the
+design skill and sharing (decisions):
+[../research/cast-skills-sharing-notes.md](../research/cast-skills-sharing-notes.md).
+Sprint 1's design notes and the list of specifications:
+[../design/README.md](../design/README.md).
 The plugin side rests on squared's extension
 plan (squared `docs/plans/extensions.md`).
 
@@ -229,6 +236,36 @@ His sketch, nine photos and a transcription, is in
   can change, made in the GUI editor, with its panels, keys and bindings
   as data.
 
+## Jesse's Cast, skills and sharing notes (2026-12-21)
+
+His message of 2026-12-21 is kept word for word in
+[research/cast-skills-sharing-notes.md](../research/cast-skills-sharing-notes.md).
+It started Sprint 1 and decides:
+
+- **The player character is in the Cast, as its protagonist,** and is
+  never simulated automatically. Play is the PC's simulation. The story,
+  setting and narrative come from the PC moving the reality bubble, the
+  dramas in the background and the macro simulation together. Review
+  entry 31 (new).
+- **The engine hard-codes its core vocabulary, like CDDA:** skills, core
+  attributes, derived attributes, creature types and subtypes, and the
+  action verbs. Skills can be added, hidden or changed by data; core
+  attributes stay stable. This narrows the vision's "rules are data":
+  the engine fixes the vocabulary, and cartridges supply content and
+  change what the engine lets them change. Review entry 29 (new).
+- **The design skill is a skill,** whose usable states are set in its
+  skill definition, an invariant. It is a subsystem of its own, a kind
+  of game and mod writer inside the game, where simple proportions and
+  inverse-variation functions decide which designs are possible (his
+  firearm example, recoil against power or rate of fire against heat, is
+  illustrative, not a final choice). Its trade-offs are researched from
+  real engineering and gamed. Review entry 30 (new).
+- **Crafting** takes real manufacturing requirements and abstracts or
+  games them the way CDDA does. Review entry 11.
+- **Sharing is part of the systems design:** a player can share one entry
+  from their character bible, an ecosystem and its bestiary, or a whole
+  universe. Review entries 1 and 31.
+
 ## Jesse's agent architecture (design input)
 
 Jesse's notes of 2026-10-17 ([research copy](../research/agent-architecture-notes.md))
@@ -385,6 +422,14 @@ itself. Question 8 asks whether these sprints come before the editor's.
   training runs: an idea for running a mind cheaply, not a requirement
   (Jesse).
 - **Decision traces** an author can read in sqIDE for any agent's last act.
+- **The Cast and dramas** (Jesse, 2026-12-20 and 2026-12-21): the
+  characters that matter, the player character among them as protagonist
+  and never simulated automatically; background dramas on another thread
+  that start from a conflict and a plot and hand their results to the
+  world at a turn boundary.
+- **The design skill** (Jesse, 2026-12-21): players design new items in
+  play (a drafting kit, table, studio or CAD) within trade-offs set by
+  simple proportions and inverse variation, instead of modding.
 
 ### Could
 
@@ -406,7 +451,9 @@ itself. Question 8 asks whether these sprints come before the editor's.
   published universe or campaign, from one sprite to a new dimension, like
   Foundry's modules and CDDA's mods. Wanted (question 6). The cartridge
   format allows for them from the start; making them in the editor comes
-  after the first game (Jesse, 2026-12-18).
+  after the first game (Jesse, 2026-12-18). Sharing comes in every size,
+  from one entry of a player's character bible to an ecosystem and
+  bestiary to a whole universe (Jesse, 2026-12-21).
 
 ### Extension options
 
@@ -462,7 +509,7 @@ names in CDDA's `src/`, so groups overlap a little):
 
 | # | System | CDDA reference, about |
 | --- | --- | --- |
-| 1 | Ids, data loading, inheritance, cartridges (universe, campaign, add-ons) | 9,800 lines (`json`, `generic_factory`, `init`, `mod_manager`) |
+| 1 | Ids, data loading, inheritance, cartridges (universe, campaign, add-ons); sharing in every size, from one character-bible entry to a universe (Jesse, 2026-12-21) | 9,800 lines (`json`, `generic_factory`, `init`, `mod_manager`) |
 | 2 | Coordinates and scales (tile, map, region, z-levels; Jesse's scales from dimension and universe down to community and agent) | 3,900 |
 | 3 | The tile map: terrain, furniture, fields, map memory | 12,800 |
 | 4 | The world map and regions (CDDA's overmap) | 19,600 |
@@ -472,7 +519,7 @@ names in CDDA's `src/`, so groups overlap a little):
 | 8 | Items: materials, contents, containers, uses | 64,900 |
 | 9 | Vehicles and ships built from parts | 29,400 |
 | 10 | Combat: melee, ranged, projectiles, explosions, damage | 11,500 |
-| 11 | Crafting, construction, recipes, activities | 50,600 |
+| 11 | Crafting, construction, recipes, activities; the chain from materials to parts, components and frames (Jesse, 2026-12-20), with real manufacturing requirements gamed like CDDA (2026-12-21) | 50,600 |
 | 12 | Authored events, conditions and dialogue (CDDA's EOCs and talkers) | 17,100 |
 | 13 | Pathfinding and movement (agents' decisions are 21) | 13,400 |
 | 14 | Sight, light and sound | part of 3; sounds 3,200 |
@@ -489,11 +536,16 @@ names in CDDA's `src/`, so groups overlap a little):
 | 25 | The behaviour VM and evolution: instruction set, limits, seeds, traces, training (Jesse's notes) | none in CDDA |
 | 26 | Dialogue acts and PEG text: parsing player text, writing agents' words; sqedit's PEG engine (Jesse's notes) | none in CDDA |
 | 27 | Travel and fast-forward: every mode, routes, waypoints, stops, region-by-region travel through unexplored land, generating only what a trip needs (Jesse's notes of 2026-12-18) | CDDA's auto-travel is part of 13 |
-| 28 | Top-down world simulation and level of detail: world limits to counts of facilities, cities and communities from the counts, places simulated as finely as they matter and caught up when visited (Jesse's notes of 2026-12-18) | none in CDDA |
+| 28 | Top-down world simulation and level of detail: world limits to counts of facilities, cities and communities from the counts, places simulated as finely as they matter and caught up when visited (Jesse's notes of 2026-12-18); scaling and reducing across his levels, reality bubble to universe (2026-12-20) | none in CDDA |
+| 29 | Skills, attributes, creature types and action verbs: the engine's hard-coded vocabulary, what data may add, hide or change, and what stays stable (Jesse, 2026-12-21) | stats and actions in C++ (`character.h`, `action.cpp`); skills in JSON read by `skill.cpp` |
+| 30 | The design skill: designing items in play, its usable states, trade-offs as proportions and inverse variation, researched from real engineering (Jesse, 2026-12-20 and 2026-12-21) | none in CDDA |
+| 31 | The Cast and dramas: the characters that matter, the PC as protagonist never simulated automatically, background dramas from a conflict and a plot, the character bible (Jesse, 2026-12-20 and 2026-12-21) | none in CDDA |
 
 - Repos: sqgame (the notes), squared (where a note finds something shared,
   such as the cartridge kinds).
-- Done when: all twenty-eight notes are accepted by Jesse, and the boundaries
+- Notes, progress and the list of specifications: [../design/README.md](../design/README.md).
+  Entries 29 to 31 were added on 2026-12-21 from Jesse's notes of that day.
+- Done when: all thirty-one notes are accepted by Jesse, and the boundaries
   between them are drawn in one map of the systems.
 
 ### Sprint 2: The core, headless

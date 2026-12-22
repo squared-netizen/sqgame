@@ -92,3 +92,12 @@ For the Sprint 1 review (`docs/plans/sqgame.md`, the table in Sprint 1):
   (turns and the scheduler) for dramas on another thread.
 - **Scales and modes:** entry 28, and the scales in his world notes
   ([world-design-notes.md](world-design-notes.md)).
+
+## Later: Jesse's notes of 2026-12-21
+
+His message of 2026-12-21 settles several of these ideas: the player
+character is in the Cast as its protagonist and is never simulated
+automatically; skills, attributes, creature types and action verbs are
+hard-coded in the engine; the design and engineering skill is a skill
+with its own subsystem; and sharing runs from one character to a whole
+universe. See [cast-skills-sharing-notes.md](cast-skills-sharing-notes.md).

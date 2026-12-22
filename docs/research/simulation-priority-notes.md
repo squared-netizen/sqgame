@@ -22,3 +22,15 @@ fast forward but we use priorities and sophisticated caching to male sure we don
   confirmed it.
 
 Folded into notes 28 and 31.
+
+## The fort and the space between (2026-12-22)
+
+Asked nothing; he added this the same morning, word for word:
+
+```text
+As to the fort its on the frontier, so hundreds of miles from first landing. That what i mean by simulationing a world. most of the distance between them would not be even created. Maybe a thin highway or not even that, maybe we see where the highway ends and where it begins but we took an orbital shuttle to get there. so the path from there to First Landing is irrelevant.
+```
+
+Folded into notes 4, 27 and 28: blocks between known places are not
+generated unless something goes there on the ground; a trip by orbital
+shuttle generates nothing between its ends.

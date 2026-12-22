@@ -112,7 +112,9 @@ tiles; everything else is aggregate records and generation rules.
   current because the PC spends so much time there. Draft, not yet
   confirmed by him: where Cast members live also raises priority (his
   example: First Landing, where most elites are, and the nearby fort,
-  where most of the Cast are likely to live).
+  where most of the Cast are likely to live). "Nearby" is the PC's
+  frame: the fort is on the frontier, hundreds of miles from First
+  Landing, and the land between is mostly never created (4, 27).
 - **The bubble:** its size and how it follows the player character, and
   the four modes inside it.
 - **World size:** what is generated, what is stored, and the disk budget.

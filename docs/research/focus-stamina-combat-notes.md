@@ -29,8 +29,8 @@ A per turn budget that renews at the beginning of the beings next turn. CDDA and
 I like the stance idea, as well as attack defense maneuvers. More are aquired as  as skills and proficiency increases. The player can chose defaults.nbut i like the idea of a player being able to chose each action reaction per turn. For finer tuned combat sim games.
 ```
 
-Folded into notes 10 and 6. Still being asked: whether Speed sets the
-budget.
+Folded into notes 10 and 6. Asked whether Speed sets the budget, he
+picked "From Speed" (the option's label).
 
 ## Research: reactions without a prompt on every hit
 

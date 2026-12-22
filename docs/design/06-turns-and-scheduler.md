@@ -44,8 +44,9 @@ pressure and wind; a generator varies them through the seasons.
   which Jesse calls action points: "A per turn budget that renews at the
   beginning of the beings next turn" (2026-12-22; 10). Points left at the
   end of a being's own acts pay for its reactions until its next turn.
-  Whether moves and action points are the same number is being asked
-  with whether Speed sets it.
+  Speed sets the budget (Jesse, 2026-12-22, picking "From Speed"), so
+  moves and action points are one number; fatigue and injury can lower
+  it.
   one queue for every actor.
 - Timed events: a deadline queue.
 - **The turn boundary:** the one point each turn when worker threads'

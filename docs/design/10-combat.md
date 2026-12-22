@@ -159,7 +159,8 @@ from the design skill's relations.
 
 1. Settled 2026-12-22 by his answer (section 3): the player knows their
    skill level; ranged may show a chance like CDDA, melee does not.
-2. Does Speed set the number of action points per turn? (Being asked.)
+2. Settled 2026-12-22 ("From Speed", the option he picked): Speed sets a
+   being's action points per turn; fatigue and injury can lower them.
 
 ## 12. End goal and extension options
 

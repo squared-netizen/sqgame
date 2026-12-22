@@ -27,6 +27,11 @@ for clarity, mocked for "95% and missed".
 
 **Dwarf Fortress:** wounds by tissue layer (see note 7).
 
+Jesse, 2026-12-22: "dexterity is the hand eye coordination attribute.
+Although final attack values will be calculated from other modifiers like
+current focus, any current status. effects, like buffs or debuffs."
+Values are integers wherever they reasonably can be.
+
 ## 3. Responsibilities
 
 To-hit for melee and ranged; damage types (cut, stab, bash, heat, cold,
@@ -73,6 +78,11 @@ by material blocks the right types; heavier recoil widens dispersion as
 the weapon's relations say; an explosion's damage falls with distance by
 its rule; abstract combat outside the bubble and full combat inside agree
 on average for the same forces.
+
+Attack value, as Jesse describes it: Dexterity's modifier, plus skill,
+plus current Focus's modifier, plus status effects (buffs and debuffs),
+plus the weapon's and the situation's terms, all integers. Hit chances
+are integer per-mille values, and rolls are integer rolls against them.
 
 ## 10. Proposal
 

@@ -33,6 +33,14 @@ skills and traits; status shows stamina, mana and energy.
 > affinity is like slovenly, grubby, slouching posture, etc. (2026-12-22;
 > kept whole in `docs/research/core-attributes-notes.md`)
 
+> Preception is a derived attribute. Like focus and stamina. Perception
+> is dynamic, it changes as the agents focus decreases. Focus is the
+> stamina of the mind. While the weight or score or modifier (to use a
+> tabletop term)for perception bcomes from iq, thenfocus attribute is
+> derived from will. dexterity is the hand eye coordination attribute.
+> [...] Also i want all values that can reasonably be represented as such
+> to be integers. (2026-12-22)
+
 ## 2. What exists
 
 **CDDA** (read from its source, `master`, 2026-12-22):
@@ -121,9 +129,16 @@ AttributeScore                 potential (from the genome), current
 AttributeBand (data per attr)  the words a score shows as, e.g. Affinity:
                                slovenly, grubby, nondescript, charming,
                                intimidating
-DerivedAttribute (enum)        e.g. hit points per body part, carry
-                               weight, speed (moves per turn), stamina,
-                               focus, dodge, sight and hearing range
+DerivedAttribute (enum)        Jesse's: Focus (from Will; the mind's
+                               stamina), Perception (modifier from IQ,
+                               current value falls with Focus), Stamina
+                               (assumed from Endurance); also hit points
+                               per body part, carry weight, moves per
+                               turn (from Speed), dodge, sight and
+                               hearing range (from Perception and the
+                               body's senses)
+Pool (Focus, Stamina)          integer current and maximum; spent by
+                               acts, recovered by rest
 SkillId                        interned id; base ids are engine constants
 SkillDef (data record)         id, name, description, category, visible,
                                theory and practice level texts, learning
@@ -159,9 +174,14 @@ attribute pairs fit in 16 bytes. The definitions are loaded once.
   can phrase (Jesse's Affinity bands: slovenly or grubby when low,
   nondescript in the middle, charming or intimidating when high; which of
   the high words applies may depend on personality). Bands set ranges for
-  derived values and what the character sheet and other characters see. Transitions: training and ageing move current toward or
-  away from potential; current never passes potential except through an
-  effect with a duration.
+  derived values and what the character sheet and other characters see.
+  Transitions: training and ageing move current toward or away from
+  potential; current never passes potential except through an effect
+  with a duration.
+- **Pools (Focus and Stamina):** full, strained, exhausted. Transitions:
+  acts spend them (hard thinking, watching, aiming spend Focus; exertion
+  spends Stamina); rest and sleep restore them. Current Perception falls
+  as Focus falls, by a rule in the engine.
 - **Skill states:** unknown, theory only, practised, hidden. Transitions:
   reading or being taught raises theory; doing raises practice up to a cap
   set by theory; rust lowers practice when enabled; a universe hiding a
@@ -224,13 +244,20 @@ as forms. The debug console sets any character's attributes and skills.
 6. Verbs are an engine enum with one precondition function each. Key
    bindings and menus are data.
 7. Creature types and subtypes are an engine tree; species are data.
+8. Jesse's derived attributes (2026-12-22): Focus from Will, the mind's
+   stamina; Perception with its modifier from IQ and its current value
+   falling as Focus falls; Stamina (assumed from Endurance). Sight and
+   hearing ranges come from current Perception and the body's senses.
+   Dexterity is hand-eye coordination; final attack values add current
+   Focus and status effects.
+9. Every attribute, pool, derived value and modifier is an integer
+   (Jesse, 2026-12-22); see the integer rule in
+   [README.md](README.md).
 
 ## 11. Open questions
 
-1. Perception is not among the eight. Where do sight range, hearing,
-   noticing hidden things and aim come from? Options: the body and species
-   (eyes, ears) with IQ for noticing; a derived attribute from IQ and the
-   senses; or a ninth core attribute. Asked 2026-12-22.
+1. Stamina's source: Endurance (assumed in this note), or something
+   else? Only worth asking if Jesse's notebook says otherwise.
 2. "This one is an invariant": does it mean the design skill's usable
    states are fixed by the engine and no universe can change them (my
    reading), or that the design skill itself can never be hidden?

@@ -74,7 +74,10 @@ the counts.
 
 Region state: fields only, blocks generated, partly seen, fully seen.
 Transitions: the player or a route approaching generates blocks; seeing
-reveals.
+reveals. Most of the land between known places is never generated
+(Jesse, 2026-12-22: the frontier fort is hundreds of miles from First
+Landing, and "most of the distance between them would not be even
+created"); a highway may show only where it ends and begins.
 
 ## 7. Boundaries
 

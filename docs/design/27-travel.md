@@ -32,7 +32,11 @@ Aurora 4X's time advancing until an interrupt.
 Route finding at block and region scale per mode, waypoints, region by
 region crossing of unexplored land, stop conditions (an event, a threat
 seen, a choice, a need such as hunger), fast-forward through the
-scheduler (6), and generating only the blocks along the route (4, 5).
+scheduler (6), and generating only the blocks along the route (4, 5). A
+trip that does not cross the ground, such as an orbital shuttle from the
+frontier fort to First Landing, generates nothing between its ends
+(Jesse, 2026-12-22: "the path from there to First Landing is
+irrelevant").
 
 It must never generate the whole map, or skip an event that should stop
 the trip.

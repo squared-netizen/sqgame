@@ -156,7 +156,11 @@ The engine owns:
   parameters; data supplies the parameters, never the function.
 - **Proficiencies:** data, like CDDA's, under a skill or standing alone.
 - **Creature types and subtypes:** a fixed tree. Species and individual
-  creature kinds are data placed under a subtype.
+  creature kinds are data placed under a subtype. Jesse (2026-12-22),
+  "Eight types. Subtypes are granular, like Humanoid : Human.": the eight
+  top types are humanoid, beast, avian, aquatic, arthropod, plant and
+  fungus, construct (robots and machines) and other (a universe's own
+  oddities); subtypes are fine-grained, such as Humanoid : Human.
 - **Action verbs:** a fixed set of world verbs, each with its rules for
   when it is valid, its time cost and its effects. Key bindings, swipe
   keys and menus point at verbs; they are data (the HUD sketch).
@@ -325,10 +329,10 @@ as forms. The debug console sets any character's attributes and skills.
    bands continue in threes; magic is a core system, built later (only the
    draft band names above are left for Jesse to change).
 3. Is skill rust on, off, or a campaign setting (CDDA made it a setting)?
-4. Which creature types sit at the top of the tree? A first proposal:
-   humanoid, beast, avian, aquatic, arthropod, plant and fungus, construct
-   (robots and machines), and other (for a universe's own oddities), each
-   with subtypes. This waits for the entity note (7).
+4. Settled 2026-12-22, his words "Eight types. Subtypes are granular,
+   like Humanoid : Human.": humanoid, beast, avian, aquatic, arthropod,
+   plant and fungus, construct and other, each with fine-grained
+   subtypes.
 5. Do mana and energy (on the HUD sketch) belong to every universe as
    derived attributes, or does a universe turn them on?
 6. Settled: "Endurance, size, Str" (Jesse, 2026-12-22, picking the

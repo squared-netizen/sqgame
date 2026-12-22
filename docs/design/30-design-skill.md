@@ -126,7 +126,8 @@ FrameFamily (data record, universe)
 
 Design (data record, made in play or by an author)
   id, family, designer (entity id), parameter values, features
-  computed stats, efficiency (from skill), flaws (hidden until tested)
+  computed stats, efficiency (from skill), flaws (some seen at design by
+  skill, the rest hidden until tested)
   derived recipe: the parts and components crafting must make
 
 DesignTool qualities (crafting's tool qualities)
@@ -150,7 +151,9 @@ beside the universe's records, and in the designer's knowledge (21).
 States of a design:
 
 1. **Sketch:** parameters set, not yet checked.
-2. **Valid:** inside every range and budget; stats computed.
+2. **Valid:** inside every range and budget; stats computed; the
+   designer's skill reveals some flaws (Jesse, 2026-12-22, "Skill shows
+   some").
 3. **Prototype:** one item crafted from it.
 4. **Proven:** tested in use; its flaws are now known and listed.
 5. **Shared:** taught to another agent, or exported as content (1, 31).
@@ -234,8 +237,10 @@ switched off, so authors make universe items with the tool players use.
    the native people in his drama) is a specialization of this skill
    (his words "A specialization"), like Design : Medical, so one research
    rule serves ships, implants and drugs.
-2. Are a design's flaws hidden until tested (my pick, it makes prototypes
-   matter), or shown at once?
+2. Settled 2026-12-22. Asked when a player learns a design's flaws (only
+   by testing, at once, or skill shows some), Jesse picked "Skill shows
+   some" (the option's label): a skilled designer spots some flaws while
+   designing, and testing a prototype reveals the rest.
 3. Should NPC designers in dramas produce designs the player can find,
    steal or buy (blueprints as items)?
 4. Which families should the first game have: the firearm and armour plate

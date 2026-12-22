@@ -83,11 +83,18 @@ gets a short summary, and he accepts or corrects it as a whole.
    live, Polti's situations and a pacing setting, history events with
    causes and summaries, dialogue acts before PEG text, and CDDA's bubble
    size to start.
-6. **Engine and tools:** 1, 15, 16, 17, 18, 19.
+6. **Engine and tools:** 1, 15, 16, 17, 18, 19. Accepted 2026-12-22
+   ("Accept group 6"), including our parts: one inheritance rule, strict
+   checks, dependency closure for records (art as "Only new art"),
+   per-component saving in region files, one verb table for every actor,
+   animation on the screen's clock, the layout as data, and one debug
+   command list.
+
+All 31 notes are accepted, so Sprint 1 is done (2026-12-22).
 
 | # | System | Note | Status |
 | --- | --- | --- | --- |
-| 1 | Ids, data loading, inheritance, cartridges, sharing | [01-data-and-cartridges.md](01-data-and-cartridges.md) | draft |
+| 1 | Ids, data loading, inheritance, cartridges, sharing | [01-data-and-cartridges.md](01-data-and-cartridges.md) | accepted |
 | 2 | Coordinates and scales | [02-coordinates.md](02-coordinates.md) | accepted |
 | 3 | The tile map | [03-tile-map.md](03-tile-map.md) | accepted |
 | 4 | The world map and regions | [04-world-map.md](04-world-map.md) | accepted |
@@ -101,11 +108,11 @@ gets a short summary, and he accepts or corrects it as a whole.
 | 12 | Authored events, conditions and dialogue | [12-events-and-dialogue.md](12-events-and-dialogue.md) | accepted |
 | 13 | Pathfinding and movement | [13-pathfinding.md](13-pathfinding.md) | accepted |
 | 14 | Sight, light and sound | [14-sight-light-sound.md](14-sight-light-sound.md) | accepted |
-| 15 | Saving and loading | [15-saving.md](15-saving.md) | draft |
-| 16 | The game loop and actions | [16-game-loop.md](16-game-loop.md) | draft |
-| 17 | Rendering and tilesets | [17-rendering.md](17-rendering.md) | draft |
-| 18 | UI and input | [18-ui-and-input.md](18-ui-and-input.md) | draft |
-| 19 | The debug console, test play and decision traces | [19-debug-console.md](19-debug-console.md) | draft |
+| 15 | Saving and loading | [15-saving.md](15-saving.md) | accepted |
+| 16 | The game loop and actions | [16-game-loop.md](16-game-loop.md) | accepted |
+| 17 | Rendering and tilesets | [17-rendering.md](17-rendering.md) | accepted |
+| 18 | UI and input | [18-ui-and-input.md](18-ui-and-input.md) | accepted |
+| 19 | The debug console, test play and decision traces | [19-debug-console.md](19-debug-console.md) | accepted |
 | 20 | Space | [20-space.md](20-space.md) | accepted |
 | 21 | The agent model and the Mind | [21-agent-model.md](21-agent-model.md) | accepted |
 | 22 | World history | [22-history.md](22-history.md) | accepted |

@@ -71,6 +71,10 @@ classic pain.
   records: one character card, a bestiary, an ecosystem, a campaign or a
   universe. Its loader pulls in only what the records refer to and checks
   that everything they need is present or declared as a dependency.
+  The dependency closure covers records only. Art follows "Only new art"
+  (open question 2): a pack carries the sprites its own records add, and
+  the rest are referred to by id in the universe it depends on (our
+  reading of how the two fit, 2026-12-22).
 - **Validation:** every field checked on load, unknown fields and broken
   references are errors with file and line.
 
@@ -176,7 +180,8 @@ before writing a share pack.
 2. Cartridge kinds: universe, campaign, adventure, add-on, share, and the
    save.
 3. Share packs as closed sets of records, from one character card to a
-   universe, with dependency closure on export and checks on import.
+   universe, with dependency closure on export (records only; art as in
+   open question 2) and checks on import.
 4. Lua stays out of data; the plan's small Lua hooks are a later, separate
    decision.
 

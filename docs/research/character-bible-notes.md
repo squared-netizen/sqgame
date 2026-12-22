@@ -35,9 +35,9 @@ What it changes:
 - **The bestiary is the same for creatures**: "the components of a
   creature".
 - **His word "cast" here** means a drama's characters, not the Cast (the
-  elites, the PC and the regulars). We propose calling a drama's parts
-  its **roles**, as note 31's plot templates already do ("roles to
-  cast"), and keeping Cast for the tier.
+  elites, the PC and the regulars). A drama's parts are its **roles**,
+  as note 31's plot templates already say ("roles to cast"), and Cast
+  stays the tier (he picked "Roles", 2026-12-22).
 
 One thing to check with him: his words of 2026-12-21, "players can share
 as little as a single character entery from their character bible",

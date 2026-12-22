@@ -150,9 +150,10 @@ player-managed sharing because players wanted control.
   is "not completely random or arbitrary". The bestiary is the same for
   creatures. It also holds finished characters an author or player saves,
   so one character can still be shared (Jesse, 2026-12-22, "Both").
-- **Roles:** a drama's parts are its roles (our word, proposed to him;
-  his "cast" there meant a drama's characters, who are not all Cast
-  members).
+- **Roles:** a drama's parts are its roles (Jesse, 2026-12-22, "Roles",
+  open question 6). His "cast" in the bible message meant a drama's
+  characters, who are not all Cast members; Cast stays the elites, the PC
+  and the regulars.
 - **Filling roles, reuse first:** the storyteller fills each role with an
   existing agent who meets the role's requirements, the Cast first, and
   generates a new character from the role's archetype only when nobody
@@ -303,6 +304,9 @@ it.
 5. Settled 2026-12-22. Asked where a drama's characters come from (reuse
    an existing agent who fits first, always generate new ones, or each
    plot template says), Jesse picked "Reuse first" (the option's label).
+6. Settled 2026-12-22. Asked what to call a drama's parts (roles,
+   dramatis personae, or a word of his own), Jesse picked "Roles" (the
+   option's label). Cast keeps its meaning.
 
 ## 12. End goal and extension options
 

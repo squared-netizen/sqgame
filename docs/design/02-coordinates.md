@@ -48,7 +48,7 @@ generation):
 | Scale | Size | Notes |
 | --- | --- | --- |
 | Tile | 1 m | one square |
-| Chunk | 16 × 16 tiles | storage and generation unit (CDDA's submap is 12) |
+| Chunk | 16 × 16 tiles (Jesse, 2026-12-22) | storage and generation unit (CDDA's submap is 12) |
 | Block | 4 × 4 chunks (64 m) | map generation unit (CDDA's overmap terrain is 24 m) |
 | Region | 64 × 64 blocks (4 km) | the world map's page (CDDA's overmap) |
 | World | a finite count of regions | Jesse's finite planet made on demand |
@@ -114,7 +114,8 @@ asked.
 
 ## 11. Open questions
 
-1. Chunk size 16 (my pick, power of two) or CDDA's 12?
+1. Settled 2026-12-22, his words "16 by 16": a chunk is 16 by 16 tiles,
+   so a block (4 by 4 chunks) is 64 m.
 2. Settled 2026-12-22 by his Dec 22 words, not asked again: one tile is
    one metre in every world. He wrote of "having consistent size accross
    the representation space" (docs/research/first-slice-and-tiles.md), and

@@ -171,6 +171,12 @@ debug console spawns any part or component at a chosen grade.
 - **Batch time:** set-up plus count times per-unit time, checked at batch
   sizes 1, 10 and 100.
 
+Crafting is one of the core systems every universe shares (Jesse,
+2026-12-22), so its resolution functions (whether a craft succeeds, how
+long it takes, what grade a part comes out at) are invariant engine
+functions; recipes, processes and materials are the parameters universes
+supply.
+
 ## 10. Proposal
 
 1. Keep CDDA's recipe shape, tool qualities and proficiencies.

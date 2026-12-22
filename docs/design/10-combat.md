@@ -79,6 +79,16 @@ the weapon's relations say; an explosion's damage falls with distance by
 its rule; abstract combat outside the bubble and full combat inside agree
 on average for the same forces.
 
+Invariant resolution functions (Jesse, 2026-12-22): combat is the same
+system in every universe, and "if all ranged attacks work the same way,
+even if they require different skills and circumstances, then the attack
+action need only call the attack function and feed it the relavent
+parameters." So combat exposes a few engine functions (ranged attack,
+melee attack, defence, damage against armour) whose parameters are the
+attacker's values, the weapon, the target and the circumstances. A bow, a
+rifle and a coil gun differ only in what they feed in. A universe may hide
+combat, never replace these functions.
+
 Attack value, as Jesse describes it: Dexterity's modifier, plus skill,
 plus current Focus's modifier, plus status effects (buffs and debuffs),
 plus the weapon's and the situation's terms, all integers. Hit chances

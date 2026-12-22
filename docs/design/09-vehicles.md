@@ -75,6 +75,11 @@ removed changes stats by its share; a moving vehicle stops at a wall
 with damage by speed and mass; boarding and leaving keep the rider's
 single place.
 
+Vehicle piloting is one of the core systems every universe shares (Jesse,
+2026-12-22): its resolution functions (control checks, manoeuvres,
+collisions) are invariant, and a cart, a mech and a starship differ only
+in the parameters they pass.
+
 ## 10. Proposal
 
 CDDA's part grid and stacking order, with stats from the design skill's

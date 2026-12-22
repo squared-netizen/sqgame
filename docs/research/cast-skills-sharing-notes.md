@@ -92,3 +92,41 @@ For the Sprint 1 review (`docs/plans/sqgame.md`, the table in Sprint 1):
 - **Real manufacturing requirements in crafting:** entry 11.
 - **Sharing from one character to a universe:** entry 1 (data loading
   and cartridges) and entry 31 (the character bible).
+
+## Later: what "this one is an invariant" means (2026-12-22)
+
+His answer, word for word, to what the design skill's invariant protects
+(the options were its usable states, the skill itself, or both):
+
+```text
+Its useable states, but more than that. at a higher level of abstraction the idea that all sqgame universes have the same crafting system, combat system, design system, vehicle piloting system, etc. Skills directly related to these systems are invariant. They always exsist. even if the universe hides them, becuase maybe a slice of life style narrtive doesnt need a combat system and a hack n slash shootem up doesnt need communication  skills. 
+
+At some point a system needs an ingame or metagame connection to the game itself. A combat system needs combat skills, it needs function that read that calculates the effectiveness of an attack or defense. Its these function that i want to be invarients. For example, if all ranged attacks work the same way, even if they require different skills and circumstances, then the attack action need only call the attack function and feed it the relavent parameters. 
+
+
+At any point if i use ambiguous language or contradict myself say so.
+```
+
+### What it decides
+
+- **Every sqgame universe has the same core systems:** crafting, combat,
+  design, vehicle piloting, and others of the same kind (his mention of
+  communication skills implies a communication or social system among
+  them).
+- **Skills tied to those systems are invariant:** they always exist, even
+  when a universe hides them (a slice-of-life story may hide combat; a
+  hack and slash game may hide communication).
+- **The invariants are the resolution functions:** the functions that
+  connect a system to play, such as the one that works out how effective
+  an attack or a defence is. Every ranged attack calls the same ranged
+  attack function with its own parameters (skills, weapon, circumstances).
+- **The design skill's usable states** are part of this, as he first said.
+- **His standing ask:** flag ambiguous language or contradictions when
+  they appear.
+
+### Open: can a universe change a system-linked skill?
+
+His notes of 2026-12-21 say skills "can be added, hidden or changed";
+these say system-linked skills are invariant. Whether a universe may
+rename or retune a system-linked skill (its name, description, learning
+constants) is asked separately and left open until he answers.

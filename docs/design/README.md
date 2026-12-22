@@ -78,7 +78,11 @@ gets a short summary, and he accepts or corrects it as a whole.
    group 4"), including our parts: four part grades capped by tool
    quality, shallow first families, CDDA's pockets and one place per
    item, the vehicle part grid, and the design relations and budgets.
-5. **Dramas and history:** 12, 22, 26, 28, 31.
+5. **Dramas and history:** 12, 22, 26, 28, 31. Accepted 2026-12-22
+   ("Accept group 5"), including our parts: priority where Cast members
+   live, Polti's situations and a pacing setting, history events with
+   causes and summaries, dialogue acts before PEG text, and CDDA's bubble
+   size to start.
 6. **Engine and tools:** 1, 15, 16, 17, 18, 19.
 
 | # | System | Note | Status |
@@ -94,7 +98,7 @@ gets a short summary, and he accepts or corrects it as a whole.
 | 9 | Vehicles and ships | [09-vehicles.md](09-vehicles.md) | accepted |
 | 10 | Combat | [10-combat.md](10-combat.md) | accepted |
 | 11 | Crafting, construction, recipes, activities | [11-crafting.md](11-crafting.md) | accepted |
-| 12 | Authored events, conditions and dialogue | [12-events-and-dialogue.md](12-events-and-dialogue.md) | draft |
+| 12 | Authored events, conditions and dialogue | [12-events-and-dialogue.md](12-events-and-dialogue.md) | accepted |
 | 13 | Pathfinding and movement | [13-pathfinding.md](13-pathfinding.md) | accepted |
 | 14 | Sight, light and sound | [14-sight-light-sound.md](14-sight-light-sound.md) | accepted |
 | 15 | Saving and loading | [15-saving.md](15-saving.md) | draft |
@@ -104,16 +108,16 @@ gets a short summary, and he accepts or corrects it as a whole.
 | 19 | The debug console, test play and decision traces | [19-debug-console.md](19-debug-console.md) | draft |
 | 20 | Space | [20-space.md](20-space.md) | accepted |
 | 21 | The agent model and the Mind | [21-agent-model.md](21-agent-model.md) | accepted |
-| 22 | World history | [22-history.md](22-history.md) | draft |
+| 22 | World history | [22-history.md](22-history.md) | accepted |
 | 23 | Memories, beliefs and news | [23-memories-and-news.md](23-memories-and-news.md) | accepted |
 | 24 | The relationship graph | [24-relationships.md](24-relationships.md) | accepted |
 | 25 | The behaviour VM and evolution | [25-behaviour-vm.md](25-behaviour-vm.md) | accepted |
-| 26 | Dialogue acts and PEG text | [26-dialogue-acts.md](26-dialogue-acts.md) | draft |
+| 26 | Dialogue acts and PEG text | [26-dialogue-acts.md](26-dialogue-acts.md) | accepted |
 | 27 | Travel and fast-forward | [27-travel.md](27-travel.md) | accepted |
-| 28 | Top-down world simulation, scaling and reducing | [28-scaling-and-reducing.md](28-scaling-and-reducing.md) | draft |
+| 28 | Top-down world simulation, scaling and reducing | [28-scaling-and-reducing.md](28-scaling-and-reducing.md) | accepted |
 | 29 | Skills, attributes, creature types and action verbs | [29-vocabulary.md](29-vocabulary.md) | accepted |
 | 30 | The design skill | [30-design-skill.md](30-design-skill.md) | accepted |
-| 31 | The Cast and dramas | [31-cast-and-dramas.md](31-cast-and-dramas.md) | draft |
+| 31 | The Cast and dramas | [31-cast-and-dramas.md](31-cast-and-dramas.md) | accepted |
 
 ## The map of the systems
 

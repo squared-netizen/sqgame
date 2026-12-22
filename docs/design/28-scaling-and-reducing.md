@@ -109,8 +109,8 @@ tiles; everything else is aggregate records and generation rules.
   stay up to date and dramas resolve there first. In his example the PC
   lives in a cave between a forest and a bog; normally only one would be
   reduced and the other scaled, to save compute, but both stay reduced and
-  current because the PC spends so much time there. Draft, not yet
-  confirmed by him: where Cast members live also raises priority (his
+  current because the PC spends so much time there. Accepted with group 5
+  (2026-12-22): where Cast members live also raises priority (his
   example: First Landing, where most elites are, and the nearby fort,
   where most of the Cast are likely to live). "Nearby" is the PC's
   frame: the fort is on the frontier, hundreds of miles from First

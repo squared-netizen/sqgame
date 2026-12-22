@@ -124,9 +124,21 @@ At any point if i use ambiguous language or contradict myself say so.
 - **His standing ask:** flag ambiguous language or contradictions when
   they appear.
 
-### Open: can a universe change a system-linked skill?
+### Settled: core skills can only be hidden
 
-His notes of 2026-12-21 say skills "can be added, hidden or changed";
-these say system-linked skills are invariant. Whether a universe may
-rename or retune a system-linked skill (its name, description, learning
-constants) is asked separately and left open until he answers.
+Asked whether a universe can still change a core skill (renaming
+Marksmanship or retuning how it grows) or only hide it, given his notes of
+2026-12-21 said skills "can be added, hidden or changed", he answered on
+2026-12-22, word for word:
+
+```text
+core skills can only be hidden, unless they wish to recompile the engine. Though they can add skills. For example, say a user wants a Neo Noir Blade Runner detective game and a generic deduction skill isnt enough, they can add    other law enforcement and crimimal skills to the game. They would mostly add a qualitative scale to the success.
+```
+
+So: core skills (those tied to the shared systems) can only be hidden by
+a universe; changing one is an engine change, made by recompiling.
+Universes can add skills of their own (his example: law enforcement and
+criminal skills for a neo-noir detective game, where a generic deduction
+skill is not enough), and an added skill mostly adds a qualitative scale
+to success. How an added skill reaches the fixed resolution functions is
+the next question to him.

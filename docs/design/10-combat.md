@@ -86,8 +86,9 @@ neck) go straight to HP, ongoing damage comes off PDC.
 Damage instance (type, amount, PV, whether it goes straight to HP,
 whether it is ongoing), armour (per layer: SDC, DR per physical type, ER
 per energy type), object resistances (SDC, DR, ER, sensitive flag),
-weapon stats (from item kinds or designs), and a shown hit chance computed
-from the same terms that decide the roll.
+weapon stats (from item kinds or designs), and, for ranged attacks only, a
+shown hit chance computed from the same terms that decide the roll (melee
+shows none, open question 1).
 
 ## 5. Inputs and outputs
 
@@ -121,7 +122,8 @@ breakdown of any attack.
 
 ## 9. Tests that prove it
 
-The shown hit chance matches the measured rate over many rolls; armour
+The shown ranged hit chance matches the measured rate over many rolls;
+melee shows no chance; armour
 by material blocks the right types; heavier recoil widens dispersion as
 the weapon's relations say; an explosion's damage falls with distance by
 its rule; abstract combat outside the bubble and full combat inside agree
@@ -152,9 +154,10 @@ are integer per-mille values, and rolls are integer rolls against them.
 
 ## 10. Proposal
 
-CDDA's damage model on DF-style layers, with a shown hit chance computed
-from the same terms as the roll (so nothing is hidden), and weapon terms
-from the design skill's relations.
+CDDA's damage model on DF-style layers, with a shown hit chance for ranged
+attacks computed from the same terms as the roll, no shown chance for
+melee (Jesse, open question 1), and weapon terms from the design skill's
+relations.
 
 ## 11. Open questions
 

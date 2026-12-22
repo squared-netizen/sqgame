@@ -57,6 +57,16 @@ extension options) and the plan's list for Sprint 1:
 
 Status is one of: not started, draft (waiting for Jesse), accepted.
 
+Jesse accepts the notes in groups (2026-12-22, "In groups"): each group
+gets a short summary, and he accepts or corrects it as a whole.
+
+1. **World and map:** 2, 3, 4, 5, 6, 13, 20, 27.
+2. **Agents and minds:** 21, 23, 24, 25, 29.
+3. **Combat and bodies:** 7, 10, 14.
+4. **Crafting and design:** 8, 9, 11, 30.
+5. **Dramas and history:** 12, 22, 26, 28, 31.
+6. **Engine and tools:** 1, 15, 16, 17, 18, 19.
+
 | # | System | Note | Status |
 | --- | --- | --- | --- |
 | 1 | Ids, data loading, inheritance, cartridges, sharing | [01-data-and-cartridges.md](01-data-and-cartridges.md) | draft |

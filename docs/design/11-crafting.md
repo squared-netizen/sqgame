@@ -131,7 +131,9 @@ batch, so a stack of a hundred bolts costs one record.
   (bars, sheets, planks), worked (a part). Each recipe moves one stage.
 - **Grades:** rough, fair, fine, precision. Tool quality caps the grade;
   the crafter's skill decides where under the cap a part lands. (Our
-  reading after "Only scale": a process adds rate, not grade.)
+  reading after "Only scale": a process adds rate, not grade.) Each grade
+  above a component's minimum adds a small whole-number bonus to the
+  object (Jesse, "A little", open question 2).
 - **Activity states:** queued, in progress, interrupted, resumed, done,
   failed. Interrupted keeps progress; resuming re-checks tools and
   components.
@@ -228,8 +230,11 @@ supply.
    option's label): a business builds rooms that each supply tool
    qualities and a place, and hires crews that supply skill and labour,
    which set the rate.
-2. Should quality (the grade) change an object's stats (my pick: a little,
-   through its components), or only whether it can be made?
+2. Settled 2026-12-22. Asked whether a part's grade changes the finished
+   object's stats (only whether it can be made, a little, or a lot), Jesse
+   picked "A little" (the option's label): each grade above a component's
+   minimum adds a small whole-number bonus through that component, such as
+   +1 accuracy for a rifle with a precision barrel.
 3. Partly settled 2026-12-22 by "Only scale": batch crafting with set-up
    time is what a business's process does. Whether businesses are in the
    first game is still open.

@@ -27,7 +27,12 @@ needs.
 > frames and formfactors. (2026-12-22)
 
 The tree's research and a draft with questions are in
-`docs/research/crafting-tree.md`.
+`docs/research/crafting-tree.md`. Settled there (Jesse, 2026-12-22):
+frame and form factor are "One layer", the kind of object (a vehicle or
+a computer); chemicals, medicine and drugs use a formula; the tree "can
+not be ahard limit", so a recipe can skip layers (herbs into medicine);
+and layers run general to specific, so a component names the frames it
+fits (a receiver fits firearms, rifle or pistol).
 
 ## 2. What exists
 

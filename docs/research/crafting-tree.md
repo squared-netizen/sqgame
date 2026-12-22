@@ -94,15 +94,11 @@ Our draft, for him to correct. Each layer is one record kind in note 11.
    quality: a spring, a screw, a barrel blank, a circuit board, a lens.
 4. **Component:** parts assembled to do one job: a trigger group, a
    motor, a processor, an armour lining. A component fills a slot.
-5. **Frame:** the structural component that carries the slots: a
-   receiver, a chassis, a hull, a garment's pattern, a computer case.
-   Like Fallout 4's receiver and CDDA's mod locations.
-6. **Form factor:** the shape class inside a family that sets which frame
-   and slots apply: pistol or rifle, vest or coat, laptop or desktop,
-   tablet or injection. Our reading of his word; it may instead be the
-   same thing as Frame.
+5. **Frame:** the kind of object, with its slots: a firearm, a vehicle,
+   a computer, a garment. Jesse settled that frame and form factor are
+   one layer (below); this draft first had them as two.
 
-An object is a frame of one form factor with components in its slots,
+An object is a frame with components in its slots,
 and it remembers its bill of materials, so disassembly gives back
 components and salvage gives back materials, as in CDDA.
 
@@ -126,13 +122,38 @@ components and salvage gives back materials, as in CDDA.
   form factor in the industry's own sense; the frame layer has nothing
   to do.
 
+## His answers
+
+Asked whether frame and form factor are one layer or two:
+
+```text
+One layer, but i was using them to mean the same thing. I was thinking vehile versus computer. A formula makes more sense for chemicals, medicine and drugs. And your right the tree can not be ahard limit. For example many herbs can be turned into medicine. I was thinking along the lines of general to specific. A material is obviously generic, while a spring is a specific part, but the receiver on a rifle may have a spring part, but is good only for firearms, but not necessarily a rifle. For example it could be used on a pistol.
+```
+
+What that settles:
+
+- **Frame and form factor are one layer**, two names for the same thing:
+  the kind of object, such as a vehicle or a computer. So the draft's
+  layers 5 and 6 merge, and sqgame keeps the name Frame.
+- **Chemicals, medicine and drugs use a formula**, not the full tree
+  (question 3 below, answered with it).
+- **The tree is not a hard limit**: a recipe can skip layers, as when
+  herbs go straight into medicine.
+- **Layers run general to specific**: a material is generic, a spring is
+  a specific part, and a receiver, which holds a spring, is good only for
+  firearms but fits more than one, a rifle or a pistol. So a component
+  names the frames it fits, like CDDA's `mod_targets`.
+
+Our reading, not yet his: with frame meaning the kind of object, a pistol
+and a rifle are two designs on the firearm frame (note 30), not two
+frames.
+
 ## Questions for him, one at a time
 
-1. Are frame and form factor one layer or two?
+1. Settled: one layer (above).
 2. Is stock (bar, sheet, wire, fabric) its own layer, or part of
    Material?
-3. Should drugs and medicine use a formula (ingredients into a dose in a
-   dosage form) rather than the full tree?
+3. Settled: a formula for chemicals, medicine and drugs (above).
 4. Does breaking an object down give back components (Fallout 4 style),
    or does salvage also cut things back to materials (CDDA style)?
 

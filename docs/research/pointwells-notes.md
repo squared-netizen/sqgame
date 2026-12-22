@@ -29,11 +29,96 @@ Tell me your thoughts
 
 ## Being asked of him (2026-12-22)
 
-1. "Point for point" subtraction gives PV 5 against DR 1 an effective DR
-   of -4, capped at -3, so 1 PV would carry over; his count "1, 0, -1,
-   -2, -3" gives 0 carried, and PV 6 gives 1. Which holds?
+1. Settled: "Point for point" (his words). Effective DR = DR - PV, never
+   below -3; whatever PV is left once the cap is reached carries on to
+   the next thing: leftover PV = PV - DR - 3. So PV 5 against DR 1 hits
+   at DR -3 and carries PV 1; PV 6 carries PV 2.
 2. Does "all agents" mean every creature (animals, zombies)?
 3. How is the wound threshold set?
 4. What does "and or conditions warrent it" cover for lethal damage?
 5. Does flesh have a DR?
 6. A sensitive flag for objects such as computers.
+
+## Worked rule, as the notes now read
+
+Effective DR = DR - PV, at least -3.
+
+| Effective DR | Damage to the object | Passes through |
+|---|---|---|
+| 2 or more | damage / 10^DR, rounded down (0 marks the object) | none |
+| 1 | damage / 10, rounded down | none |
+| 0 | full damage | none |
+| -1 | 50% | 50% |
+| -2 | 10% | 90% |
+| -3 (cap) | 1% | 99%, and PV - DR - 3 carries on |
+
+Examples from his notes: mild steel DR 2 against PV 1 is DR 1 (damage /
+10); DR 3 against PV 1 is DR 2 (damage / 100); PV 3 against DR 2 is DR -1
+(a 50/50 split).
+
+## Research: Palladium and other layered damage systems
+
+**Palladium's Megaversal system** (Rifts, Heroes Unlimited) is the
+nearest match to his terms. A living character has S.D.C. and hit points;
+"Unless specifically stated in the attack description, your HPs are not
+reduced until after your SDC is eliminated" (a Rifts fan reference), the
+same order as his PDC before HP. S.D.C. comes back fast (rest, first aid),
+hit points slowly (rest, a medic): his split between quick wounds and
+long injuries. Objects have structural S.D.C. Armour has an Armour Rating:
+a strike roll at or above it bypasses the armour, below it the armour's
+S.D.C. takes the damage. Mega-Damage (M.D.C.) is the scale for vehicles
+and power armour, officially 1 M.D. = 100 S.D.C. (general knowledge).
+
+What players say about it:
+
+- **S.D.C. and hit points blur together.** A house-rules write-up on
+  Palladium's forum says the two "work effectively the same" because hit
+  point damage carries no extra penalty, and adds blood loss and pain to
+  fix it. Jesse's Injured condition, with its own injury and pain debuffs
+  and a doctor-level skill to treat, already answers this.
+- **Armour Rating doesn't stop much.** With high strike bonuses, players
+  report beating A.R. "on a 2+"; several house rules count only the
+  natural roll or subtract A.R. from damage instead. Jesse's DR and PV,
+  where penetration is a property of the attack rather than of the strike
+  roll, avoid that.
+- **The 100 to 1 jump is too steep.** One point of mega-damage can kill
+  an above-average human, and some players use 1 to 10 instead. Jesse's
+  scale is exactly 1 to 10 per DR point, so a step of two is Palladium's
+  100 to 1 with every step in between.
+
+**Logarithmic damage elsewhere.** A GURPS house rule turns damage and DR
+into logarithms (each ten times the damage adds a fixed amount of
+penetration) so a mouse, a person, a tank and a starship share one scale
+without huge numbers. Jesse's DR does the same with integers: each DR
+point is ten times the protection. That suits the first slice, where
+people, vehicles, the station and ships meet in one star system.
+
+**Subtractive armour** (GURPS, Mythras): a protection value is subtracted
+from damage. It stops weak blows well but needs ever larger numbers
+across scales; Jesse's PV-against-DR keeps subtraction for penetration and
+uses division for damage, so both stay small integers.
+
+**CDDA:** protection per damage type is the armour's thickness times its
+material's resistance for that type, with a coverage roll per piece and
+pieces applied outermost first. It has damage types (bash, cut, stab,
+bullet, heat and others); Jesse's notes don't yet say whether DR is one
+number or one per damage type.
+
+**Over-penetration:** GURPS writers treat blow-through as a cap on
+damage to the first target. Jesse's pass-through split (50/50, 10/90,
+1/99) does the same and also sends the rest on to what is behind.
+
+Points the research raises for later (not yet asked):
+
+- One DR per object, or one per damage type (CDDA has several)?
+- A single DR step is a factor of ten; materials between wood and steel
+  may want finer steps, or the same step with more S.D.C.
+
+Sources: [Rifts damage systems (World Anvil)](https://www.worldanvil.com/w/rifts-earth-npc-style-nonplayer/a/damage-systems-article),
+[Palladium forum: S.D.C. vs hit points](https://palladiumbooks.com/forums/viewtopic.php?p=3062623),
+[Palladium forum: A.R. house rules](https://palladium-megaverse.com/forums/viewtopic.php?p=2980085),
+[The M.D.C. ratio (azer.co.uk)](https://azer.co.uk/Rifts/MDCratio.html),
+[Logarithmic damage for GURPS](https://sites.google.com/site/anthonysgurps/logarithmic-damage),
+[Damage models](https://rov.neocities.org/roleplaying/damage_models),
+[Penetration and blow-through (Gaming Ballistic)](https://gamingballistic.com/2013/02/21/penetration-blow-through-and-overly/),
+[CDDA: armor balance and design](https://docs.cataclysmdda.org/ARMOR_BALANCE_AND_DESIGN.html).

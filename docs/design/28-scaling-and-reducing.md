@@ -100,7 +100,19 @@ tiles; everything else is aggregate records and generation rules.
   leaves, keeping what the player changed as a lasting difference.
 - **Catch-up:** bringing a place up to date when it comes back into the
   bubble, by formula for steady processes (growth, decay, production) and
-  by sampling for rare events.
+  by sampling for rare events. Fast-forward is the fallback, not the
+  plan (Jesse, 2026-12-22: "fast forward but we use priorities and
+  sophisticated caching to male sure we dont need to";
+  `docs/research/simulation-priority-notes.md`).
+- **Priority** (Jesse, 2026-12-22): regions and ecosystems where the PC
+  spends game time get priority caching and priority simulation, so they
+  stay up to date and dramas resolve there first. In his example the PC
+  lives in a cave between a forest and a bog; normally only one would be
+  reduced and the other scaled, to save compute, but both stay reduced and
+  current because the PC spends so much time there. Draft, not yet
+  confirmed by him: where Cast members live also raises priority (his
+  example: First Landing, where most elites are, and the nearby fort,
+  where most of the Cast are likely to live).
 - **The bubble:** its size and how it follows the player character, and
   the four modes inside it.
 - **World size:** what is generated, what is stored, and the disk budget.

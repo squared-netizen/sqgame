@@ -1,6 +1,7 @@
 # Vehicles, vessels and crossing grids
 
-Version 1. Status: draft for Jesse (Sprint 3). Design notes 9, 20, 3;
+Version 1. Status: accepted 2026-12-23 (Jesse, "Accept vehicles"), including
+the parts marked ours. Sprint 3. Design notes 9, 20, 3;
 [map-model.md](map-model.md), sections 2 and 3. Parts marked "ours" are
 our proposals, including every number below.
 

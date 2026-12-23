@@ -64,8 +64,8 @@ functions; ours to put the constants there).
 
 | Value | Formula (defaults, ours) | Ordinary human | From Jesse |
 | --- | --- | --- | --- |
-| Hit points (HP) | the creature type's base, plus Endurance and its modifier (being asked: how they combine) | base 12 (Jesse) | from the creature's type, Endurance and body size |
-| Personal damage capacity (PDC) | the type's base, plus the attribute and its modifier, as HP | base 24 (Jesse) | from Endurance and Strength |
+| Hit points (HP) | `base + End + mod(End) * 2` | 22 (base 12) | Jesse, 2026-12-23: "Base + score + mod × 2", with the base set by the creature (12 for humans) |
+| Personal damage capacity (PDC) | `base + End + mod(End) * 2 + Str + mod(Str) * 2` | 44 (base 24) | from Endurance and Strength; the base is Jesse's (24 for humans), adding both attributes is ours |
 | Wound threshold | `End / 2` | 5 | from Endurance |
 | Action points per turn | `Spd * 10` | 100 | "Action points can be x10" (2026-12-23) |
 | Focus maximum | `Will * 10` | 100 | from Will, the mind's stamina |
@@ -81,6 +81,9 @@ functions; ours to put the constants there).
 | Energy maximum | from cybernetics fitted (each part adds its capacity) | 0 | the pool for implants |
 
 - HP and PDC have at least 1.
+- The bases are set on each species record, so body size enters through
+  the base: a horse's is higher than a person's (ours; Jesse said "the
+  creatures type as a base", and 12 for humans, a species).
 - A step of 1 m costs `points per turn * 1000 / speed` action points, so
   an ordinary person spends 71 of their 100 on a walking step and 28 on a
   running step (ours, from Jesse's real-speed rule).

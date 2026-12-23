@@ -124,5 +124,7 @@ damn 2
 Told that (score - 10) / 2 doesn't match his table, and asked which to
 use, he answered "the rule". So the modifier is Pathfinder's.
 
-Folded into `docs/specs/attributes.md`. Open: whether HP is base +
-attribute + modifier x 2 or base + (attribute + modifier) x 2.
+Asked whether HP is base + score + modifier x 2 or base + (score +
+modifier) x 2, he answered: "Base + score + mod × 2".
+
+Folded into `docs/specs/attributes.md`.

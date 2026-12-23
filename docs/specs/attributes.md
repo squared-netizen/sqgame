@@ -36,12 +36,11 @@ redefine them (note 29).
   a plant's IQ or a drone's Beauty, is marked absent rather than 0, so a
   plant isn't counted as incapacitated. A check on an absent attribute
   can't be made, and formulas read it as 10, its modifier 0.
-- **Modifier:** Jesse (2026-12-23): "inwas thinking a function like
-  pathfinder", with this table: 0 to 3 is -8, 4 to 7 is -4, 8 to 9 is -2,
-  10 to 12 is 0, 14 and up is +2, "16 would be +4 etc." Being asked of
-  him: where 13 falls, and whether it goes on +2 for every two points.
-  Until then the draft keeps `mod(s) = floor((s - 10) / 2)`. Every
-  formula that adds an attribute to a roll adds its modifier.
+- **Modifier:** `mod(s) = floor((s - 10) / 2)`, Pathfinder's rule
+  (Jesse, 2026-12-23: "the function i believe is (score -10)/2", and,
+  asked whether that or his earlier table, "the rule"). So 0 gives -5,
+  8 gives -1, 10 and 11 give 0, 12 gives +1, 16 gives +3 and 30 gives
+  +10. Every formula that adds an attribute to a roll adds its modifier.
 - **Potential and current:** the genome holds each potential, the sheet
   each current score (note 29). Current never passes potential except
   through a condition with a duration.

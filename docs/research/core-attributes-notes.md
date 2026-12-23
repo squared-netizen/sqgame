@@ -111,6 +111,18 @@ ok for the rest. we will tune them in play. I want to note that say a punch from
 Also add jump height and leap distance as derived attributes.
 ```
 
-Folded into `docs/specs/attributes.md`. Open: where 13 falls in his
-modifier table and how it continues; whether HP is base + attribute +
-modifier x 2 or base + (attribute + modifier) x 2.
+Asked where 13 falls in the table, he answered, word for word:
+
+```text
+the function i believe is (score -10)/w
+```
+
+```text
+damn 2
+```
+
+Told that (score - 10) / 2 doesn't match his table, and asked which to
+use, he answered "the rule". So the modifier is Pathfinder's.
+
+Folded into `docs/specs/attributes.md`. Open: whether HP is base +
+attribute + modifier x 2 or base + (attribute + modifier) x 2.

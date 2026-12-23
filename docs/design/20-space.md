@@ -68,6 +68,12 @@ note 2).
 
 ## 10. Proposal
 
+Updated 2026-12-23 (`docs/specs/map-model.md`): space grids have
+z-levels (Jesse: "i want space to use z levels as well."), a hull breach
+opens a ship to space as in CDDA, and near the player character a 1 m
+"local space" grid is made around vessels and stations (Jesse, "Local
+space"), while the coarse system grid is for travel.
+
 Treat space as more levels and scales of the systems already designed,
 not a separate engine; review it fully after the first game, as the plan's
 Could says.

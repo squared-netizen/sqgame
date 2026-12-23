@@ -1,8 +1,8 @@
 # Multi-scale map model
 
 Version 1. Status: accepted 2026-12-23 (Jesse, "Accept map model"), with
-his two additions in sections 2 and 3, and the parts marked ours. One
-question is open (section 9). Design notes 2, 3, 20 and 28.
+his two additions in sections 2 and 3, local space (section 2), and the
+parts marked ours. Design notes 2, 3, 20 and 28.
 
 Jesse, 2026-12-22: "we need to make sure the map system can handle
 dramatically different scales before we bake a bunch of stuff in." This
@@ -45,6 +45,15 @@ world ids).
   use z levels as well."), so a space grid has a z range like any other
   grid. This is still a z-level tile engine, not true 3D (note 2), so it
   keeps his earlier choice (our reading).
+- **local space:** a 1 m grid of open space, with z-levels, made around a
+  vessel or station when the player character is near it, for
+  spacewalks, debris, boarding and two ships meeting (Jesse, 2026-12-23,
+  "Local space"). It works like the reality bubble: made when needed,
+  placed in the space grid at the vessel's position, and folded away
+  when the player character leaves, keeping what lasts (a wreck, a
+  drifting body) as a stored chunk or a lasting difference (28). The
+  coarse space grid is only for travel between places. A hull breach
+  opens onto local space (section 3).
 
 Galaxies and dimensions are not grids but linked records that list their
 star systems (note 2), until space gets its full review (note 20).
@@ -135,21 +144,17 @@ frontier fort to First Landing, makes nothing between its ends (Jesse,
   bubble shifts one chunk row or column; chunks leaving it are written
   and dropped, chunks entering are read or made (note 28).
 
-## 8. Open
-
-1. What lies just outside a vessel's hull at 1 m, where a space grid's
-   cells are far larger (asked of Jesse
-   2026-12-23).
-
-## 9. Tests
+## 8. Tests
 
 - A star system, a planet surface, a station and a ship load as four
   grids, with the station and ship placed in the system and the surface
   linked to the planet.
 - An entity moves from the surface to the ship only through a trigger or
   an opening, and is on one grid before and after.
-- Breaking a hull cell joins the ship to the grid outside it: air leaks
-  out as a field, and an entity can step through.
+- Breaking a hull cell joins the ship to local space: air leaks out as a
+  field, and an entity can step through onto a 1 m cell.
+- Local space is made around a ship when the player character comes near,
+  and two ships near each other share one local space.
 - Digging down under a building lowers cells level by level on the same
   grid.
 - A ship's position and facing change by whole cells and 45° steps.

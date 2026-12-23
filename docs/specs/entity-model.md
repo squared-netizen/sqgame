@@ -1,6 +1,7 @@
 # Entity model
 
-Version 1. Status: draft for Jesse (Sprint 3). Design notes 7, 13, 28;
+Version 1. Status: accepted 2026-12-23 (Jesse, "Accept entity model"),
+including the parts marked ours. Sprint 3. Design notes 7, 13, 28;
 the footprint from Jesse's large-entity note (2026-12-22). Parts marked
 "ours" are our proposals.
 

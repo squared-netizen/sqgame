@@ -136,6 +136,9 @@ public:
     /// agent inspector; a crowd's traces cost far more than
     /// its minds, so play can turn them off (ours).
     bool tracing = true;
+    /// A debug command's: this being takes no damage (0:
+    /// none; the debug build's `god`).
+    WorldId god = 0;
     /// SDC left of damaged cells: grid, cell
     std::
         map<std::pair<std::uint32_t, TileAbs>, std::int32_t>

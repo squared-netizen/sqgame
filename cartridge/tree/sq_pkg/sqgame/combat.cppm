@@ -652,6 +652,12 @@ hit_being(
         }
     }
 
+    // A debug command's god mode: no damage at all.
+    if (g.god != 0 && g.store.id(target) == g.god)
+    {
+        return out;
+    }
+
     // 4. Pools.
     std::int32_t to_pdc = 0;
     std::int32_t to_hp = 0;

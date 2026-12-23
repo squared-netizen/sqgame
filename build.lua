@@ -47,14 +47,17 @@ if root then
     deps[#deps + 1] = squared[name] or error("build.lua: squared has no " .. name, 0)
   end
   local warn = {"-Wall", "-Wextra", "-Wpedantic", "-Wshadow", "-Wconversion", "-Wsign-conversion"}
-  local engine = library{name = "sqgame", srcs = srcs, deps = deps, flags = warn, default = false}
+  -- The tests build the debug build's commands too (commands.md: only a
+  -- debug build has them; the player's release build leaves this out).
+  local engine_flags = {warn, "-DSQGAME_CONSOLE=1"}
+  local engine = library{name = "sqgame", srcs = srcs, deps = deps, flags = engine_flags, default = false}
 
   -- Each test: one program from test/<name>_test.cpp. They run from the
   -- repository's root, where test/data/ is.
   for _, src in ipairs(glob("test/*_test.cpp")) do
     local t = src:match("([^/]+)%.cpp$")
     engine_tests[#engine_tests + 1] = exe{name = "test/" .. t, srcs = {src}, deps = {engine},
-                                          flags = warn, default = false}
+                                          flags = engine_flags, default = false}
   end
 end
 

@@ -91,21 +91,16 @@ In order, for the body part the hit lands on (Jesse's pointwells; note
    (ours). What passes through goes to the next layer in.
 2. **Natural armour** (hide, chitin): DR and ER only, no SDC (Jesse). At
    effective DR 1 or more it divides the damage as section 4 says.
-3. **The body** (the question below): it takes the damage in full.
-   Past the cap (effective DR -3 against its natural DR) a projectile
-   exits with PV `pv - dr - 3` and half the damage (ours).
+3. **The body** takes the damage in full (Jesse, 2026-12-23, "Full
+   damage, then exit"). Past the cap (effective DR -3 against its natural
+   DR) a projectile exits with PV `pv - dr - 3` and half the damage (ours
+   for the half).
 4. **Pools:** damage comes off PDC first; `lethal` damage comes off HP;
    `ongoing` always off PDC. When PDC is empty, damage comes off HP
    (Jesse).
 5. **Marks on the body** ([entity-model.md](entity-model.md), section 5):
    a hit above the wound threshold to PDC adds a wound; every instance of
    HP damage adds an injury and an Injured condition; injuries stack.
-
-**Open for Jesse:** does pass-through split damage on a living body as
-it does on an object? Our pick is no, as step 3 says: a bullet that
-passes through a person still does its full damage to them. Section 4
-applied to a body with natural DR 0 would give a PV 2 bullet only a tenth
-of its damage.
 
 ## 6. What a hit does to tissue
 

@@ -1,7 +1,7 @@
 # Minds and hand-written behaviour
 
-Version 1. Status: draft for Jesse (Sprint 3), reworked 2026-12-23 around
-his pick, "Scored offers". Design notes 21, 7, 29;
+Version 1. Status: accepted 2026-12-23 (Jesse, "Accept behaviour"),
+including the parts marked ours, built on his pick "Scored offers". Design notes 21, 7, 29;
 Jesse's agent notes, phases 1 and 2 (`docs/research/agent-architecture-notes.md`,
 section 13). Parts marked "ours" are our proposals.
 
@@ -60,8 +60,12 @@ Everything in this section beyond that choice is ours.
 an engine list: each trait, fear, anger, a pool's band, HP per-mille,
 `hostiles_seen`, `allies_seen`, `odds` (its own threat against the
 hostiles it sees, in steps of the resolution scale), `distance_to`
-(target, in steps), `in_cover`, `ordered`, `has_ranged_ready`. A universe
-that adds a trait adds a signal; nothing else changes. Sprint 9 adds
+(target, in steps), `in_cover`, `ordered`, `has_ranged_ready`. The list of
+signal kinds is fixed in the engine. Traits are one kind, read by trait
+id: the engine's short fixed list, plus any a universe adds (note 21,
+section 8: "a universe can hide them and add its own trait dimensions",
+as with skills). So a universe trait is weighed with no engine change
+(our reading of the two together). Sprint 9 adds
 memories and relationships as signals ("trust in Mara").
 
 **Offers.** Candidate acts come from what the agent perceives and wants,
@@ -193,7 +197,7 @@ a named agent's under 8 KB (without Sprint 9's memories and ties).
 - The same state gives the same choice every time, and the trace's
   scores add up to the winner's score.
 - A universe that adds a trait and one consideration on an existing offer
-  changes choices without any other edit.
+  changes choices without an engine change.
 - A creature with `flee_below` 250 flees once its HP drops under a
   quarter.
 - **The fight (the plan's done-when, our reading):** a test campaign

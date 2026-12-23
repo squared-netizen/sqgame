@@ -39,7 +39,7 @@ code (as he chose for Sprint 2, "Sprint 2 specs first").
 | Damage types and armour | [damage.md](damage.md) | 1 | accepted 2026-12-23 ("accept and fix") |
 | Items, pockets and wear | [items.md](items.md) | 1 | accepted 2026-12-23 |
 | Verb table and acts | [verbs.md](verbs.md) | 1 | accepted 2026-12-23 |
-| Minds and hand-written behaviour | [behaviour.md](behaviour.md) | 1 | draft |
+| Minds and hand-written behaviour | [behaviour.md](behaviour.md) | 1 | accepted 2026-12-23 |
 | Vehicles, vessels and crossing grids | [vehicles.md](vehicles.md) | 1 | draft |
 
 ## Rules for every spec

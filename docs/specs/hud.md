@@ -41,7 +41,7 @@ screen is 720 units at 100% zoom).
 | left edge | Social drawer tab | slides the social sheet over the whole screen (relationships, factions, quests) | 40 × 160 |
 | right edge | Character drawer tab | slides the character sheet over the whole screen (stats, conditions, skills, traits) | 40 × 160 |
 | bottom left | Touch pad | section 4 | 220 × 220 |
-| bottom centre | Settings key, minimap, Action pane key | Settings and the Action pane are swipe keys too (section 3); the minimap opens the full map | 96 each; minimap 160 × 120 |
+| bottom centre | Settings key, then the minimap between it and the Action pane key (Jesse, 2026-12-23: "the mini map in the center bottem inbetween the settings and menu bottoms") | Settings and the Action pane are swipe keys too (section 3); the minimap opens the full map | 96 each; minimap 160 × 120 |
 | bottom right | Three swipe keys in a triangle | section 3 | 128 each |
 
 - Every key and pad is at least 96 units across (ours: on Jesse's phone
@@ -86,7 +86,10 @@ directions, so nine actions a key (the sketch: 27 on three keys).
 
 **Settings and the Action pane** are swipe keys too (the sketch): a tap
 opens Settings or the Action pane, and their eight swipes are bindable,
-16 more bindings, 43 in all (ours, reading "they are also Clever keys").
+16 more bindings, 43 in all. Jesse, 2026-12-23: "yes 43. One button type
+to rule them all." So every button on the HUD is this one swipe key type,
+the same gestures and the same rules; panels (log, status, compass, the
+minimap) are tapped, not swiped (our reading).
 
 ## 4. The touch pad
 
@@ -169,8 +172,10 @@ A **binding set** is a record (kind `binding_set`) per mode:
 
 ## 8. Tests
 
-- Every binding names a real verb; every mode's set fits three keys of
-  nine, plus the two menu keys.
+- Every binding names a real verb; every mode's set fits five keys of
+  nine (43 bindings: the two menu keys' taps open their menus).
+- The minimap sits between the Settings and Action pane keys in the
+  default and the mirrored layouts.
 - Gesture recognition: taps and each of the eight swipes at sector
   centres, edges and inside the dead zone give the right result, in
   integers.

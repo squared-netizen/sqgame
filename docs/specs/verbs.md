@@ -128,8 +128,12 @@ engine change (note 29).
   100-point turn runs three turns.
 - A being with 90 points a turn swings a 100-point weapon from the top of
   its turn and starts the next turn 10 points short.
-- An average person walks 14 steps in 10 turns on open ground, as their
-  walking speed says.
+- An average person walks 10 steps in 10 turns on open ground: one
+  71-point step a turn, and the 29 points left are lost. Unspent points
+  never carry to the next turn; only an activity's debt does (Jesse,
+  2026-12-23: "No carry over points. only debit."). Walking 1.4 m a turn,
+  as the walking speed says, waits on the open question in
+  `docs/plans/sprint3-decisions.md`, decision 13.
 - `move` into a hostile actor or a seat is refused and costs nothing; it
   never attacks or boards. `move` onto stairs changes storey.
 - `inspect` on a creature gives its description; a mechanic inspecting a

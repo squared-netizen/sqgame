@@ -41,9 +41,14 @@ say.
 
 ## Verbs and items
 
-13. Leftover action points carry over, up to one budget. The verbs spec
-    asks for 14 steps in 10 turns, which "renew to the budget" could not
-    give.
+13. **Changed by Jesse, 2026-12-23:** "No carry over points. only debit.
+    otherwise, i forsee issues." Unspent points are lost at the end of a
+    turn; only an activity's debt carries. (We had let leftover points
+    carry, up to one budget.) A consequence to settle: a 71-point walking
+    step fits once in a 100-point turn, so a walker covers 1 m a turn, not
+    the 1.4 m that attributes.md's walking speed gives. The verbs spec's
+    test now says 10 steps in 10 turns. Ways to close the gap later: a
+    walking step of 50 points or less, or a move that covers 1.4 m.
 14. First aid to stop bleeding is a trivial check; with bare hands it is
     at -4. First aid is refused when there is nothing to treat.
 15. Inspect tells a mechanic more at driving or piloting level 3, and a

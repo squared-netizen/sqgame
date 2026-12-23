@@ -207,8 +207,9 @@ costs_and_debt()
 void
 walking()
 {
-    // An average person walks 14 steps in 10 turns on open
-    // ground, as their walking speed says.
+    // An average person takes one 71-point walking step a
+    // turn on open ground; the 29 points left are lost, as
+    // unspent points don't carry (Jesse, Dec 23).
     Arena a;
     Game &g = *a.game;
     const Handle m = a.human(2, 20, 1);
@@ -228,8 +229,8 @@ walking()
             ++steps;
         }
     }
-    CHECK_EQ(steps, 14);
-    CHECK_EQ(g.store.place(m).cell.x, 16);
+    CHECK_EQ(steps, 10);
+    CHECK_EQ(g.store.place(m).cell.x, 12);
 }
 
 void
@@ -410,6 +411,8 @@ items()
         held(PlaceKind::carried, me),
         20);
     CHECK(!submit(g, a.act(Verb::wield, m, gun)).refused);
+    // Wielding took part of the turn; reload next turn.
+    begin_turn(g, m);
     CHECK(!submit(g, a.act(Verb::reload, m)).refused);
     CHECK_EQ(g.store.get<Item>(gun)->charges, 15u);
     CHECK_EQ(g.store.get<Item>(ammo)->count, 5u);

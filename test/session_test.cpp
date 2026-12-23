@@ -291,6 +291,42 @@ attack_and_smash()
     const Answer t = s->act(hit_table);
     CHECK(t.done);
     CHECK(g.cell(grid, at(8, 5, 0)).furniture != 0);
+    // A power attack (triple stamina, double damage): the
+    // pipe's 16 against DR 1 does 1 a blow, so the table's
+    // 10 SDC give way (Jesse, 2026-12-23).
+    const auto table = g.cell(grid, at(8, 5, 0)).furniture;
+    bool broke = false;
+    for (int i = 0; i < 60 && !broke; ++i)
+    {
+        ready();
+        Act p;
+        p.verb = Verb::attack;
+        p.point = at(8, 5, 0);
+        p.maneuver.kind = ManeuverKind::power;
+        const Answer r = s->act(p);
+        CHECK(r.done);
+        if (!r.done)
+        {
+            std::println("power smash refused: {}", name_of(r.reason));
+            break;
+        }
+        s->run();
+        // Catch breath: a few turns' waiting.
+        for (int k = 0; k < 6; ++k)
+        {
+            ready();
+            Act w;
+            w.verb = Verb::wait;
+            static_cast<void>(s->act(w));
+            s->run();
+        }
+        broke = g.cell(grid, at(8, 5, 0)).furniture != table;
+    }
+    CHECK(broke);
+    // Unarmed, the power attack is the kick.
+    const MeleeSpec *kick = melee_of(g, pc, Handle{}, true);
+    CHECK(kick != nullptr && kick->name == "kick");
+    CHECK(melee_of(g, pc, Handle{}, false)->name == "fist");
     // Out of reach, or on another storey: refused.
     Act far;
     far.verb = Verb::attack;

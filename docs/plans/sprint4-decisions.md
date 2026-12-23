@@ -284,3 +284,17 @@ be changed in play.
 54. **Highlights keep to their storey**: a target on another storey at
     the same x and y is not drawn. The engine closes the doors at (11, 6)
     on all three storeys (session_test).
+55. **Power attack** (Jesse, 2026-12-23: "a power attack, triple stamina
+    cost for double damage. That way a pipe can eventually smash through a
+    wood table and a kick, which should be 8, or double a puch can also
+    eventually knock down a door. power kick."): `power_attack` is attack
+    with the power maneuver, for beings and smashes alike; unarmed it uses
+    the body's strongest natural attack. Humans have a kick (8 bash, 120
+    points) after the fist. Bound on key 1's north-west in explore, its
+    north-east in fight, and A on a keyboard. A pipe's power smash breaks
+    the test table in about ten blows.
+56. **Landscape, either way up** (Jesse, same message): the manifest locks
+    to sensorLandscape. Portrait while typing waits on squared setting the
+    orientation at run time.
+57. **Melee never targets out of reach** (Jesse, same message: "i meant it
+    should not"): as decision 53 built it.

@@ -58,3 +58,38 @@ be changed in play.
     hostile hound in the yard and a few weapons and tools, outside the
     frontier fort on the colony world. Wooden doors and "top of the
     stairs" were added to the test universe for it.
+
+## The loop
+
+11. **One turn, paused at the player character.** The queue runs in its
+    usual order; when it reaches the player character with points left,
+    the game stops and waits, mid-turn, and nothing else moves until an
+    act comes. The rest of the queue runs after the player character's
+    points are spent (or it waits).
+12. **Stairs for the player character.** A step onto stairs goes on up a
+    storey, and a step onto the top of a stairwell (a cell whose level
+    below is stairs) goes on down, as verbs.md says. If the step left no
+    points for the climb, the climb happens at the next chance. Other
+    beings still climb only with an explicit up or down until their
+    routes know stairs.
+13. **Routes** are A* over cells the player character has seen or
+    remembers, on its own level: a straight step counts 2 and a diagonal
+    3 (the alternating rule's average), times the cell's cost. Closed
+    doors are not walked through. A route never steps onto stairs or a
+    stairwell's top unless that is where it ends. A tap on a being walks
+    to the nearest known cell beside it.
+14. **Interruptions** are checked at the end of each turn of a walk, a
+    rest or a long act, a hostile coming into sight first, then damage
+    taken. Noise waits for a sound system. A step whose cell became
+    blocked, or whose cost changed, stops the walk.
+15. **Rest** waits a turn at a time for up to 10 minutes (600 turns), and
+    stops for the same interruptions.
+16. **A new game starts at 8:00 on the first day.**
+17. **What a save carries beyond the map**: every entity (Sprint 3's byte
+    stream) as `entities/store.bin`, and the session's own state (the
+    clock, the random stream, the player character's world id and
+    damaged cells) as `entities/game.bin`. Vessels' air is worked out
+    again after a load, since the Sprint 4 game has none. A save is
+    checked against the installed cartridges by opening it as a
+    cartridge and asking for its load order (save-format.md, section 6);
+    a refusal names the cartridge and both versions.

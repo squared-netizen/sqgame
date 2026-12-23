@@ -93,7 +93,7 @@ terms):
 | roll with it | dodge level + `mod(Dex)` + conditions | 10 | an outcome of 0 or less still hits, at half damage, as a graze |
 | counter | `mod(Dex)` - 3 | the defender's attack cost | the attack resolves as usual, then the defender attacks back at once |
 | none, aware | `mod(Dex)` - 3 | 0 | |
-| unaware | -6 | 0 | can't react (section 7; roll with it is being asked) |
+| unaware | -6 | 0 | can't react, unless section 7's exceptions apply |
 | helpless (asleep, restrained) | -10 | 0 | |
 
 Dodge avoids the hit entirely, roll with it always lets it land but
@@ -222,7 +222,11 @@ where" (note 10). Jesse (2026-12-23): "if a being is unaware of an attack
 they cannot react. unless they have psychic powers. or a warning sensor."
 So a cybernetic warning sensor (an implant, Energy pool) gives its wearer
 "knows where" of attacks inside its range, and psychic powers will do the
-same when they come (ours for the sensor's shape). The attacker's own targeting follows note 10: "can see"
+same when they come (ours for the sensor's shape). Asked whether an
+unaware being can still roll with it, he answered "no with exceptions.
+like special training": a proficiency ([skills.md](skills.md), section 8)
+can let its holder roll with a hit it didn't see coming (ours: Sprint 3
+has one, "combat reflexes", under dodge). The attacker's own targeting follows note 10: "can see"
 allows a direct attack, "knows where" only an indirect one (a grenade).
 Stealth's own check comes with the stealth review, later.
 

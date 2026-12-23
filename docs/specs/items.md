@@ -99,8 +99,9 @@ dropping a container drops its contents with it (GridWorld).
 - **Layers** (CDDA's, ours): skin-tight, normal, outer, strapped. A
   part's armour is hit outermost first ([damage.md](damage.md), section
   5).
-- **Coverage:** a hit on a covered part meets the armour if a roll
-  under its `coverage` succeeds (CDDA's coverage roll; ours).
+- **Coverage:** whether a hit on a covered part meets the armour is
+  chosen by its `coverage` share, as the hit's body part is (chance as an
+  aggregator, [resolution.md](resolution.md), section 1; ours).
 - **Covers** names part ids; a wearer whose body plan lacks one of them
   can't wear it (ours: armour made for a biped doesn't fit a dog).
 - **Encumbrance** adds up per part (ours): each 10 on the arms is -1 to

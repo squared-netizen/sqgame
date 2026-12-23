@@ -6,7 +6,7 @@ marked "ours" are our proposals.
 
 What a skill record holds, how a character's level is stored, how it
 grows and rusts, and how a skill use reads as an outcome. How a check is
-rolled is in [resolution.md](resolution.md).
+worked out is in [resolution.md](resolution.md).
 
 ## 1. Two kinds of skill
 

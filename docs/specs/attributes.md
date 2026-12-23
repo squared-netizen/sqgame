@@ -41,7 +41,7 @@ redefine them (note 29).
   (Jesse, 2026-12-23: "the function i believe is (score -10)/2", and,
   asked whether that or his earlier table, "the rule"). So 0 gives -5,
   8 gives -1, 10 and 11 give 0, 12 gives +1, 16 gives +3 and 30 gives
-  +10. Every formula that adds an attribute to a roll adds its modifier.
+  +10. Every formula that adds an attribute to a check adds its modifier.
 - **Potential and current:** the genome holds each potential, the sheet
   each current score (note 29). Current never passes potential except
   through a condition with a duration.

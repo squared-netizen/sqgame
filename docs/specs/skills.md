@@ -1,6 +1,7 @@
 # Skills, proficiencies and outcomes
 
-Version 1. Status: draft for Jesse (Sprint 3). Design note 29. Parts
+Version 1. Status: accepted 2026-12-23 (Jesse, "Seems fine"), with rust
+starting after a month, and the parts marked ours. Sprint 3. Design note 29. Parts
 marked "ours" are our proposals.
 
 What a skill record holds, how a character's level is stored, how it
@@ -102,8 +103,9 @@ with skills as Jesse said. They are hidden by default.
 
 Always on, in every universe (Jesse, 2026-12-22, "Always on").
 
-- After 7 days without using a skill, it loses 1 per-mille of its
-  experience a day, at least 1 point (ours). It never falls below the
+- After a month without using a skill (Jesse, 2026-12-23: "rust should
+  start after 1 month unused"; 30 days of game time, our reading), it
+  loses 1 per-mille of its experience a day, at least 1 point (ours). It never falls below the
   experience of half its peak level (ours, so years away still leave
   some skill: a level 8 marksman never drops under level 4).
 - Theory doesn't rust (our assumption, accepted with group 2).

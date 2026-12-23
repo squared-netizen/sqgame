@@ -89,8 +89,8 @@ functions; ours to put the constants there).
   an ordinary person spends 71 of their 100 on a walking step and 28 on a
   running step (ours, from Jesse's real-speed rule).
 - **Reference** (Jesse, 2026-12-23): "a punch from a grown adult male is
-  like 4 points of damage". The human fist in the first universe is
-  1d4 + 2 bash, PV 0 (ours, about 4.5 on average).
+  like 4 points of damage". The human fist in the first universe does 4
+  bash, PV 0 (ours, with no dice since Jesse's "No dice").
 - Jesse on the numbers here: "ok for the rest. we will tune them in
   play." So every default above is a starting point.
 - Mana stays switched off until magic comes (Jesse, 2026-12-22); its row

@@ -667,6 +667,18 @@ tile map with z-levels, turns, save and load. No screen; tests only.
   coordinate ladder, multi-scale map model, save format, stored chunk
   and difference format (`docs/specs/`). All six were accepted on
   2026-12-23.
+- Built 2026-12-23 (PRs 128 to 131): records and cartridges, coordinates,
+  the tile map with z-levels, turns, and save and load on sqdrive, with
+  tests. A universe and a campaign load packaged, a planet with a
+  three-storey compound and a two-level cellar is built, saved on the
+  background thread and reloaded identical.
+- Measured 2026-12-23 on the cloud test machine (x86-64, clang 23, -O2),
+  not yet on the phone: the test world (3 grids, 88 chunks) holds 449 KiB
+  of cells and chunks in RAM and packs to a 17 KiB save. A square
+  kilometre of ground on one level of a 21-level planet is 4,096 chunks
+  and 10 MiB in RAM; packed, 286 KiB with every tile random (the worst
+  case) and 18 KiB for a town, against the estimate of about 1 MB. The
+  bubble's part of a save took under 0.5 ms.
 
 ### Sprint 3: Entities at fine detail
 
@@ -765,7 +777,8 @@ dialogue acts written as text by grammars that vary with the speaker.
 ## Tasks
 
 - Replace the template placeholder in
-  `cartridge/tree/sq_pkg/sqgame/sqgame.cppm` when Sprint 2 starts.
+  `cartridge/tree/sq_pkg/sqgame/sqgame.cppm` when Sprint 2 starts. Done
+  2026-12-23 (PR 128).
 - Change the cartridge's description ("The game engine from Cataclysm:
   DDA") and its licence to MIT (question 2), with the repo's licence file.
 - Read libgdx's third-party console, SpriteStudio and Dwarf Fortress for

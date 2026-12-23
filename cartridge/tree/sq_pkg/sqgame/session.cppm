@@ -89,6 +89,9 @@ struct Route
 struct Answer
 {
     bool done = false;
+    /// it needed more points than were left: the turn ends
+    /// and it runs first in the next (ours)
+    bool queued = false;
     Reason reason = Reason::none;
     std::int32_t cost = 0;
 };
@@ -285,6 +288,8 @@ private:
     /// a climb a step onto stairs owes, when the step left
     /// no points for it: taken at the next chance
     std::int32_t pending_climb_ = -1;
+    /// an act that waits for the next turn's points
+    std::optional<Act> pending_act_;
     std::int32_t rest_left_ = 0;
     std::set<WorldId> hostiles_at_start_;
     std::size_t log_at_start_ = 0;
@@ -1013,6 +1018,30 @@ Session::act(Act a)
         return out;
     }
     const Location before = g.store.place(pc);
+    const ActCheck check = can(g, a);
+    if (!check.ok()
+        && check.reason == Reason::not_enough_points)
+    {
+        // Would it pass with a whole turn's points? Then
+        // the turn ends here and it runs first in the next:
+        // the points left are lost either way (no carry
+        // over).
+        ActorState *st = g.store.get<ActorState>(pc);
+        const std::int32_t left = st->points;
+        st->points = g.budget(pc);
+        const bool next_turn = can(g, a).ok();
+        st->points = left;
+        if (next_turn)
+        {
+            pending_act_ = a;
+            Act w;
+            w.verb = Verb::wait;
+            w.actor = player_;
+            (void)submit(g, w);
+            out.queued = true;
+            return out;
+        }
+    }
     const Result r = submit(g, a);
     if (r.refused)
     {
@@ -1227,6 +1256,20 @@ Session::run_queue()
             || !g.can_act(h))
         {
             ++pos_;
+            continue;
+        }
+        if (pending_act_)
+        {
+            const Act a = *std::exchange(
+                pending_act_,
+                std::nullopt);
+            const Location before = g.store.place(h);
+            if (!submit(g, a).refused
+                && a.verb == Verb::move && a.param >= 0
+                && a.param < 8)
+            {
+                after_step(h, before);
+            }
             continue;
         }
         if (pending_climb_ >= 0)

@@ -150,10 +150,10 @@ can(Game &g, const Act &a);
 Result
 submit(Game &g, const Act &a);
 
-/// The start of an actor's turn: its points renew, with
-/// debt carried and leftover points carried up to one
-/// budget (ours); recoil halves; a running activity takes
-/// its points.
+/// The start of an actor's turn: its points renew to the
+/// budget, less any debt; unspent points are lost (Jesse,
+/// Dec 23: "No carry over points. only debit."); recoil
+/// halves; a running activity takes its points.
 void
 begin_turn(Game &g, Handle h);
 
@@ -1785,8 +1785,8 @@ begin_turn(Game &g, Handle h)
     }
     const std::int32_t budget = g.budget(h);
     st->budget = budget;
-    // Debt comes off; leftover carries, up to one budget.
-    st->points = budget + std::min(st->points, budget);
+    // Debt comes off; unspent points don't carry.
+    st->points = budget + std::min(st->points, 0);
     st->recoil /= 2;
     st->moved_this_turn = false;
     st->reaction_term = 0;

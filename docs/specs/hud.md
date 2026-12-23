@@ -113,19 +113,35 @@ minimap) are tapped, not swiped (our reading).
 - **Tap a cell: inspect it, tap again to walk** (Jesse, 2026-12-23:
   "Inspect, tap again to walk"; his sketch: "tapping any tile on the
   screen acts as tapping 'X' and navigating to that tile"). The first tap
-  says what the cell holds (the inspect verb, `x`, verbs.md) in the log
-  and shows the route there with an X on the end cell. A second tap on the
-  same cell walks along the route (A*, note 13, through cells the player
-  character has seen or remembers), as an activity that the interruptions
-  in player-app.md stop. A tap on another cell inspects that one instead;
-  any tap while walking stops the walk (ours).
+  opens the **inspect pane** for that cell (below) and shows the route
+  there with an X on the end cell. A second tap on the same cell walks
+  along the route (A*, note 13, through cells the player character has
+  seen or remembers), as an activity that the interruptions in
+  player-app.md stop, and closes the pane. A tap on another cell inspects
+  that one instead; any tap while walking stops the walk (ours).
+- **The inspect pane** (Jesse, 2026-12-23: "not just the log i want the
+  the pane that shows up in cdda. With the list of "things" and the
+  description for each. we could even add light weight art assets to the
+  pane."): CDDA's look pane. It lists every thing in the cell that the
+  player character can see or remembers, in order: beings, items,
+  furniture, fields, terrain. Each line has the thing's small picture and
+  name; tapping a line shows its description, and what the inspect verb
+  adds (a mechanic learns a part's condition, verbs.md). The pane sits on
+  the side of the screen away from the cell, never over the centre third
+  (ours).
+- **Its pictures** (ours, from his "light weight art assets"): each line
+  shows the record's `art` if it has one, a small picture of at most 128
+  by 128 pixels in the tileset ([tileset.md](tileset.md)), else its map
+  sprite drawn larger, else its glyph. So art is optional and the pane
+  works with none.
 - **Inspect is free:** looking costs no points and passes no time (ours,
-  as CDDA's look).
+  as CDDA's look). The pane reads names and descriptions from the loaded
+  records on the UI thread, which only read them; the snapshot gives the
+  record ids ([bubble-view.md](bubble-view.md)).
 - **Being and items: never an attack or a pick-up.** Movement is the only
   act that is not deliberate (Jesse, verbs.md), so a second tap on a being
   walks to the nearest cell beside it and stops; on an item, walks onto it
   and stops (ours).
-- **Long press a cell:** the full inspect sheet for it (ours).
 - **Drag:** moves the view after the finger travels half a cell (Shattered
   Pixel Dungeon); the view springs back to the player character at the
   next act (ours).
@@ -185,7 +201,9 @@ A **binding set** is a record (kind `binding_set`) per mode:
   centres, edges and inside the dead zone give the right result, in
   integers.
 - A mode switch changes bindings and keeps a target being chosen.
-- One tap on a cell inspects it and walks nowhere; a second tap on the
+- One tap on a cell opens its inspect pane, listing every visible or
+  remembered thing in the cell with its picture and description, and
+  walks nowhere; a second tap on the
   same cell walks; a tap elsewhere inspects that cell instead.
 - A tap on a hostile never attacks; a tap on an item never picks it up.
 - A blocked verb shows its reason and costs no points.

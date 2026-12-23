@@ -96,6 +96,10 @@ tilesets/<id>/
 - **`image`** is `[page, x, y, width, height]` in pixels, all integers.
 - **`for`** names the records the sprite draws, as `kind:id` (terrain,
   furniture, field, item, species, vehicle part, overlay, ui).
+- **`art`** (optional): a small picture for the inspect pane
+  ([hud.md](hud.md)), `[page, x, y, width, height]` at most 128 by 128
+  pixels (Jesse, 2026-12-23: "we could even add light weight art assets
+  to the pane"). Without it the pane draws the sprite larger.
 - **`offset`** shifts the sprite in pixels from the cell's top left, so a
   tall sprite overhangs the cell above (CDDA's trees).
 - **Large beings** (footprints, entity-model.md) have one sprite the size

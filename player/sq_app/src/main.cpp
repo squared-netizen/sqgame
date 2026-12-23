@@ -8,6 +8,9 @@
 
 import squared;
 import sqgame.player.ui;
+#if defined(SQUARED_CONSOLE) && defined(SQGAME_CONSOLE)
+import sq.console;
+#endif
 
 void
 squared_main(sq::App &app)

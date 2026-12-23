@@ -770,6 +770,17 @@ A sprite editor screen for the universe's tileset.
 - Done when: a sprite drawn on the phone shows for a new entity in the
   game.
 - from Jesse: use sprite studio as inspiration. I like the idea of using sprite animations in the game, but i dont know how that would work with tweening.
+- From Jesse (2026-12-23): "Make sure an spritestudio inspired sprite
+  editor is included". So the sprite editor is SpriteStudio-inspired:
+  parts on a timeline, keys for position, rotation, scale, opacity and
+  draw order, interpolation between keys, and cell swaps, writing the
+  part animation that `docs/specs/tileset.md` reserves (section 6).
+- From Jesse (2026-12-23): "look for appropriately licensed tiles. Even if
+  we have to hodgepodge them into sheets and maybe run some filter scripts
+  we can do it. You know we'll save that for the tools sprints." So this
+  sprint also finds tiles under licences that fit MIT, packs them into
+  sheets, and evens out their look with filter scripts, to replace the
+  CDDA tiles that only development builds use (Sprint 4).
 
 ### Sprint 9: Agents, history and relationships
 
@@ -825,6 +836,9 @@ dialogue acts written as text by grammars that vary with the speaker.
   there (Jesse, 2026-12-22, "Move it"; review entry 26).
 - Keep the first research's tileset work (the composer in Lua, the UltiCa
   measurements) for Sprint 4.
+- Find tiles under licences that fit MIT, pack and filter them (Sprint 8;
+  Jesse, 2026-12-23). Until then, the CDDA tilesets are for development
+  builds only ("CDDA tiles, dev only").
 
 ## Questions for Jesse
 

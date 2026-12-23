@@ -38,8 +38,20 @@ tilesets/<id>/
 - Merged by kind and id like every record ([data-format.md](data-format.md)):
   an add-on adds sprites to a universe's tileset, a campaign replaces some.
 - **Licence:** sqgame's own content names no existing game and copies no
-  art (the plan). The UltiCa measurements stay research; no CDDA tileset
-  ships (ours, from the plan's licence line).
+  art (the plan), and sqgame is MIT.
+- **Art in Sprint 4** (Jesse, 2026-12-23: "CDDA tiles, dev only"): the
+  CDDA tilesets already in the repo (UltiCa, Ultica_iso, Chibi_Ultica,
+  CC BY-SA 3.0) are used only in development builds, never in a release.
+  They move out of the app's shipped assets into a folder only the debug
+  build reads, and a converter (beside `tools/compose.lua`) turns their
+  `tile_config.json` into this format's record (ours). A release build
+  that finds a CC BY-SA sheet in its assets fails to build (ours).
+- **Art for release** (Jesse, same message): "look for appropriately
+  licensed tiles. Even if we have to hodgepodge them into sheets and maybe
+  run some filter scripts we can do it. You know we'll save that for the
+  tools sprints." So finding tiles under licences that fit MIT, packing
+  them into sheets and evening out their look with filter scripts is
+  tools-sprint work (Sprint 8), not Sprint 4's.
 
 ## 2. Pages
 

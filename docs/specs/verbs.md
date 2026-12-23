@@ -1,7 +1,8 @@
 # Verb table and acts
 
 Version 1. Status: draft for Jesse (Sprint 3). Design notes 29, 16, 21.
-Parts marked "ours" are our proposals, including every cost.
+Parts marked "ours" are our proposals, including every cost. Step costs and
+action point debt fixed 2026-12-23 to match the accepted attributes spec.
 
 The engine's fixed verbs: what each one needs, what it costs and what it
 does, for the player character, NPCs and creatures alike (note 21: one
@@ -34,11 +35,15 @@ Result   done (action points spent) | failed (reason, nothing spent)
 ## 2. Action points
 
 An act costs action points from the actor's budget
-([attributes.md](attributes.md), section 6). If the actor has fewer
-points than an act costs, the act is blocked by state with "not enough
-action points", except a step and `wait`, which an actor with any points
-left may take, ending its turn (ours, so a slowed actor still moves, as
-CDDA lets moves go negative).
+([attributes.md](attributes.md), section 6). An actor with any points
+left may start any act; if the act costs more than it has, its points go
+below zero and the debt comes off its next turn's budget, as CDDA lets
+moves go negative (ours). So a being with 90 points can still swing a
+100-point weapon, and an act longer than a whole turn, like first aid,
+runs on through the next turns. An actor at zero or below acts no more
+this turn, and has no points left for reactions
+([resolution.md](resolution.md): "reaction limit is determined by
+remaining ap").
 
 ## 3. The Sprint 3 verbs
 
@@ -46,7 +51,7 @@ Costs are defaults a universe may tune (ours).
 
 | Verb | Targets and parameters | Cost | Checks | Effect, owner |
 | --- | --- | --- | --- | --- |
-| `move` | a direction (8, and up and down) | 100 × the cell's move cost / 100; doubled squeezing | can walk; the cell and the footprint fit (13) | moves one step; alternates below (13) |
+| `move` | a direction (8, and up and down), walk or run | a step's cost from speed ([attributes.md](attributes.md): 71 walking, 28 running for an average person) × the cell's move cost / 100; doubled squeezing | can walk; the cell and the footprint fit (13) | moves one step; alternates below (13) |
 | `wait` | | the rest of the budget | | ends the turn |
 | `attack` | a target, a maneuver, a part | the weapon's `ap_cost`, or 100 unarmed | can see or knows where; in reach | `melee_attack` ([resolution.md](resolution.md)) |
 | `fire` | a target point, shots, aim | the weapon's `ap_cost` per shot | has a ranged weapon with ammo; can see (direct) | `ranged_attack` |
@@ -93,7 +98,10 @@ engine change (note 29).
 - For each verb, a valid case and each blocked class, run for the player
   character and an NPC with the same sheet: the same check and reason.
 - A failed act spends no action points.
-- An actor with 30 points left can still step, then its turn ends.
+- An actor with 30 points left can still take a 71-point step; it starts
+  its next turn 41 points short.
+- An average person walks 14 steps in 10 turns on open ground, as their
+  walking speed says.
 - `move` into a closed door opens it; into a hostile actor attacks it.
 - Loading data that names a verb the engine doesn't have fails with the
   file and line.

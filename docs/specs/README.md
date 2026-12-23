@@ -37,7 +37,7 @@ code (as he chose for Sprint 2, "Sprint 2 specs first").
 | Skills, proficiencies and outcomes | [skills.md](skills.md) | 1 | accepted 2026-12-23 ("Seems fine"), rust after a month |
 | Resolution functions: checks, attacks and reactions | [resolution.md](resolution.md) | 1 | accepted 2026-12-23 ("Accept resolution"), no dice |
 | Damage types and armour | [damage.md](damage.md) | 1 | accepted 2026-12-23 ("accept and fix") |
-| Items, pockets and wear | [items.md](items.md) | 1 | draft |
+| Items, pockets and wear | [items.md](items.md) | 1 | accepted 2026-12-23 |
 | Verb table and acts | [verbs.md](verbs.md) | 1 | draft |
 | Minds and hand-written behaviour | [behaviour.md](behaviour.md) | 1 | draft |
 | Vehicles, vessels and crossing grids | [vehicles.md](vehicles.md) | 1 | draft |

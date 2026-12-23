@@ -42,6 +42,20 @@ code (as he chose for Sprint 2, "Sprint 2 specs first").
 | Minds and hand-written behaviour | [behaviour.md](behaviour.md) | 1 | accepted 2026-12-23 |
 | Vehicles, vessels and crossing grids | [vehicles.md](vehicles.md) | 1 | accepted 2026-12-23 |
 
+## Sprint 4
+
+Drafted 2026-12-23 for Jesse to accept one at a time, before Sprint 4's
+code. Research: [../research/sprint4-console-touch.md](../research/sprint4-console-touch.md)
+and [../research/sprint4-tiles-rendering.md](../research/sprint4-tiles-rendering.md).
+
+| Spec | File | Version | Status |
+| --- | --- | --- | --- |
+| The player program, screens and the game loop | [player-app.md](player-app.md) | 1 | draft |
+| The bubble view: sight, memory and the snapshot | [bubble-view.md](bubble-view.md) | 1 | draft |
+| Tileset and animation format | [tileset.md](tileset.md) | 1 | draft |
+| HUD layout, gestures and bindings | [hud.md](hud.md) | 1 | draft |
+| Command registry and the player's console | [commands.md](commands.md) | 1 | draft |
+
 ## Rules for every spec
 
 - **Versioned.** Each spec has an integer version. A change that an older

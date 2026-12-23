@@ -105,7 +105,9 @@ What a move still does, because it is movement:
   bump onto a stairwell should move the one up or down a stairwell").
 - Into a cell that leads off the grid through an opening: the crossing
   ([entity-model.md](entity-model.md), section 7).
-- Into a door: open question for Jesse (his "or door").
+- Through an open doorway: the mover walks through. A closed door blocks
+  the move ("can't walk there") until the actor opens it on purpose with
+  `open` ("Only open doorways", Jesse, 2026-12-23).
 
 ## 5. Later verbs
 

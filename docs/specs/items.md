@@ -25,8 +25,7 @@ kinds. Kind `item`:
   "thickness_mm": 5,
   "melee": { "specialization": "blades", "accuracy": 1,
              "ap_cost": 80, "reach": 1,
-             "damage": [ { "type": "stab", "dice": 1, "sides": 6,
-                           "bonus": 1, "pv": 1 } ] },
+             "damage": [ { "type": "stab", "amount": 4, "pv": 1 } ] },
   "wield": { "hands": 1 }
 }
 ```
@@ -40,8 +39,9 @@ kinds. Kind `item`:
 | `stack_max` | how many make one stack; 1 for items that can't stack |
 | roles | each optional: `melee`, `ranged`, `ammo`, `armour`, `pockets`, `wield`, `vehicle_part` |
 
-Dice are integers (`dice`, `sides`, `bonus`), not a string like "1d6",
-so every number in a record stays an integer (ours).
+Damage is a fixed integer `amount`, not dice (Jesse, 2026-12-23: "No
+dice"); the hit's tier scales it ([resolution.md](resolution.md),
+section 4).
 
 ## 2. Roles for Sprint 3
 

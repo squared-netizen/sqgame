@@ -58,6 +58,12 @@ A small sorted array of entries for skills above zero (note 29):
 - **Theory caps practice:** practice can't pass theory + 2 (ours, so
   doing teaches a little past what was read; note 29 says theory sets the
   cap).
+- **Attribute modifiers are the base** (Jesse, 2026-12-23: "Attribute
+  modifiers act as skill bases and raw talent. So the skills act
+  accordingly."). A check adds the skill's attribute modifier and its
+  level, so an untrained being still acts on its talent alone, and a
+  talented one starts ahead. We read "raw talent" as that base only;
+  talent doesn't change how fast a skill is learned unless Jesse says so.
 - **The level a check adds** is the practice level, or the
   specialization's if the check names one and the character has it, plus
   1 (ours, so a specialist does a little better at their own field).

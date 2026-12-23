@@ -1,6 +1,7 @@
 # Command registry and the player's console
 
-Version 1. Status: draft for Jesse (Sprint 4). Design note 19; squared's
+Version 1. Status: accepted 2026-12-23 (Jesse, "Accept console"),
+including the parts marked ours. Design note 19; squared's
 `sq.console` (`docs/programmer/console.md` in squared). Parts marked
 "ours" are our proposals. Research:
 [../research/sprint4-console-touch.md](../research/sprint4-console-touch.md),

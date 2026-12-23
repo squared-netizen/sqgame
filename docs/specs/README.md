@@ -54,7 +54,10 @@ and [../research/sprint4-tiles-rendering.md](../research/sprint4-tiles-rendering
 | The bubble view: sight, memory and the snapshot | [bubble-view.md](bubble-view.md) | 1 | accepted 2026-12-23 |
 | Tileset and animation format | [tileset.md](tileset.md) | 1 | accepted 2026-12-23, CDDA tiles in development builds only |
 | HUD layout, gestures and bindings | [hud.md](hud.md) | 1 | accepted 2026-12-23: 43 bindings, one button type, tap to inspect, the look pane |
-| Command registry and the player's console | [commands.md](commands.md) | 1 | draft |
+| Command registry and the debug console | [commands.md](commands.md) | 1 | accepted 2026-12-23: the console in debug builds only |
+
+All five Sprint 4 specs are accepted (2026-12-23); Sprint 4's code waits
+on Jesse's go-ahead.
 
 ## Rules for every spec
 

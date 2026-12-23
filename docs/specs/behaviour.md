@@ -95,9 +95,11 @@ and the VM can later stand in for a tree (note 25).
 - An agent template names a tree per domain; every act a tree picks
   goes through `can` and `submit` like the player's ([verbs.md](verbs.md)).
 
-**Open for Jesse:** decision trees as data records (our pick), or written
-in C++ in the engine like creatures' behaviours, or in Lua (note 3 put
-"those later lua hook" in the trigger layer).
+**Open for Jesse:** he called the state machine and trees "only
+suggesting" (2026-12-23) and asked for our own design. Our proposal,
+offers scored by utility with HTN-style plans later, is in
+[../research/mind-architecture.md](../research/mind-architecture.md); this
+section is rewritten once he picks.
 
 ## 4. Squad orders
 

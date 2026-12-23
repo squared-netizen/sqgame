@@ -1,6 +1,7 @@
 # The player program, its screens and the game loop
 
-Version 1. Status: draft for Jesse (Sprint 4). Design notes 16, 17, 18,
+Version 1. Status: accepted 2026-12-23 (Jesse, "Accept player program"),
+including the parts marked ours. Design notes 16, 17, 18,
 15 and 28; the plan's Sprint 4. Parts marked "ours" are our proposals.
 Research: [../research/sprint4-tiles-rendering.md](../research/sprint4-tiles-rendering.md)
 and [../research/sprint4-console-touch.md](../research/sprint4-console-touch.md).

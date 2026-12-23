@@ -7,8 +7,9 @@ import std;
 import sq.drive;
 import sqgame;
 
-#include "colony.hpp"
 #include "fixtures.hpp"
+// After fixtures.hpp, which it uses.
+#include "colony.hpp"
 
 namespace
 {

@@ -1,0 +1,20 @@
+[
+  { "kind": "terrain", "id": "floor.deck", "name": "deck plating", "symbol": "_",
+    "materials": [ { "material": "steel", "portion": 1000 } ], "thickness_mm": 5 },
+  { "kind": "terrain", "id": "hull.breach", "name": "hull breach", "symbol": "O",
+    "materials": [ { "material": "steel", "portion": 1000 } ] },
+  { "kind": "terrain", "id": "door.hull", "name": "closed hatch door", "symbol": "+",
+    "move_cost": 0, "top": 12, "flags": ["opaque", "airtight", "door"],
+    "materials": [ { "material": "steel", "portion": 1000 } ], "thickness_mm": 8,
+    "broken": "hull.breach" },
+  { "kind": "terrain", "id": "door.hull.open", "name": "open hatch door", "symbol": "'",
+    "flags": ["door"], "materials": [ { "material": "steel", "portion": 1000 } ] },
+  { "kind": "terrain", "id": "wall.brick", "copy-from": "wall.base", "name": "brick wall",
+    "materials": [ { "material": "brick", "portion": 1000 } ], "thickness_mm": 100,
+    "broken": "rubble.concrete" },
+  { "kind": "terrain", "id": "wall.brick.thick", "copy-from": "wall.brick", "name": "thick brick wall",
+    "thickness_mm": 300 },
+  { "kind": "terrain", "id": "stairs.up", "name": "stairs up", "symbol": "<",
+    "shape": "stairs_north", "top": 12, "relative": { "move_cost": 100 },
+    "materials": [ { "material": "concrete", "portion": 1000 } ] }
+]

@@ -1,0 +1,80 @@
+[
+  {
+    "kind": "offer", "id": "attack_hostile",
+    "description": "strike a hostile in reach",
+    "source": "hostile_seen", "act": "attack", "band": "emergency", "domain": "combat",
+    "base": 400,
+    "considerations": [
+      { "signal": "bravery", "curve": [[-100, 0], [0, 500], [100, 1000]], "weight": 300 },
+      { "signal": "odds", "curve": [[-6, 0], [0, 500], [6, 1000]], "weight": 400 },
+      { "signal": "hp_permille", "curve": [[0, 0], [300, 200], [1000, 1000]], "weight": 200 },
+      { "signal": "distance_to", "curve": [[1, 1000], [2, 0]], "weight": 300 }
+    ]
+  },
+  {
+    "kind": "offer", "id": "fire_hostile",
+    "description": "shoot a hostile in sight",
+    "source": "hostile_seen", "act": "fire", "band": "emergency", "domain": "combat",
+    "base": 450,
+    "considerations": [
+      { "signal": "bravery", "curve": [[-100, 0], [0, 500], [100, 1000]], "weight": 300 },
+      { "signal": "odds", "curve": [[-6, 0], [0, 500], [6, 1000]], "weight": 300 },
+      { "signal": "hp_permille", "curve": [[0, 0], [300, 200], [1000, 1000]], "weight": 200 },
+      { "signal": "distance_to", "curve": [[1, 600], [3, 1000], [30, 500], [60, 0]], "weight": 200 }
+    ]
+  },
+  {
+    "kind": "offer", "id": "approach_hostile",
+    "description": "close on a hostile",
+    "source": "hostile_seen", "act": "move", "band": "emergency", "domain": "combat",
+    "base": 300,
+    "considerations": [
+      { "signal": "bravery", "curve": [[-100, 0], [0, 500], [100, 1000]], "weight": 300 },
+      { "signal": "odds", "curve": [[-6, 0], [0, 500], [6, 1000]], "weight": 300 },
+      { "signal": "hp_permille", "curve": [[0, 0], [300, 200], [1000, 1000]], "weight": 200 },
+      { "signal": "has_ranged_ready", "curve": [[0, 1000], [1, 0]], "weight": 200 }
+    ]
+  },
+  {
+    "kind": "offer", "id": "flee_hostile",
+    "description": "get away from a hostile",
+    "source": "hostile_known", "act": "move", "target": "away", "band": "emergency", "domain": "survival",
+    "base": 200,
+    "considerations": [
+      { "signal": "bravery", "curve": [[-100, 1000], [0, 400], [100, 0]], "weight": 400 },
+      { "signal": "odds", "curve": [[-6, 1000], [0, 300], [6, 0]], "weight": 300 },
+      { "signal": "hp_permille", "curve": [[0, 1000], [300, 800], [600, 0]], "weight": 500 },
+      { "signal": "fear", "curve": [[0, 0], [100, 1000]], "weight": 300 }
+    ]
+  },
+  {
+    "kind": "offer", "id": "reload_self",
+    "description": "reload an empty gun",
+    "source": "self", "act": "reload", "target": "self", "band": "need", "domain": "combat",
+    "base": 300
+  },
+  {
+    "kind": "offer", "id": "bandage_self",
+    "description": "stop its own bleeding",
+    "source": "self", "act": "first_aid", "target": "self", "band": "need", "domain": "survival",
+    "base": 100,
+    "considerations": [
+      { "signal": "bleeding", "curve": [[0, 0], [1, 500], [4, 1000]], "weight": 800 }
+    ]
+  },
+  {
+    "kind": "offer", "id": "wander_post",
+    "description": "walk about its post",
+    "source": "idle", "act": "move", "target": "post", "band": "idle", "domain": "rest",
+    "base": 100,
+    "considerations": [
+      { "signal": "curiosity", "curve": [[-100, 0], [100, 1000]], "weight": 100 }
+    ]
+  },
+  {
+    "kind": "offer", "id": "wait_idle",
+    "description": "do nothing for a while",
+    "source": "idle", "act": "wait", "target": "none", "band": "idle", "domain": "rest",
+    "base": 150
+  }
+]

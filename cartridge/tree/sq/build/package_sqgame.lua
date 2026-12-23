@@ -10,7 +10,7 @@ local srcs = {}
 for _, f in ipairs({"units", "ids", "places", "schema", "kinds", "records",
                     "cartridge", "coords", "map", "turns", "payload",
                     "chunks", "save", "chance", "rules",
-                    "sqgame"}) do
+                    "lists", "catalog", "sqgame"}) do
   srcs[#srcs + 1] = dir .. f .. ".cppm"
 end
 return {

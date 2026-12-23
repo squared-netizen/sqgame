@@ -22,3 +22,5 @@ export import sqgame.chunks;
 export import sqgame.save;
 export import sqgame.chance;
 export import sqgame.rules;
+export import sqgame.lists;
+export import sqgame.catalog;

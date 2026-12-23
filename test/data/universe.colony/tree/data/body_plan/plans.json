@@ -1,0 +1,392 @@
+[
+  {
+    "kind": "body_plan",
+    "id": "humanoid.biped",
+    "name": "two-legged body",
+    "parts": [
+      {
+        "id": "torso",
+        "size": 360,
+        "vital": true,
+        "functions": [
+          "breathe"
+        ],
+        "layers": [
+          {
+            "layer": "skin",
+            "material": "skin",
+            "thickness_mm": 2
+          },
+          {
+            "layer": "flesh",
+            "material": "flesh",
+            "thickness_mm": 30
+          },
+          {
+            "layer": "bone",
+            "material": "bone",
+            "thickness_mm": 10
+          },
+          {
+            "layer": "organs",
+            "material": "organ",
+            "thickness_mm": 100
+          }
+        ]
+      },
+      {
+        "id": "head",
+        "size": 100,
+        "vital": true,
+        "functions": [
+          "see",
+          "hear",
+          "think",
+          "breathe"
+        ],
+        "layers": [
+          {
+            "layer": "skin",
+            "material": "skin",
+            "thickness_mm": 2
+          },
+          {
+            "layer": "flesh",
+            "material": "flesh",
+            "thickness_mm": 10
+          },
+          {
+            "layer": "bone",
+            "material": "bone",
+            "thickness_mm": 8
+          },
+          {
+            "layer": "organs",
+            "material": "organ",
+            "thickness_mm": 100
+          }
+        ],
+        "attached_to": "torso"
+      },
+      {
+        "id": "arm.left",
+        "attached_to": "torso",
+        "size": 80,
+        "functions": [
+          "manipulate",
+          "grip"
+        ],
+        "layers": [
+          {
+            "layer": "skin",
+            "material": "skin",
+            "thickness_mm": 2
+          },
+          {
+            "layer": "flesh",
+            "material": "flesh",
+            "thickness_mm": 30
+          },
+          {
+            "layer": "bone",
+            "material": "bone",
+            "thickness_mm": 20
+          }
+        ]
+      },
+      {
+        "id": "arm.right",
+        "attached_to": "torso",
+        "size": 80,
+        "functions": [
+          "manipulate",
+          "grip"
+        ],
+        "layers": [
+          {
+            "layer": "skin",
+            "material": "skin",
+            "thickness_mm": 2
+          },
+          {
+            "layer": "flesh",
+            "material": "flesh",
+            "thickness_mm": 30
+          },
+          {
+            "layer": "bone",
+            "material": "bone",
+            "thickness_mm": 20
+          }
+        ]
+      },
+      {
+        "id": "leg.left",
+        "attached_to": "torso",
+        "size": 190,
+        "functions": [
+          "walk"
+        ],
+        "layers": [
+          {
+            "layer": "skin",
+            "material": "skin",
+            "thickness_mm": 2
+          },
+          {
+            "layer": "flesh",
+            "material": "flesh",
+            "thickness_mm": 50
+          },
+          {
+            "layer": "bone",
+            "material": "bone",
+            "thickness_mm": 25
+          }
+        ]
+      },
+      {
+        "id": "leg.right",
+        "attached_to": "torso",
+        "size": 190,
+        "functions": [
+          "walk"
+        ],
+        "layers": [
+          {
+            "layer": "skin",
+            "material": "skin",
+            "thickness_mm": 2
+          },
+          {
+            "layer": "flesh",
+            "material": "flesh",
+            "thickness_mm": 50
+          },
+          {
+            "layer": "bone",
+            "material": "bone",
+            "thickness_mm": 25
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "body_plan",
+    "id": "beast.quadruped",
+    "name": "four-legged body",
+    "parts": [
+      {
+        "id": "torso",
+        "size": 400,
+        "vital": true,
+        "functions": [
+          "breathe"
+        ],
+        "layers": [
+          {
+            "layer": "skin",
+            "material": "skin",
+            "thickness_mm": 3
+          },
+          {
+            "layer": "flesh",
+            "material": "flesh",
+            "thickness_mm": 30
+          },
+          {
+            "layer": "bone",
+            "material": "bone",
+            "thickness_mm": 10
+          },
+          {
+            "layer": "organs",
+            "material": "organ",
+            "thickness_mm": 80
+          }
+        ]
+      },
+      {
+        "id": "head",
+        "size": 120,
+        "vital": true,
+        "functions": [
+          "see",
+          "hear",
+          "think",
+          "breathe",
+          "grip"
+        ],
+        "layers": [
+          {
+            "layer": "skin",
+            "material": "skin",
+            "thickness_mm": 3
+          },
+          {
+            "layer": "flesh",
+            "material": "flesh",
+            "thickness_mm": 15
+          },
+          {
+            "layer": "bone",
+            "material": "bone",
+            "thickness_mm": 8
+          },
+          {
+            "layer": "organs",
+            "material": "organ",
+            "thickness_mm": 60
+          }
+        ],
+        "attached_to": "torso"
+      },
+      {
+        "id": "leg.front.left",
+        "attached_to": "torso",
+        "size": 120,
+        "functions": [
+          "walk"
+        ],
+        "layers": [
+          {
+            "layer": "skin",
+            "material": "skin",
+            "thickness_mm": 3
+          },
+          {
+            "layer": "flesh",
+            "material": "flesh",
+            "thickness_mm": 20
+          },
+          {
+            "layer": "bone",
+            "material": "bone",
+            "thickness_mm": 15
+          }
+        ]
+      },
+      {
+        "id": "leg.front.right",
+        "attached_to": "torso",
+        "size": 120,
+        "functions": [
+          "walk"
+        ],
+        "layers": [
+          {
+            "layer": "skin",
+            "material": "skin",
+            "thickness_mm": 3
+          },
+          {
+            "layer": "flesh",
+            "material": "flesh",
+            "thickness_mm": 20
+          },
+          {
+            "layer": "bone",
+            "material": "bone",
+            "thickness_mm": 15
+          }
+        ]
+      },
+      {
+        "id": "leg.hind.left",
+        "attached_to": "torso",
+        "size": 120,
+        "functions": [
+          "walk"
+        ],
+        "layers": [
+          {
+            "layer": "skin",
+            "material": "skin",
+            "thickness_mm": 3
+          },
+          {
+            "layer": "flesh",
+            "material": "flesh",
+            "thickness_mm": 25
+          },
+          {
+            "layer": "bone",
+            "material": "bone",
+            "thickness_mm": 15
+          }
+        ]
+      },
+      {
+        "id": "leg.hind.right",
+        "attached_to": "torso",
+        "size": 120,
+        "functions": [
+          "walk"
+        ],
+        "layers": [
+          {
+            "layer": "skin",
+            "material": "skin",
+            "thickness_mm": 3
+          },
+          {
+            "layer": "flesh",
+            "material": "flesh",
+            "thickness_mm": 25
+          },
+          {
+            "layer": "bone",
+            "material": "bone",
+            "thickness_mm": 15
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "body_plan",
+    "id": "construct.drone",
+    "name": "a drone's chassis",
+    "parts": [
+      {
+        "id": "chassis",
+        "size": 800,
+        "vital": true,
+        "functions": [
+          "see",
+          "think",
+          "walk"
+        ],
+        "layers": [
+          {
+            "layer": "skin",
+            "material": "polymer",
+            "thickness_mm": 5
+          },
+          {
+            "layer": "organs",
+            "material": "steel",
+            "thickness_mm": 20
+          }
+        ]
+      },
+      {
+        "id": "arm",
+        "attached_to": "chassis",
+        "size": 200,
+        "functions": [
+          "manipulate",
+          "grip"
+        ],
+        "layers": [
+          {
+            "layer": "bone",
+            "material": "steel",
+            "thickness_mm": 10
+          }
+        ]
+      }
+    ]
+  }
+]

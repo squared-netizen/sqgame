@@ -188,6 +188,19 @@ same_rule_every_kind()
          R"("name": "t", "causes": ["enter"],
             "effects": [{ "effect": "message" }])"},
         {"material", R"("name": "m", "density": 9)"},
+        {"body_plan",
+         R"("name": "b", "parts": [{"id": "a", "size": 1000}])"},
+        {"species",
+         R"("name": "s", "subtype": "human",
+            "body_plan": "body_plan.minimal")"},
+        {"item", R"("name": "i", "mass_g": 7)"},
+        {"skill", R"("name": "s", "attribute": "iq")"},
+        {"trait", R"("name": "t")"},
+        {"offer",
+         R"("source": "idle", "act": "wait", "band": "idle")"},
+        {"vehicle",
+         R"("name": "v",
+            "cells": [{"x": 0, "y": 0, "parts": ["item.minimal"]}])"},
     };
     std::string text = "[";
     for (const auto &s : sqgame::kind_schemas())

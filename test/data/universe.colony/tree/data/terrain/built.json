@@ -15,6 +15,7 @@
     "copy-from": "wall.base",
     "name": "concrete wall",
     "materials": [{ "material": "concrete", "portion": 1000 }],
+    "thickness_mm": 200,
     "broken": "rubble.concrete"
   },
   {
@@ -23,7 +24,9 @@
     "copy-from": "wall.base",
     "name": "hull plating",
     "extend": { "flags": ["hull", "airtight"] },
-    "materials": [{ "material": "steel", "portion": 1000 }]
+    "materials": [{ "material": "steel", "portion": 1000 }],
+    "thickness_mm": 10,
+    "broken": "hull.breach"
   },
   {
     "kind": "terrain",

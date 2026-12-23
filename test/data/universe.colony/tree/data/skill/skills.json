@@ -1,0 +1,4 @@
+[
+  { "kind": "skill", "id": "xenobiology", "name": "xenobiology", "attribute": "iq", "skill_kind": "technical" },
+  { "kind": "skill", "id": "observation.text", "core": "observation", "name": "keen eye" }
+]

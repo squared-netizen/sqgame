@@ -37,8 +37,12 @@ campaign version.
 
 GridWorld's approach, in a binary form for speed with a text form for
 debugging: each component has one serialise function used in both
-directions; chunks compressed (28); the save is a folder of region files
-plus a header naming the universe, campaign, versions and the turn.
+directions; chunks compressed (28); the save holds region files plus a
+header naming the universe, campaign, versions and the turn. Updated
+2026-12-22: the save is one packed `.sq`, written through squared's
+sqdrive, which journals each save to a temporary file and packs it at an
+opportunity (Jesse: "Saves get wrote to a temp file and packed at
+opportunity"; `docs/specs/save-format.md`).
 
 ## 5. Inputs and outputs
 

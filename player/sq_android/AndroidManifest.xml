@@ -50,7 +50,11 @@
             android:label="@string/app_name"
             android:exported="true"
             android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|density|uiMode">
+            <!-- Landscape, either way up (hud.md; Jesse, 2026-12-23: "lock
+                 to landscape"). Portrait while typing needs squared to
+                 change the orientation at run time: a squared to-do. -->
 
             <!-- Tells NativeActivity which library to dlopen. Must match the
                  SQ_PROJECT name the build produces. -->

@@ -72,6 +72,9 @@ game uses them.
    like every squared text. sqterm's `TerminalView` does this already in
    sqterm; the general part moves into squared so sqterm and sqgame share
    it.
+5. **Orientation at run time**: the Stage asks the platform for an
+   orientation (landscape, portrait, any), so an app locked to landscape
+   can allow portrait while a text field has the keyboard.
 4. **`Drawer` close button at the foot** (only if the tag and tap-beside
    prove not enough on the phone): an optional close button in the
    drawer's bottom edge, for one-thumb reach.
@@ -86,15 +89,12 @@ bridge) keeps working: the bridge already mirrors every line.
 
 ## Portrait
 
-The spec (hud.md) is landscape. Two choices:
-
-1. **Lock to landscape** for now: one layout to get right, the spec's.
-2. **Lay out portrait too**: map on top, the pad and keys in a band
-   below, drawers from the bottom. Squared's `LinearLayout` turns with the
-   screen, so it is mostly a second arrangement of the same widgets.
-
-I suggest locking to landscape until the HUD settles, then adding
-portrait.
+Jesse, 2026-12-23: "lock to landscape but maybe when typing text input
+provide the option of portrait." The manifest locks the activity to
+landscape, either way up. Turning to portrait while a text field has the
+keyboard needs squared to set the activity's orientation at run time
+(Android's `setRequestedOrientation`), which it can't yet: a fifth squared
+change, below.
 
 ## Allocations
 
@@ -117,6 +117,7 @@ allocation counter, idle and walking.
    for the measurements.
 5. Jesse plays it on the phone and measures.
 
-## Questions for Jesse
+## Answered
 
-- Portrait: lock to landscape for now, or lay it out too?
+- Portrait (Jesse, 2026-12-23): "lock to landscape but maybe when typing
+  text input provide the option of portrait."

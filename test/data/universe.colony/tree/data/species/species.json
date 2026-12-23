@@ -10,7 +10,9 @@
     "pdc_base": 24,
     "natural_attacks": [
       { "name": "fist", "specialization": "unarmed", "ap_cost": 100,
-        "damage": [ { "type": "bash", "amount": 4 } ] }
+        "damage": [ { "type": "bash", "amount": 4 } ] },
+      { "name": "kick", "specialization": "unarmed", "ap_cost": 120,
+        "damage": [ { "type": "bash", "amount": 8 } ] }
     ],
     "stages": [
       { "id": "child", "start_days": 0, "stamina_tolerance": -1, "focus_tolerance": -1 },

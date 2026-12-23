@@ -119,7 +119,7 @@ namespace sqgame
 namespace
 {
 
-constexpr std::array<ActionInfo, 36> table{{
+constexpr std::array<ActionInfo, 37> table{{
     {"wait",
      ActionKind::verb,
      Verb::wait,
@@ -130,6 +130,11 @@ constexpr std::array<ActionInfo, 36> table{{
      Verb::attack,
      TargetKind::being,
      "attack a being in reach, or smash a thing or a cell"},
+    {"power_attack",
+     ActionKind::verb,
+     Verb::attack,
+     TargetKind::being,
+     "a power attack: triple stamina, double damage"},
     {"fire",
      ActionKind::verb,
      Verb::fire,
@@ -355,12 +360,24 @@ is_door(const Game &g, std::uint32_t grid, TileAbs t)
 /// things on the ground, and each cell around (its
 /// furniture, else its terrain), on the actor's storey.
 void
-attack_choices(Session &s, std::vector<TargetChoice> &out)
+attack_choices(
+    Session &s,
+    std::vector<TargetChoice> &out,
+    bool power)
 {
     Game &g = s.game();
     const Handle pc = s.player();
     const Location here = s.where();
-    const MeleeSpec *m = melee_of(g, pc, g.wielded(pc));
+    const MeleeSpec *m = melee_of(g, pc, g.wielded(pc), power);
+    auto attack = [&]
+    {
+        Act act = base(s, Verb::attack);
+        if (power)
+        {
+            act.maneuver.kind = ManeuverKind::power;
+        }
+        return act;
+    };
     const std::int32_t reach = m != nullptr ? m->reach : 1;
     const Sight &seen = s.views.sight();
     std::vector<TargetChoice> foes;
@@ -376,7 +393,7 @@ attack_choices(Session &s, std::vector<TargetChoice> &out)
         {
             continue;
         }
-        Act act = base(s, Verb::attack);
+        Act act = attack();
         act.target = g.store.id(h);
         act.point = p.cell;
         add(s,
@@ -412,12 +429,12 @@ attack_choices(Session &s, std::vector<TargetChoice> &out)
                 {
                     continue;
                 }
-                Act act = base(s, Verb::attack);
+                Act act = attack();
                 act.target = g.store.id(h);
                 act.point = t;
                 add(s, things, act, act.target, t);
             }
-            Act act = base(s, Verb::attack);
+            Act act = attack();
             act.point = t;
             add(s, things, act, 0, t);
         }
@@ -469,7 +486,10 @@ choices(Session &s, const ActionInfo &a)
         {
             if (a.verb == Verb::attack)
             {
-                attack_choices(s, out);
+                attack_choices(
+                    s,
+                    out,
+                    a.name == "power_attack");
                 return out;
             }
             const Sight &seen = s.views.sight();

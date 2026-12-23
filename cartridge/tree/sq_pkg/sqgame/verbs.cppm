@@ -653,7 +653,11 @@ can(Game &g, const Act &a)
         case Verb::attack:
         {
             const Handle w = g.wielded(actor);
-            const MeleeSpec *m = melee_of(g, actor, w);
+            const MeleeSpec *m = melee_of(
+                g,
+                actor,
+                w,
+                a.maneuver.kind == ManeuverKind::power);
             if (m == nullptr)
             {
                 return refuse(
@@ -1549,7 +1553,8 @@ submit(Game &g, const Act &a)
                     g.wielded(actor),
                     target,
                     here.grid,
-                    at);
+                    at,
+                    a.maneuver);
                 r.done = sm.made;
                 r.text = !sm.made ? std::string()
                          : sm.broke

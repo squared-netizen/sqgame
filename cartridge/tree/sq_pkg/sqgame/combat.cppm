@@ -151,31 +151,6 @@ furniture_sdc_key(std::uint32_t grid) noexcept
     return grid | 0x80000000u;
 }
 
-/// What a smash did.
-struct Smash
-{
-    bool made = false;
-    /// what was hit: "object", "furniture" or "terrain"
-    std::string_view what;
-    std::int32_t taken = 0;
-    bool broke = false;
-};
-
-/// A smash (Jesse, 2026-12-23: "kind of like cdda's smash
-/// but with the weapon or unarmed natural weapons
-/// currently wielded"): the melee attack's damage, at an
-/// ordinary hit's tier (a thing does not dodge), on an
-/// object if one is given, else the cell's furniture, else
-/// its terrain.
-Smash
-smash(
-    Game &g,
-    Handle attacker,
-    Handle weapon,
-    Handle object,
-    std::uint32_t grid,
-    TileAbs t);
-
 /// A body part chosen by size shares among parts that
 /// are still there (chance as an aggregator).
 [[nodiscard]] std::int32_t
@@ -203,6 +178,10 @@ enum class ManeuverKind : std::uint8_t
     feint,
     disarm,
     trip,
+    /// Jesse, 2026-12-23: "a power attack, triple stamina
+    /// cost for double damage"; unarmed, the body's
+    /// strongest natural attack ("power kick")
+    power,
 };
 
 struct Maneuver
@@ -236,6 +215,32 @@ struct AttackResult
 [[nodiscard]] std::int32_t
 condition_term(const Game &g, Handle h);
 
+/// What a smash did.
+struct Smash
+{
+    bool made = false;
+    /// what was hit: "object", "furniture" or "terrain"
+    std::string_view what;
+    std::int32_t taken = 0;
+    bool broke = false;
+};
+
+/// A smash (Jesse, 2026-12-23: "kind of like cdda's smash
+/// but with the weapon or unarmed natural weapons
+/// currently wielded"): the melee attack's damage, at an
+/// ordinary hit's tier (a thing does not dodge), on an
+/// object if one is given, else the cell's furniture, else
+/// its terrain.
+Smash
+smash(
+    Game &g,
+    Handle attacker,
+    Handle weapon,
+    Handle object,
+    std::uint32_t grid,
+    TileAbs t,
+    Maneuver m = {});
+
 /// A melee attack: with `weapon` in hand, or the body's
 /// first natural attack when none.
 AttackResult
@@ -250,7 +255,11 @@ melee_attack(
 /// The melee attack a being would make: its wielded
 /// weapon's, or its first natural attack.
 [[nodiscard]] const MeleeSpec *
-melee_of(const Game &g, Handle attacker, Handle weapon);
+melee_of(
+    const Game &g,
+    Handle attacker,
+    Handle weapon,
+    bool power = false);
 
 /// The difficulty of a shot (resolution.md, section 5).
 [[nodiscard]] std::int32_t
@@ -967,10 +976,13 @@ smash(
     Handle weapon,
     Handle object,
     std::uint32_t grid,
-    TileAbs t)
+    TileAbs t,
+    Maneuver m)
 {
     Smash out;
-    const MeleeSpec *spec = melee_of(g, attacker, weapon);
+    const bool power = m.kind == ManeuverKind::power;
+    const MeleeSpec *spec
+        = melee_of(g, attacker, weapon, power);
     const Sheet *as = g.store.get<Sheet>(attacker);
     if (spec == nullptr || as == nullptr)
     {
@@ -978,7 +990,10 @@ smash(
     }
     out.made = true;
     const WorldId by = g.store.id(attacker);
-    g.spend_pool(attacker, false, g.tuning.melee_stamina);
+    g.spend_pool(
+        attacker,
+        false,
+        g.tuning.melee_stamina * (power ? 3 : 1));
     const Grid *gr = g.map.grid(grid);
     const bool furniture
         = object == Handle{} && gr != nullptr
@@ -1001,7 +1016,8 @@ smash(
                 h.amount
                     + as->current.modifier(Attr::strength));
         }
-        h.amount = scaled(h.amount, HitTier::hit);
+        h.amount = scaled(h.amount, HitTier::hit)
+                   * (power ? 2 : 1);
         h.pv = d.pv;
         Split sp;
         if (object != Handle{})
@@ -1192,7 +1208,11 @@ condition_term(const Game &g, Handle h)
 }
 
 const MeleeSpec *
-melee_of(const Game &g, Handle attacker, Handle weapon)
+melee_of(
+    const Game &g,
+    Handle attacker,
+    Handle weapon,
+    bool power)
 {
     if (weapon)
     {
@@ -1205,7 +1225,30 @@ melee_of(const Game &g, Handle attacker, Handle weapon)
     if (const Species *sp = g.species_of(attacker);
         sp && !sp->natural_attacks.empty())
     {
-        return &sp->natural_attacks.front();
+        if (!power)
+        {
+            return &sp->natural_attacks.front();
+        }
+        // A power attack with the body: its strongest
+        // natural attack (a kick before a fist).
+        const MeleeSpec *best = &sp->natural_attacks.front();
+        auto total = [](const MeleeSpec &m)
+        {
+            std::int32_t t = 0;
+            for (const DamageSpec &d : m.damage)
+            {
+                t += d.amount;
+            }
+            return t;
+        };
+        for (const MeleeSpec &m : sp->natural_attacks)
+        {
+            if (total(m) > total(*best))
+            {
+                best = &m;
+            }
+        }
+        return best;
     }
     return nullptr;
 }
@@ -1313,7 +1356,9 @@ melee_attack(
     bool is_counter)
 {
     AttackResult res;
-    const MeleeSpec *spec = melee_of(g, attacker, weapon);
+    const bool power = m.kind == ManeuverKind::power;
+    const MeleeSpec *spec
+        = melee_of(g, attacker, weapon, power);
     const Sheet *as = g.store.get<Sheet>(attacker);
     const Sheet *ts = g.store.get<Sheet>(target);
     const Pools *ap = g.store.get<Pools>(attacker);
@@ -1481,7 +1526,10 @@ melee_attack(
 
     // Costs and practice (the act's points are the
     // verb's).
-    g.spend_pool(attacker, false, g.tuning.melee_stamina);
+    g.spend_pool(
+        attacker,
+        false,
+        g.tuning.melee_stamina * (power ? 3 : 1));
     if (Sheet *s = g.store.get<Sheet>(attacker))
     {
         s->skills.practise(
@@ -1558,7 +1606,8 @@ melee_attack(
                         + as->current.modifier(
                             Attr::strength));
             }
-            h.amount = scaled(h.amount, res.tier);
+            h.amount = scaled(h.amount, res.tier)
+                       * (power ? 2 : 1);
             h.pv = d.pv;
             h.lethal
                 = res.tier == HitTier::critical || vital;

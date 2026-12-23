@@ -427,7 +427,18 @@ make()
                  "what it becomes when broken"),
              thickness_field(),
              dr_field(),
-             er_field()}});
+             er_field(),
+             optional(
+                 "opens_to",
+                 ref("terrain"),
+                 JsonValue{},
+                 "a door: what it becomes when opened"),
+             optional(
+                 "closes_to",
+                 ref("terrain"),
+                 JsonValue{},
+                 "an open door: what it becomes when "
+                 "closed")}});
     k.push_back(
         KindSchema{
             "furniture",

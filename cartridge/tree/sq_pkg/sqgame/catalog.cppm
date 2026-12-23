@@ -333,7 +333,11 @@ struct TileResist
     bool climbs = false;
     /// open shape: nothing to stand on
     bool open = false;
+    /// a door's other state (0: none)
+    std::uint32_t opens_to = 0;
+    std::uint32_t closes_to = 0;
     std::string id;
+    std::string description;
 };
 
 /// Every Sprint 3 record of a load, typed.
@@ -787,6 +791,17 @@ Catalog::of(const Content &content)
                 t.broken = content.number(
                     kind,
                     r.text("broken"));
+            }
+            t.description
+                = std::string(r.text("description"));
+            if (kind == "terrain")
+            {
+                t.opens_to = content.number(
+                    kind,
+                    r.text("opens_to"));
+                t.closes_to = content.number(
+                    kind,
+                    r.text("closes_to"));
             }
         }
     };

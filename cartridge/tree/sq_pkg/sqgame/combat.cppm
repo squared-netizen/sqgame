@@ -818,9 +818,30 @@ hit_cell(
         now.state
             = static_cast<std::uint8_t>(CellState::broken);
         gr->set(t, now);
+        if (g.vessels.contains(grid))
+        {
+            // The part that made the cell breaks with it.
+            for (const Handle part : g.store.with<Item>())
+            {
+                const Location &pl = g.store.place(part);
+                const ItemType *pt = g.item_of(part);
+                if (pl.kind == PlaceKind::installed
+                    && pl.grid == grid && pl.cell == t && pt
+                    && pt->part
+                    && pt->part->terrain == c.terrain)
+                {
+                    if (Resist *pr
+                        = g.store.get<Resist>(part))
+                    {
+                        pr->broken = true;
+                        pr->sdc.cur = 0;
+                    }
+                }
+            }
+            g.vessels[grid].dirty = true;
+        }
         if (hull && g.vessels.contains(grid))
         {
-            g.vessels[grid].dirty = true;
             g.note(
                 Event{
                     0,
@@ -1683,6 +1704,11 @@ ranged_attack(
     }
     const RangedSpec &r = *gt->ranged;
     const WorldId by = g.store.id(shooter);
+    // Component tables are dense: a hit can destroy a
+    // component and move another, so look these up anew
+    // after every hit.
+    static_cast<void>(gi);
+    static_cast<void>(sa);
     g.spend_pool(shooter, true, g.tuning.ranged_focus);
     bool cover_tried = false;
     for (std::int32_t s = 0; s < shots; ++s)

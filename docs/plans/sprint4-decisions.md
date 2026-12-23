@@ -120,3 +120,26 @@ be changed in play.
 23. **Species and items have no glyph fields yet**, so without a sprite
     they reach the magenta square in the debug build (the test lists them:
     the drone, the grazer, vehicle parts and a few items).
+
+## Input and actions
+
+24. **Actions.** A binding names an action from a fixed table of 36: the
+    verbs (with what each takes), the session's own (`interact`, `rest`,
+    `toggle_run`), the screens (inventory, map, log, the sheets, the
+    console, save, Settings, the Action pane, the pause menu, the two mode
+    switches) and two named for later (`use`, `activate`), which are
+    refused with a reason rather than unknown. `interact` opens a closed
+    door beside the player character or closes an open one, else picks up
+    what is on the ground here or beside.
+25. **An act that needs a whole turn's points** (opening a door costs 100)
+    when fewer are left is not refused: the turn ends there and the act
+    runs first in the next. The points left would be lost anyway with no
+    carry over, and it matches decision 28 for minds. The answer says it
+    was queued.
+26. **Swipe side.** When a swipe's own direction is unbound, the
+    neighbour it leans toward is tried first (the cross product with the
+    sector's centre says which side), then the other.
+27. **The test universe's bindings**: explore and fight, with the sketch's
+    defaults on key 1 and key 3 (hud.md) and the rest filled from the
+    verb table; the Settings key's swipes are save, console, map and log,
+    the Action pane key's are the mode switches and the two sheets.

@@ -40,3 +40,5 @@ export import sqgame.memory;
 export import sqgame.view;
 export import sqgame.session;
 export import sqgame.tileset;
+export import sqgame.input;
+export import sqgame.actions;

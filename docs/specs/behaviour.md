@@ -1,21 +1,21 @@
 # Minds and hand-written behaviour
 
-Version 1. Status: draft for Jesse (Sprint 3). Design notes 21, 7, 29;
+Version 1. Status: draft for Jesse (Sprint 3), reworked 2026-12-23 around
+his pick, "Scored offers". Design notes 21, 7, 29;
 Jesse's agent notes, phases 1 and 2 (`docs/research/agent-architecture-notes.md`,
 section 13). Parts marked "ours" are our proposals.
 
 What Sprint 3 builds of the minds: creatures' hard-coded behaviours, the
-agent controller (a domain state machine and decision trees, Jesse's
-phase 2), per-turn thinking budgets, and the trial of Focus as the
+agent mind (offers scored by utility, Jesse's pick of 2026-12-23), per-turn thinking budgets, and the trial of Focus as the
 thinking budget (note 21). Memories, beliefs at length, relationships and
 history are Sprint 9; the behaviour VM is Sprint 10.
 
 ## 1. Who thinks
 
-- **The player character** is never run by the controller (Jesse,
+- **The player character** is never run by the mind (Jesse,
   2026-12-21: "Game play IS the simulation"). Its acts come from the
   player through the same action interface ([verbs.md](verbs.md)).
-- **Agents** run the controller (section 3).
+- **Agents** run the mind of section 3.
 - **Creatures** run a `SimpleMind`: one of the engine's hard-coded
   behaviours, chosen by their species (Jesse, 2026-12-20: creatures'
   "minds are much simpiler with hard coded behaviors").
@@ -39,9 +39,14 @@ creature flees whatever hurt it (ours). Raising a creature to an agent
 swaps its `SimpleMind` for a `Mind` ([entity-model.md](entity-model.md),
 section 3).
 
-## 3. The agent controller
+## 3. The agent mind: scored offers
 
-**The Mind, in Sprint 3** (note 21's parts that the controller reads):
+Jesse picked "Scored offers" (2026-12-23) over his earlier state machine
+and decision trees ("i was only suggesting"). Research and reasons:
+[../research/mind-architecture.md](../research/mind-architecture.md).
+Everything in this section beyond that choice is ours.
+
+**The Mind, in Sprint 3** (note 21's parts that the mind reads):
 
 | Part | Sprint 3 contents |
 | --- | --- |
@@ -51,74 +56,101 @@ section 3).
 | tier | background, named, Cast, player (note 21) |
 | seen | the last place it saw or heard each actor, by world id, this turn and the last (ours: a stand-in for Sprint 9's memories, so it acts on what it perceived, not on the world's truth) |
 
-**Domains** (note 21): survival, work, trade, social, combat, rest,
-travel. The domain state machine is engine code (ours). Sprint 3 builds
-combat, survival (fleeing and hiding), rest and travel; the others idle.
-Transitions (ours): a hostile seen moves an agent to combat if `bravery`
-plus its odds is 0 or more, else to survival; no hostile seen or heard for
-10 turns returns it to its goal's domain.
+**Signals.** Everything the mind can weigh is a named integer signal from
+an engine list: each trait, fear, anger, a pool's band, HP per-mille,
+`hostiles_seen`, `allies_seen`, `odds` (its own threat against the
+hostiles it sees, in steps of the resolution scale), `distance_to`
+(target, in steps), `in_cover`, `ordered`, `has_ranged_ready`. A universe
+that adds a trait adds a signal; nothing else changes. Sprint 9 adds
+memories and relationships as signals ("trust in Mara").
 
-**Decision trees as data** (ours; the open question below): a tree is a
-record (kind `behaviour`) for one domain, made of engine node types,
-engine conditions and engine verbs, so a universe can write and change
-its people's behaviour without engine code, as EasyRPG does with events,
-and the VM can later stand in for a tree (note 25).
+**Offers.** Candidate acts come from what the agent perceives and wants,
+not from a fixed list per agent:
+
+| Source | Offers in Sprint 3 |
+| --- | --- |
+| a hostile seen | `attack`, `fire`, `throw`, `aim` at it; `move` toward it |
+| a hostile seen or heard | `move` away (flee), taking cover via a cover cell |
+| a cover cell in sight | `move` to it |
+| an order | the ordered act, in band `order` |
+| a goal | its verb on its target, in band `goal` |
+| the agent itself | `wait`, `first_aid` on itself, `stance` |
+| idle | `wander` near its post, `wait` |
+
+An offer is a record (kind `offer`) naming its source, a verb and target
+from the verb table ([verbs.md](verbs.md)), a band and its
+considerations. Items, places and beings name the offers they make, so new
+content brings its own behaviour (The Sims' advertisements, Versu's
+practices). Each offer is checked with `can` before scoring, so an offer
+the agent can't take never wins.
+
+**Considerations.** One signal through an integer curve, times a weight:
 
 ```json
 {
-  "kind": "behaviour",
-  "id": "soldier.combat",
-  "domain": "combat",
-  "tree": { "select": [
-    { "if": { "hp_below": 300 }, "then": { "act": "move", "target": "away_from_attacker" } },
-    { "if": { "has": "ranged_ready" },
-      "then": { "score": [
-        { "act": "fire", "target": "nearest_hostile", "base": 50,
-          "traits": { "bravery": 20 } },
-        { "act": "move", "target": "nearest_cover", "base": 30,
-          "traits": { "bravery": -30 } } ] } },
-    { "act": "attack", "target": "nearest_hostile" } ] }
+  "kind": "offer",
+  "id": "core.attack_hostile",
+  "source": "hostile_seen",
+  "act": "attack",
+  "target": "source",
+  "band": "emergency",
+  "base": 400,
+  "considerations": [
+    { "signal": "bravery", "curve": [[-100, 0], [0, 500], [100, 1000]], "weight": 300 },
+    { "signal": "odds",    "curve": [[-6, 0], [0, 500], [6, 1000]],     "weight": 400 },
+    { "signal": "hp_permille", "curve": [[0, 0], [300, 200], [1000, 1000]], "weight": 200 },
+    { "signal": "distance_to", "curve": [[1, 1000], [10, 0]],           "weight": 100 }
+  ]
 }
 ```
 
-- **Node types:** `select` (the first child whose `if` holds), `score`
-  (the child with the highest utility), `act` (a verb, a target, and
-  parameters).
-- **Utility** = `base` + the sum of each trait times its weight / 100 +
-  the same for state values; ties go to the first child (ours).
-- **Conditions** are an engine list with integer parameters (ours):
-  `hp_below`, `pool_band`, `sees_hostile`, `heard_hostile`, `has`,
-  `in_reach`, `ally_down`, `ordered`, `outnumbered`.
-- **Targets** are an engine list (ours): `nearest_hostile`,
-  `weakest_hostile`, `attacker`, `order_target`, `nearest_cover`,
-  `away_from_attacker`, `self`.
-- An agent template names a tree per domain; every act a tree picks
-  goes through `can` and `submit` like the player's ([verbs.md](verbs.md)).
+- A curve is a list of integer points, read piecewise linear between
+  them and flat beyond the ends; its output is per-mille.
+- An offer's score is `base + sum(curve(signal) * weight / 1000)`, all
+  integers.
+- **Bands** come first (Kevin Dill's dual utility): reflex, emergency,
+  order, need, goal, idle. The mind takes the highest band that has any
+  offer it can take, then the best score inside it. So fleeing a fight
+  beats tidying up, whatever the scores.
+- **Ties** go to the offer listed first, then the lower target world id,
+  so the same state always gives the same choice. No dice (Jesse,
+  "No dice").
 
-**Open for Jesse:** he called the state machine and trees "only
-suggesting" (2026-12-23) and asked for our own design. Our proposal,
-offers scored by utility with HTN-style plans later, is in
-[../research/mind-architecture.md](../research/mind-architecture.md); this
-section is rewritten once he picks.
+**Domains** (note 21's survival, work, trade, social, combat, rest,
+travel) stay, as the filter on which offers are scored, not a hand-wired
+state machine. Each offer belongs to a domain; while hostiles are seen
+the mind scores combat and survival offers and its reflexes; otherwise
+the domain of its top goal. The domain changes when a winning offer
+belongs to another one, so no transitions are written (ours). Sprint 3
+fills combat, survival, rest and travel.
+
+**Plans** for long goals (a task broken into subtasks, HTN style, as data)
+come in Sprint 9 with practices, dramas and relationships. Sprint 3's
+goals are single acts.
+
+Every act the mind picks goes through `can` and `submit`, like the
+player's ([verbs.md](verbs.md)).
 
 ## 4. Squad orders
 
 Jesse (2026-12-22, "Orders"): a squadmate keeps its own mind and gets
-orders. An `order` act ([verbs.md](verbs.md)) puts a goal at the top of
-the squadmate's list; its trees read it through `ordered` and
-`order_target`. A squadmate refusing an order is our suggestion and waits
+orders. An `order` act ([verbs.md](verbs.md)) gives the squadmate an
+offer in band `order`, which beats its own needs and goals but not its
+reflexes or an emergency (ours). A squadmate refusing an order is our suggestion and waits
 for morale (Sprint 9).
 
 ## 5. Thinking budgets and Focus
 
-**Budgets** are counted, not timed (note 21's test): a step is one tree
-node visited or one path-search node expanded. Per turn (ours):
+**Budgets** are counted, not timed (note 21's test): a step is one offer
+scored or one path-search node expanded. Per turn (ours):
 background 32, named 128, Cast 512.
 
-**Fast and slow** (note 21's modes): fast thinking re-runs last turn's
-chosen branch while its conditions still hold, and costs nothing (habit).
-Slow thinking walks the tree from the root and plans paths, and costs
-budget steps.
+**Fast and slow** (note 21's modes): fast thinking repeats last turn's
+winning offer while it is still on offer, still passes `can` and nothing
+new is seen, and costs nothing (habit). Slow thinking gathers and scores
+the offers and plans paths, and costs budget steps. A background agent
+scores only its top band's offers; when its budget runs out, the best
+offer scored so far wins (ours).
 
 **The Focus trial** (note 21, "To try in Sprint 3"): slow thinking spends
 Focus, 1 per 32 steps (ours). A strained agent's budget halves; an
@@ -134,8 +166,9 @@ attacks, study), never for thinking, since the player does the thinking
 
 ## 6. Decision traces
 
-Each controller-run decision keeps a trace (note 19): the domain, the
-path through the tree, each condition's answer and each score. The last 8
+Each decision keeps a trace (note 19), the score sheet: the domain, the
+band, every offer scored, each consideration's signal, curve output and
+weight, each score and the winner. The last 8
 per agent are kept in RAM, not saved (ours), for tests now and the agent
 inspector later.
 
@@ -146,20 +179,26 @@ a named agent's under 8 KB (without Sprint 9's memories and ties).
 
 ## 8. Tests
 
-- Over a long headless run, the controller never produces an act for the
+- Over a long headless run, the mind never produces an act for the
   player character.
 - No agent passes its tier's budget in any turn.
 - Bravery matters: over many seeded starts, agents with bravery 80 stay
   and fight measurably more often than agents with bravery -80, who flee
   (a statistical test, as note 21 says, not replay).
 - An agent that hasn't seen or heard a hidden enemy doesn't target it.
-- The same act from a tree and from the player is accepted or refused
+- The same act from the mind and from the player is accepted or refused
   alike.
+- Bands: an agent with an order and a hostile in reach attacks (emergency
+  beats order); with an order and no hostile, it obeys.
+- The same state gives the same choice every time, and the trace's
+  scores add up to the winner's score.
+- A universe that adds a trait and one consideration on an existing offer
+  changes choices without any other edit.
 - A creature with `flee_below` 250 flees once its HP drops under a
   quarter.
 - **The fight (the plan's done-when, our reading):** a test campaign
   plays out, headless and turn by turn, a fight between two agents with
-  hand-written trees and one between an agent and a creature, and tests
+  data offers and one between an agent and a creature, and tests
   check that it ends (a death, an incapacitation or a flight), every act
   was valid, every point of damage is accounted for, and each step can be
   explained from its trace. We read the plan's "two creatures" as any two
@@ -168,5 +207,6 @@ a named agent's under 8 KB (without Sprint 9's memories and ties).
 
 ## 9. Versions
 
-This is behaviour 1. A tree's node types, conditions and targets are
-engine lists; adding one raises the version.
+This is behaviour 1. Signals, bands, offer sources and domains are
+engine lists; adding one raises the version. Offers and curves are
+universe data.

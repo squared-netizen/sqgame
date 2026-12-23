@@ -1,6 +1,7 @@
 # Tileset and animation format
 
-Version 1. Status: draft for Jesse (Sprint 4). Design note 17;
+Version 1. Status: accepted 2026-12-23 (Jesse, "Accept tileset"),
+including the parts marked ours. Design note 17;
 [data-format.md](data-format.md), [cartridges.md](cartridges.md). Parts
 marked "ours" are our proposals. Research:
 [../research/sprint4-tiles-rendering.md](../research/sprint4-tiles-rendering.md)

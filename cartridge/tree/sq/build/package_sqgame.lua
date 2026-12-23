@@ -8,7 +8,7 @@
 local dir = "sq_pkg/sqgame/"
 local srcs = {}
 for _, f in ipairs({"units", "ids", "places", "schema", "kinds", "records",
-                    "cartridge", "coords", "map", "sqgame"}) do
+                    "cartridge", "coords", "map", "turns", "sqgame"}) do
   srcs[#srcs + 1] = dir .. f .. ".cppm"
 end
 return {

@@ -45,6 +45,7 @@ specs in [docs/specs/](docs/specs/README.md):
 | `sqgame.cartridge` | manifests, versions, load order, reading packaged | cartridges |
 | `sqgame.coords` | typed points by scale and origin, conversions, wrapping, distance | coordinate ladder |
 | `sqgame.map` | 8-byte cells, chunks, grids nested in grids, shapes, the bubble | map model |
+| `sqgame.turns` | the clock, the actor queue by speed, timed events, background work landing at turn boundaries | design note 6 |
 
 ```sh
 sqmake test       # the engine's tests (test/*_test.cpp) and the Lua tools'

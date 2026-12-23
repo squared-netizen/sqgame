@@ -260,6 +260,49 @@ walking()
 }
 
 void
+diagonals_alternate()
+{
+    // Diagonals alternate normal and double cost, the
+    // tabletop rule (Jesse, Dec 23: "do alternating").
+    // Straight steps keep the count; any other act or a
+    // turn without a step resets it (ours).
+    Arena a;
+    Game &g = *a.game;
+    const Handle m = a.human(10, 10, 1);
+    auto st = [&]() -> ActorState &
+    {
+        return *g.store.get<ActorState>(m);
+    };
+    auto step = [&](std::int32_t h)
+    {
+        st().points = 1000;
+        Act s = a.act(Verb::move, m);
+        s.param = h;
+        return submit(g, s).cost;
+    };
+    CHECK_EQ(step(3), 71);
+    CHECK_EQ(step(3), 142);
+    CHECK_EQ(step(1), 71);
+    CHECK_EQ(step(2), 71);
+    // A straight step between keeps the count.
+    CHECK_EQ(step(5), 142);
+    CHECK_EQ(step(7), 71);
+    // Another act resets it.
+    st().points = 1000;
+    CHECK(!submit(g, a.act(Verb::wait, m)).refused);
+    CHECK_EQ(step(1), 71);
+    // A turn without a step resets it.
+    begin_turn(g, m);
+    begin_turn(g, m);
+    CHECK_EQ(step(1), 71);
+    CHECK_EQ(step(5), 142);
+    // The flag is on the entity, so a save keeps it.
+    CHECK(st().diagonal_used == false);
+    CHECK_EQ(step(1), 71);
+    CHECK(st().diagonal_used);
+}
+
+void
 no_bumping()
 {
     Arena a;
@@ -551,6 +594,7 @@ main()
     same_for_everyone();
     costs_and_debt();
     walking();
+    diagonals_alternate();
     no_bumping();
     footprint_moves();
     items();

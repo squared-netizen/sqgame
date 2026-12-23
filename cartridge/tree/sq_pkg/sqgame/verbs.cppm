@@ -401,8 +401,35 @@ occupied(
 
 } // namespace
 
+namespace
+{
+
+Step
+step_raw(Game &g, Handle actor, std::int32_t h, bool run);
+
+} // namespace
+
 Step
 step_to(Game &g, Handle actor, std::int32_t h, bool run)
+{
+    Step s = step_raw(g, actor, h, run);
+    // Diagonals alternate: the first of a walk costs as a
+    // straight step, the next double, and so on (Jesse,
+    // Dec 23: "like a tabletop", "do alternating").
+    const ActorState *st = g.store.get<ActorState>(actor);
+    if (s.to && h >= 0 && h < 8 && (h & 1) != 0 && st
+        && st->diagonal_used)
+    {
+        s.cost = s.cost * 2;
+    }
+    return s;
+}
+
+namespace
+{
+
+Step
+step_raw(Game &g, Handle actor, std::int32_t h, bool run)
 {
     Step s;
     const Location here = g.store.place(actor);
@@ -523,9 +550,10 @@ step_to(Game &g, Handle actor, std::int32_t h, bool run)
     }
     s.to = to;
     s.cost = base * mc / 100;
-    // A diagonal step is one step (Chebyshev), as CDDA.
     return s;
 }
+
+} // namespace
 
 namespace
 {
@@ -1401,6 +1429,11 @@ submit(Game &g, const Act &a)
     }
     ActorState *st = g.store.get<ActorState>(actor);
     r.cost = c.cost;
+    if (a.verb != Verb::move && st)
+    {
+        // Any other act ends a walk's diagonal count.
+        st->diagonal_used = false;
+    }
     g.note(
         Event{
             0,
@@ -1429,6 +1462,11 @@ submit(Game &g, const Act &a)
                 = step_to(g, actor, a.param, a.param2 != 0);
             g.store.move(actor, *s.to);
             st->moved_this_turn = true;
+            if (a.param >= 0 && a.param < 8
+                && (a.param & 1) != 0)
+            {
+                st->diagonal_used = !st->diagonal_used;
+            }
             if (s.to->grid != here.grid)
             {
                 g.note(
@@ -1802,6 +1840,10 @@ begin_turn(Game &g, Handle h)
     // Debt comes off; unspent points don't carry.
     st->points = budget + std::min(st->points, 0);
     st->recoil /= 2;
+    if (!st->moved_this_turn)
+    {
+        st->diagonal_used = false;
+    }
     st->moved_this_turn = false;
     st->reaction_term = 0;
     if (st->activity)

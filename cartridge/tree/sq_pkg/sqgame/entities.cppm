@@ -406,6 +406,13 @@ struct ActorState
     std::int32_t reaction_term = 0;
     bool moved_this_turn = false;
     bool running = false;
+    /// its next diagonal step is the second of a pair and
+    /// costs double: diagonals alternate normal and double
+    /// cost, the tabletop rule (Jesse, Dec 23: "do
+    /// alternating"). Straight steps keep the count; any
+    /// other act, or a turn without a step, ends the walk
+    /// and resets it (ours).
+    bool diagonal_used = false;
     std::optional<Activity> activity;
     /// a squad leader whose orders it takes (0: none)
     WorldId leader = 0;
@@ -1693,7 +1700,8 @@ Store::write() const
             w.u8(
                 static_cast<std::uint8_t>(
                     (x->moved_this_turn ? 1 : 0)
-                    | (x->running ? 2 : 0)));
+                    | (x->running ? 2 : 0)
+                    | (x->diagonal_used ? 4 : 0)));
             w.u8(x->activity ? 1 : 0);
             if (x->activity)
             {
@@ -1958,6 +1966,7 @@ Store::read(std::span<const std::byte> bytes)
                     const std::uint8_t f = r.u8();
                     x.moved_this_turn = (f & 1) != 0;
                     x.running = (f & 2) != 0;
+                    x.diagonal_used = (f & 4) != 0;
                     if (r.u8() != 0)
                     {
                         Activity a;

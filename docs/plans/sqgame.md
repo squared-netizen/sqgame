@@ -734,7 +734,8 @@ hand, the game loop.
   console (`sq.console`), the model's thread and snapshots, so Sprint 4
   builds on them.
 - All five accepted 2026-12-23 (PRs 170 to 181), with Jesse's answers:
-  walking steps run into debt ("Yes, step debt"); the test game is "a
+  walking steps run into debt ("Yes, step debt"); diagonal steps
+  alternate normal and double cost ("do alternating"); the test game is "a
   small compound outside" the frontier fortress town; CDDA tiles in
   development builds only, licensed tiles and a SpriteStudio-inspired
   sprite editor in Sprint 8; 43 bindings with "One button type to rule

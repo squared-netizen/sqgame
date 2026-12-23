@@ -42,7 +42,7 @@ Commands search (Sprint 5).
 | system | the owning system's note number (`7` entities) |
 | help | one line |
 | arguments | a list, each with a name, a type and whether it may be left out |
-| build | `player` (in the player's console) or `debug` (debug build only) |
+| build | debug only (Jesse, 2026-12-23: release strips all debug code) |
 | handler | runs on the model's thread at a turn boundary |
 
 **Argument types**, all whole numbers or names (ours, from Jesse's
@@ -75,22 +75,28 @@ integers rule; no real numbers):
   tap does (player-app.md, section 5); **closing it** changes nothing
   else (ours, libGDX issue 56).
 
-## 4. The player's console
+## 4. Which builds have it
 
-Simple, as Jesse asked:
+Jesse, 2026-12-23: "A release build of the player strips out all the
+debug code." and "A debug build includes the console". So:
 
-- **Opened** from Settings, or with a three-finger tap or the `` ` `` key
-  once "Console" is on in Settings (squared's own gestures, ours).
-- **Turned off by a campaign** with `"console": false` in its manifest's
-  settings; then it cannot be opened in the player build (note 19). The
-  debug build always has it.
-- **Commands in the player build** (ours): `help`, `clear`, `close`,
-  `save`, `stats` (RAM, frame time, turn time), `time` (the game date),
-  `log_level`, `bindings`, `copy` (squared's).
+- **The debug build of the player** (on Jesse's phone, and sqIDE's test
+  play) has the console with every command in section 5. That is the
+  "simple in-game debug console" of his Sprint 4 note (our reading).
+- **The release build has no console**: the registry, the console and
+  every command are compiled out, not hidden (squared's `CONSOLE=0`
+  links none of it).
+- **Opened** with a three-finger tap or the `` ` `` key (squared's own
+  gestures).
+- What players of a release build need from the console's old list
+  (saving, the game date, crash logs) lives in the pause menu and
+  Settings instead ([player-app.md](player-app.md)).
 
 ## 5. The debug build's commands, Sprint 4
 
-Complete control starts with these (ours; more come with each system):
+Complete control starts with these (ours; more come with each system),
+with squared's built-ins (`help`, `clear`, `close`, `copy`) and `save`,
+`stats` (RAM, frame time, turn time) and `time`:
 
 | Command | Arguments | Does |
 | --- | --- | --- |
@@ -120,8 +126,8 @@ Complete control starts with these (ours; more come with each system):
   its effect and its refusal for a bad argument.
 - Completion offers each kind's ids from the catalog.
 - A command typed mid-activity runs at the next boundary, never mid-turn.
-- With the campaign's `"console": false`, the player build cannot open
-  the console by any gesture or key; the debug build can.
+- A release build has no console symbol and opens nothing on a
+  three-finger tap or the `` ` `` key; the debug build opens it.
 - Ten thousand lines sent from another thread in one second: no line is
   lost past the scrollback's size and nothing crashes.
 - The declarations written for sqIDE list the same commands as `help`.

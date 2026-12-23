@@ -1,7 +1,8 @@
 # The player program, its screens and the game loop
 
 Version 1. Status: accepted 2026-12-23 (Jesse, "Accept player program"),
-including the parts marked ours. Design notes 16, 17, 18,
+including the parts marked ours; builds, crash logs and cartridge import
+added the same day from his words. Design notes 16, 17, 18,
 15 and 28; the plan's Sprint 4. Parts marked "ours" are our proposals.
 Research: [../research/sprint4-tiles-rendering.md](../research/sprint4-tiles-rendering.md)
 and [../research/sprint4-console-touch.md](../research/sprint4-console-touch.md).
@@ -28,8 +29,8 @@ squared's App and Stage.
 
 | Build | Flags | Console | Use |
 | --- | --- | --- | --- |
-| Player | `-O3`, LTO | the player's console ([commands.md](commands.md)), off when the campaign turns it off | what Jesse plays |
-| Debug | `-Og`, symbols, sanitizers on request | every command | sqIDE's test play (Sprint 5) |
+| Release | `-O3`, LTO | none: every line of debug code is compiled out (Jesse, 2026-12-23) | what players get |
+| Debug | `-Og`, symbols, sanitizers on request | the console with every command ([commands.md](commands.md)) | Jesse's test builds on the phone, sqIDE's test play (Sprint 5) |
 
 - One app, `sqgame`, written against `import squared;`: `squared_main`
   pushes the title screen and starts the model (ours, from squared's
@@ -38,6 +39,26 @@ squared's App and Stage.
   same app for tests on the cloud machine (ours).
 - The engine library is the package that Sprints 2 and 3 built; the app is
   a new `sq_app` in the sqgame cartridge (ours).
+
+- **Release strips debug code** (Jesse, 2026-12-23): "A release build of
+  the player strips out all the debug code." The console, its commands,
+  the inspectors and decision traces exist only in the debug build (ours
+  for the list).
+- **Crash logs** (Jesse, same message): "Debug crash logs can be exported
+  to shared storage from settings." Both builds keep a small crash log
+  in the app's own storage, and Settings has **Export crash logs**, which
+  writes them to a folder the player picks in shared storage (ours: the
+  crash log itself is kept in release, as it is not debug tooling; the
+  debug build's log is fuller).
+- **Cartridges in shared storage** (Jesse, same message): "cartridges will
+  need to start in shared storage and be imported / exported." Universes,
+  campaigns and add-ons are `.sq` files the player puts in shared storage;
+  **Import** copies one into the app's own storage, where the game reads
+  it packaged, and **Export** writes one back out. Saves are cartridges
+  too (save-format.md), so a save can be exported and imported the same
+  way (ours). On Android both go through the system's file picker, never
+  a storage permission (ours), using squared's file dialog
+  (`sq.dialogs`).
 
 ## 2. Threads
 
@@ -81,12 +102,13 @@ restyle (ours):
 
 | Screen | Holds | Leads to |
 | --- | --- | --- |
-| Title | Continue (the newest save), New game, Load, Settings, Quit | the rest |
+| Title | Continue (the newest save), New game, Load, Cartridges, Settings, Quit | the rest |
+| Cartridges | the imported universes, campaigns, add-ons and saves; Import and Export | back |
 | New game | the installed universes and campaigns, each campaign under its universe; Start | play |
 | Load | save slots, newest first: character, campaign, game date, real date | play |
 | Play | the map canvas (a custom node) under the HUD ([hud.md](hud.md)) | pause menu, sheets, console |
 | Pause menu | Resume, Save, Settings, Quit to title | title |
-| Settings | squared's default settings plus the game's: bindings, animation speed, texture budget, autosave interval | back |
+| Settings | squared's default settings plus the game's: bindings, animation speed, texture budget, autosave interval, Export crash logs | back |
 
 - **Character creation is not in Sprint 4** (ours): New game starts the
   campaign's own player character. Jesse's "Fallout 3 style" origin story
@@ -200,6 +222,11 @@ Automated, on the desktop build:
 - An activity stops for each interruption in section 5.
 - Background then foreground: a save is written and no turn passed.
 - A save from an older campaign version is refused with its reason.
+- A release build contains no console or debug command (its symbols are
+  checked after linking).
+- A cartridge imported from shared storage, then exported, is byte for
+  byte the same file.
+- Export crash logs writes the newest crash log where the player picked.
 
 On the phone, a manual list (note 18): every screen reached and left with
 one hand; the game from title to a reloaded save with one hand; the

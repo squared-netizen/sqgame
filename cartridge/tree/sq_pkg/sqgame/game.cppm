@@ -140,6 +140,8 @@ public:
     /// the local space grid (0: none) and the vessel it
     /// was made around
     std::uint32_t local_space = 0;
+    /// the space offset local space's origin stands for
+    std::array<std::int64_t, 3> local_origin_mm{};
 
     /// Add to the log.
     void
@@ -690,6 +692,14 @@ Game::move_cost(std::uint32_t grid, TileAbs t) const
     const TileResist &tr = catalog.terrain(c.terrain);
     if (tr.move_cost <= 0)
     {
+        // In space an open cell is floated through (ours:
+        // a spacewalk costs a step, as on a floor).
+        const Grid *g = map.grid(grid);
+        if (tr.open && g != nullptr
+            && g->kind() == GridKind::space)
+        {
+            return 100;
+        }
         return 0;
     }
     if (c.state

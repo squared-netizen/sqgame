@@ -27,3 +27,5 @@ export import sqgame.catalog;
 export import sqgame.entities;
 export import sqgame.game;
 export import sqgame.combat;
+export import sqgame.vessels;
+export import sqgame.verbs;

@@ -1,7 +1,7 @@
 # Verb table and acts
 
-Version 1. Status: draft for Jesse (Sprint 3), with his notes of
-2026-12-23 folded in ([../research/verbs-notes.md](../research/verbs-notes.md)). Design notes 29, 16, 21.
+Version 1. Status: accepted 2026-12-23 (Jesse, "Accept verbs"), including
+the parts marked ours, with his notes of 2026-12-23 folded in ([../research/verbs-notes.md](../research/verbs-notes.md)). Design notes 29, 16, 21.
 Parts marked "ours" are our proposals, including every cost. Step costs and
 action point debt fixed 2026-12-23 to match the accepted attributes spec.
 

@@ -89,8 +89,9 @@ with "Limit plus risk".
   controls' skill, against difficulty `10 + 3 * steps_over + velocity / 5`
   (ours). Outcome 1 or more: the turn happens. 0: it doesn't (wasted
   effort). Negative: a **skid**: the vehicle slides half its velocity
-  along its old heading, its heading moves one step at random, and its
-  velocity halves (ours).
+  along its old heading, its heading moves one step further than the turn
+  tried (it spins out), and its velocity halves (ours). No chance is
+  involved (Jesse, "No dice").
 
 ## 5. Crashes
 
@@ -164,7 +165,8 @@ Ours, for Sprint 3:
 - A vehicle's stats equal the sums of its parts; removing a wheel lowers
   them by its share; a broken engine stops counting.
 - A vehicle turns one 45-degree step at a time, never more than its
-  limit without a check; at speed the limit falls; a failed check skids.
+  limit without a check; at speed the limit falls; a failed check skids,
+  and the same failure from the same state always skids the same way.
 - A snap-turn craft keeps its limit at every speed.
 - Coasting on the ground slows by 1 a turn; in space it doesn't.
 - A vehicle hits a wall: both take damage by mass and velocity, and a

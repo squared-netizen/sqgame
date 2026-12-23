@@ -1,7 +1,8 @@
 # Items, pockets and wear
 
-Version 1. Status: draft for Jesse (Sprint 3). Design notes 8, 11, 10;
-Jesse's "Roles" (2026-12-22). Parts marked "ours" are our proposals.
+Version 1. Status: accepted 2026-12-23 (Jesse, "Accept items"), including
+the parts marked "ours". Sprint 3. Design notes 8, 11, 10; Jesse's "Roles"
+(2026-12-22).
 
 The item record and its roles, stacks, pockets, wearing and wielding:
 what Sprint 3 needs for weapons, armour, ammunition, containers and the

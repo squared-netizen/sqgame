@@ -110,17 +110,22 @@ minimap) are tapped, not swiped (our reading).
 
 ## 5. Tapping the map
 
-- **Tap a cell: walk there** along a route (A*, note 13) through cells the
-  player character has seen or remembers, as an activity that the
-  interruptions in player-app.md stop. The route shows with an X on the
-  end cell while the walk goes on, and any tap stops it (ours; we read the
-  sketch's "acts as tapping 'X'" as the X marking where the walk ends).
-- **Tap a being or an item: never an attack or a pick-up.** Movement is the
-  only act that is not deliberate (Jesse, verbs.md), so a tap on a being
-  walks to the nearest cell beside it and stops; a tap on an item walks
-  onto it and stops (ours).
-- **Long press a cell:** inspect it (`x`, verbs.md), the same as the
-  inspect binding.
+- **Tap a cell: inspect it, tap again to walk** (Jesse, 2026-12-23:
+  "Inspect, tap again to walk"; his sketch: "tapping any tile on the
+  screen acts as tapping 'X' and navigating to that tile"). The first tap
+  says what the cell holds (the inspect verb, `x`, verbs.md) in the log
+  and shows the route there with an X on the end cell. A second tap on the
+  same cell walks along the route (A*, note 13, through cells the player
+  character has seen or remembers), as an activity that the interruptions
+  in player-app.md stop. A tap on another cell inspects that one instead;
+  any tap while walking stops the walk (ours).
+- **Inspect is free:** looking costs no points and passes no time (ours,
+  as CDDA's look).
+- **Being and items: never an attack or a pick-up.** Movement is the only
+  act that is not deliberate (Jesse, verbs.md), so a second tap on a being
+  walks to the nearest cell beside it and stops; on an item, walks onto it
+  and stops (ours).
+- **Long press a cell:** the full inspect sheet for it (ours).
 - **Drag:** moves the view after the finger travels half a cell (Shattered
   Pixel Dungeon); the view springs back to the player character at the
   next act (ours).
@@ -180,6 +185,8 @@ A **binding set** is a record (kind `binding_set`) per mode:
   centres, edges and inside the dead zone give the right result, in
   integers.
 - A mode switch changes bindings and keeps a target being chosen.
+- One tap on a cell inspects it and walks nowhere; a second tap on the
+  same cell walks; a tap elsewhere inspects that cell instead.
 - A tap on a hostile never attacks; a tap on an item never picks it up.
 - A blocked verb shows its reason and costs no points.
 - The mirrored layout keeps every panel on screen.

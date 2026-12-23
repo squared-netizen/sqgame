@@ -53,7 +53,7 @@ and [../research/sprint4-tiles-rendering.md](../research/sprint4-tiles-rendering
 | The player program, screens and the game loop | [player-app.md](player-app.md) | 1 | accepted 2026-12-23, the test compound outside the frontier fort |
 | The bubble view: sight, memory and the snapshot | [bubble-view.md](bubble-view.md) | 1 | accepted 2026-12-23 |
 | Tileset and animation format | [tileset.md](tileset.md) | 1 | accepted 2026-12-23, CDDA tiles in development builds only |
-| HUD layout, gestures and bindings | [hud.md](hud.md) | 1 | draft |
+| HUD layout, gestures and bindings | [hud.md](hud.md) | 1 | accepted 2026-12-23: 43 bindings, one button type, tap to inspect, the look pane |
 | Command registry and the player's console | [commands.md](commands.md) | 1 | draft |
 
 ## Rules for every spec

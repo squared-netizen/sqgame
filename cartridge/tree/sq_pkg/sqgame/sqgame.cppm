@@ -20,3 +20,5 @@ export import sqgame.turns;
 export import sqgame.payload;
 export import sqgame.chunks;
 export import sqgame.save;
+export import sqgame.chance;
+export import sqgame.rules;

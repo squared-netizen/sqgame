@@ -1,6 +1,7 @@
 # Attributes, derived values and pools
 
-Version 1. Status: draft for Jesse (Sprint 3). Design notes 29, 7, 10,
+Version 1. Status: accepted 2026-12-23 (Jesse, "Accept attributes"),
+with his scale, modifier and formulas, and the parts marked ours. Sprint 3. Design notes 29, 7, 10,
 21; Jesse's core attributes (`docs/research/core-attributes-notes.md`),
 pointwells (`docs/research/pointwells-notes.md`) and Focus and Stamina
 notes (`docs/research/focus-stamina-combat-notes.md`). Parts marked

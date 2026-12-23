@@ -33,7 +33,7 @@ code (as he chose for Sprint 2, "Sprint 2 specs first").
 | Spec | File | Version | Status |
 | --- | --- | --- | --- |
 | Entity model, with footprints | [entity-model.md](entity-model.md) | 1 | accepted 2026-12-23 ("Accept entity model") |
-| Attributes, derived values and pools | [attributes.md](attributes.md) | 1 | draft |
+| Attributes, derived values and pools | [attributes.md](attributes.md) | 1 | accepted 2026-12-23 ("Accept attributes"), with his scale and formulas |
 | Skills, proficiencies and outcomes | [skills.md](skills.md) | 1 | draft |
 | Resolution functions: checks, attacks and reactions | [resolution.md](resolution.md) | 1 | draft |
 | Damage types and armour | [damage.md](damage.md) | 1 | draft |

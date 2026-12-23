@@ -1,6 +1,7 @@
 # The bubble view: sight, map memory and the published snapshot
 
-Version 1. Status: draft for Jesse (Sprint 4). Design notes 14, 17, 3, 28;
+Version 1. Status: accepted 2026-12-23 (Jesse, "Accept bubble view"),
+including the parts marked ours. Design notes 14, 17, 3, 28;
 [map-model.md](map-model.md), [coordinates.md](coordinates.md). Parts
 marked "ours" are our proposals. Research:
 [../research/sprint4-tiles-rendering.md](../research/sprint4-tiles-rendering.md).

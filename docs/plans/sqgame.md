@@ -733,6 +733,15 @@ hand, the game loop.
   `docs/research/sprint4-tiles-rendering.md`); squared already has the
   console (`sq.console`), the model's thread and snapshots, so Sprint 4
   builds on them.
+- All five accepted 2026-12-23 (PRs 170 to 181), with Jesse's answers:
+  walking steps run into debt ("Yes, step debt"); the test game is "a
+  small compound outside" the frontier fortress town; CDDA tiles in
+  development builds only, licensed tiles and a SpriteStudio-inspired
+  sprite editor in Sprint 8; 43 bindings with "One button type to rule
+  them all", the minimap between Settings and the Action pane; a tap
+  inspects a cell in CDDA's look pane, a second tap walks; release builds
+  strip all debug code, debug builds include the console; crash logs and
+  cartridges move through shared storage.
 
 ### Sprint 5: The editor runs the game
 

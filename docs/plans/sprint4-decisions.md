@@ -103,7 +103,8 @@ be changed in play.
     universe, one 512 by 480 page), repacked from CDDA's 14,272-pixel-tall
     sheets onto pages of at most 2048, with a CC BY-SA notice beside them.
     The debug player bundles `dev/tiles/ultica/`; a release build refuses
-    any folder holding that notice.
+    any folder holding that notice. (Replaced by decision 49: the art is no
+    longer in the repo.)
 19. **The index is a file of its own**, `tilesets/<id>/tileset.json`, read
     by `sqgame.tileset` with its own checks. The record of kind `tileset`
     names it (its cell size, its folder, and `debug_only`). The record
@@ -231,3 +232,23 @@ be changed in play.
     the HUD's own panels are dark greys that match it. Settings > Look
     still offers the others. The app adds squared's Settings screen
     itself, as squared's Settings registers only its view (PR 191).
+49. **No CDDA art in the repo** (Jesse, 2026-12-23: "Just sqgame, do
+    both"): `dev/tilesets/`, `dev/tiles/`, `tools/compose.lua`,
+    `tools/tilesets.lua` and `tools/cdda_tileset.lua` are removed going
+    forward (history kept), and LICENSE is plain MIT. `tools/dev_tiles.lua`,
+    written fresh from this spec, fetches CDDA-Tilesets at commit 967a92b0
+    (gfx/UltimateCataclysm only, a partial sparse clone into
+    `build/cdda-tilesets/`) or reads a checkout on the device, and packs the
+    37 sprites `dev/cdda-map.json` names into `dev/tiles/ultica/`, which git
+    ignores. It reads CDDA's loose sources (PNGs and small JSON entries),
+    not composed sheets, so nothing of compose.py is needed. `sqmake
+    dev-tiles` in `player/` runs it; without the art the debug build draws
+    glyphs and tileset_test skips its art checks.
+50. **Join forms by where the piece sits**: a multitile's form names its
+    place in a shape (`end_piece_n` is a line's north end, so it joins
+    south; `corner_nw` is a box's north-west corner, joining east and
+    south; `t_connection_n` sits on a box's north side, joining east, south
+    and west), matching decision 20's base forms. Checked against the art
+    (a drawn room joins at every seam). The old converter's dev art had the
+    east and west forms swapped (masks 2, 3, 7, 8, 12 and 13); the new art
+    is right.

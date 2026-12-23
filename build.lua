@@ -4,7 +4,7 @@
 --   sqmake          pack cartridge/ into dist/package.sqgame.sq (and check it)
 --   sqmake install  install it, exploded, where sqpg and square find it
 --   sqmake test     the engine's tests (test/*_test.cpp, headless) and the
---                   Lua tools' own tests (tools/compose.lua's PNG and JSON)
+--                   Lua tools' own tests (tools/lib's PNG and JSON)
 --
 -- The engine is C++23 with `import std;` (clang and libc++ 19 or later),
 -- built on squared. Which squared: $SQUARED (its squared/ folder), else

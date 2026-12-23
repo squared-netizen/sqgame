@@ -20,18 +20,3 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
----
-
-Parts under another license
-
-These are development material only: neither the package's tree (cartridge/)
-nor a release build of the player carries them. Each stays under the
-Creative Commons Attribution-ShareAlike 3.0 Unported License (CC BY-SA 3.0,
-https://creativecommons.org/licenses/by-sa/3.0/):
-
-- dev/tilesets/ and dev/tiles/: tilesets from CDDA-Tilesets
-  (https://github.com/I-am-Erk/CDDA-Tilesets), by its contributors; their
-  README.md and LICENSE-CC-BY-SA files there credit them.
-- tools/compose.lua: a Lua rewrite of Cataclysm: Dark Days Ahead's
-  tools/gfx_tools/compose.py (https://github.com/CleverRaven/Cataclysm-DDA),
-  by its contributors.

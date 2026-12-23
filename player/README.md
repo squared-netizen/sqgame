@@ -11,9 +11,11 @@ repository (`../cartridge/tree`, through `sq/build/package_sqgame.lua`).
 In Termux, in this folder:
 
 ```sh
+sqmake dev-tiles         # once: fetch and make the CDDA dev tiles (CC
+                         # BY-SA, never committed; needs git and lua5.4)
 sqmake --debug install   # the debug build on the phone: the Console with
                          # sqgame's commands (three fingers open it), the
-                         # CDDA dev tiles, debuggable
+                         # dev tiles if made (glyphs if not), debuggable
 sqmake cartridges        # the test universe and campaign, packed into
                          # build/cartridges/ for shared storage
 sqmake                   # the release build: -O3, no console, no debug

@@ -40,13 +40,13 @@ tilesets/<id>/
   an add-on adds sprites to a universe's tileset, a campaign replaces some.
 - **Licence:** sqgame's own content names no existing game and copies no
   art (the plan), and sqgame is MIT.
-- **Art in Sprint 4** (Jesse, 2026-12-23: "CDDA tiles, dev only"): the
-  CDDA tilesets already in the repo (UltiCa, Ultica_iso, Chibi_Ultica,
-  CC BY-SA 3.0) are used only in development builds, never in a release.
-  They move out of the app's shipped assets into a folder only the debug
-  build reads, and a converter (beside `tools/compose.lua`) turns their
-  `tile_config.json` into this format's record (ours). A release build
-  that finds a CC BY-SA sheet in its assets fails to build (ours).
+- **Art in Sprint 4** (Jesse, 2026-12-23: "CDDA tiles, dev only"):
+  CDDA's UltimateCataclysm tiles (CC BY-SA 3.0) are used only in
+  development builds, never in a release, and are never committed to sqgame
+  (MIT). `tools/dev_tiles.lua` fetches them from CDDA-Tilesets at a pinned
+  commit and packs the sprites the debug build needs into this format's
+  record, in a folder git ignores (decision 49). A release build that finds
+  a CC BY-SA sheet in its assets fails to build (ours).
 - **Art for release** (Jesse, same message): "look for appropriately
   licensed tiles. Even if we have to hodgepodge them into sheets and maybe
   run some filter scripts we can do it. You know we'll save that for the
@@ -174,7 +174,8 @@ Floating point is used only when a tween is drawn, inside the renderer
 ## 8. Making a tileset
 
 - Loose PNGs with a small JSON each in `src/`, packed into pages by a Lua
-  tool beside the first research's `tools/compose.lua` (ours). The packer
+  tool (ours; `tools/dev_tiles.lua` packs CDDA's loose sources the same
+  way for the dev art). The packer
   fills pages up to 2048, adds padding, and writes `tileset.json`.
 - The sprite editor (Sprint 8) writes the same `src/` files and runs the
   same packer.

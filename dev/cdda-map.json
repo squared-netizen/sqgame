@@ -1,5 +1,5 @@
 {
-  "//": "Which CDDA tile draws each of the test universe's records, for development builds only (tools/cdda_tileset.lua; tileset.md, section 1).",
+  "//": "Which CDDA tile draws each of the test universe's records, for development builds only (tools/dev_tiles.lua makes dev/tiles/ultica from it; tileset.md, section 1).",
   "terrain:universe.colony:floor.concrete": "t_thconc_floor",
   "terrain:universe.colony:wall.concrete": "t_concrete_wall",
   "terrain:universe.colony:wall.base": "t_concrete_wall",

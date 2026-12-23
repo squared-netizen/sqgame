@@ -40,7 +40,7 @@ world ids).
   bounded, and able to move inside its parent (Jesse's first slice: the
   colony's star system, its planet and the orbital station).
 - **space:** a star system's map, with coarse cells (`cell_mm` set by the
-  system, for example 1,000,000,000 mm, a million km). Bodies and vessels
+  system, for example 1,000,000,000,000 mm, a million km). Bodies and vessels
   sit in it. Space uses z-levels too (Jesse, 2026-12-23: "i want space to
   use z levels as well."), so a space grid has a z range like any other
   grid. This is still a z-level tile engine, not true 3D (note 2), so it

@@ -39,9 +39,9 @@
     "kind": "offer", "id": "flee_hostile",
     "description": "get away from a hostile",
     "source": "hostile_known", "act": "move", "target": "away", "band": "emergency", "domain": "survival",
-    "base": 200,
+    "base": 300,
     "considerations": [
-      { "signal": "bravery", "curve": [[-100, 1000], [0, 400], [100, 0]], "weight": 400 },
+      { "signal": "bravery", "curve": [[-100, 1000], [0, 400], [100, 0]], "weight": 600 },
       { "signal": "odds", "curve": [[-6, 1000], [0, 300], [6, 0]], "weight": 300 },
       { "signal": "hp_permille", "curve": [[0, 1000], [300, 800], [600, 0]], "weight": 500 },
       { "signal": "fear", "curve": [[0, 0], [100, 1000]], "weight": 300 }

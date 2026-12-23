@@ -131,6 +131,11 @@ public:
     Tuning tuning;
     std::int64_t turn = 0;
     std::vector<Event> log;
+    /// Keep each agent's last 8 decision traces
+    /// (behaviour.md, section 6). On for tests and the
+    /// agent inspector; a crowd's traces cost far more than
+    /// its minds, so play can turn them off (ours).
+    bool tracing = true;
     /// SDC left of damaged cells: grid, cell
     std::
         map<std::pair<std::uint32_t, TileAbs>, std::int32_t>

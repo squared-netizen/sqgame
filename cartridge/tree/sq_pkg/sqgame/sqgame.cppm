@@ -4,6 +4,10 @@
 // `import sqgame;` brings every part. Sprint 2 is the
 // headless core: records and cartridges, coordinates, the
 // tile map with z-levels, turns, and save and load.
+// Sprint 3 adds entities at fine detail: attributes and
+// skills, bodies, items, combat with no dice, the verbs,
+// creatures' behaviours and agents' scored-offer minds,
+// and vehicles as vessel grids with air and local space.
 
 export module sqgame;
 
@@ -29,3 +33,5 @@ export import sqgame.game;
 export import sqgame.combat;
 export import sqgame.vessels;
 export import sqgame.verbs;
+export import sqgame.minds;
+export import sqgame.play;

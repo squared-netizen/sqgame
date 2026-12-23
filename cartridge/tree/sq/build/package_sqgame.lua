@@ -12,7 +12,7 @@ for _, f in ipairs({"units", "ids", "places", "schema", "kinds", "records",
                     "chunks", "save", "chance", "rules",
                     "lists", "catalog", "entities",
                     "game", "combat", "vessels",
-                    "verbs", "sqgame"}) do
+                    "verbs", "minds", "play", "sqgame"}) do
   srcs[#srcs + 1] = dir .. f .. ".cppm"
 end
 return {

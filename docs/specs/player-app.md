@@ -52,6 +52,26 @@ model as telegrams; the model publishes the bubble view as a snapshot
 ([bubble-view.md](bubble-view.md)) and short news as telegrams. Neither
 side ever waits (squared's rule for snapshots, and Jesse's).
 
+## 2a. The Sprint 4 game
+
+Jesse, 2026-12-23: "test compound. We will focus on the frontier fortress
+town and specifically for the first test a small compound outside it."
+
+- **Where:** a small compound outside the frontier fortress town, on the
+  colony world. We read "the frontier fortress town" as the frontier fort
+  in the test campaign and map-model.md (the shuttle runs from it to First
+  Landing) (our reading).
+- **What it holds:** the test compound that Sprints 2 and 3 build (a
+  three-storey building with a two-level cellar), placed outside the
+  town, with its doors, stairs and items, and one hostile creature (ours
+  for the details).
+- **What the player does:** walk, open doors, take stairs, pick up and
+  wield items, fight the creature, save, quit to the title, and Continue
+  to the same state.
+- **Not in Sprint 4** (ours): the town itself (its land stays unmade, as
+  map-model.md section 6 allows), its people, and new art; the art is
+  placeholder ([tileset.md](tileset.md)).
+
 ## 3. Screens
 
 A stack on squared's Stage, each a layout file (squared's
@@ -170,6 +190,8 @@ Each recorded in the plan, on Jesse's phone, player and debug builds:
 
 Automated, on the desktop build:
 
+- The compound outside the frontier fort loads from the test campaign
+  and its creature is hostile to the player character.
 - Title, new game, ten acts, save, quit to title, Continue: the world,
   the clock and every entity are the same as when saved.
 - The model never waits: with the UI thread stopped, the model still ends

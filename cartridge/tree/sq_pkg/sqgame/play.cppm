@@ -43,6 +43,21 @@ play_turn(Game &g, const PlayerInput &player = {});
 [[nodiscard]] std::vector<Handle>
 queue(const Game &g);
 
+/// One actor's part of a turn: its conditions tick, its
+/// points renew, and it acts until it waits or runs out
+/// (the player character asks `player`).
+void
+actor_turn(
+    Game &g,
+    Handle h,
+    const PlayerInput &player,
+    TurnReport &r);
+
+/// The end of a turn, after every actor: vehicles move,
+/// air vents, pools recover and the clock moves on.
+void
+end_turn(Game &g);
+
 } // namespace sqgame
 
 namespace sqgame
@@ -67,75 +82,78 @@ queue(const Game &g)
     return out;
 }
 
-TurnReport
-play_turn(Game &g, const PlayerInput &player)
+void
+actor_turn(
+    Game &g,
+    Handle h,
+    const PlayerInput &player,
+    TurnReport &r)
 {
-    TurnReport r;
-    for (const Handle h : queue(g))
+    if (!g.is_living(h))
     {
-        if (!g.is_living(h))
+        return;
+    }
+    tick_conditions(g, h);
+    if (!g.is_living(h))
+    {
+        return;
+    }
+    begin_turn(g, h);
+    if (!g.can_act(h))
+    {
+        return;
+    }
+    // At most as many acts as points allow; a guard on a
+    // controller that never waits.
+    for (int guard = 0; guard < 32; ++guard)
+    {
+        const ActorState *st = g.store.get<ActorState>(h);
+        if (st == nullptr || st->points <= 0 || st->activity
+            || !g.can_act(h))
         {
-            continue;
+            break;
         }
-        tick_conditions(g, h);
-        if (!g.is_living(h))
+        std::optional<Act> act;
+        switch (st->controller)
         {
-            continue;
+            case Controller::player:
+                if (player)
+                {
+                    act = player(g, h);
+                }
+                break;
+            case Controller::mind:
+                act = think(g, h).act;
+                break;
+            case Controller::simple:
+                act = simple_think(g, h);
+                break;
+            default:
+                break;
         }
-        begin_turn(g, h);
-        if (!g.can_act(h))
+        if (!act || act->verb == Verb::wait)
         {
-            continue;
+            break;
         }
-        // At most as many acts as points allow; a guard on
-        // a controller that never waits.
-        for (int guard = 0; guard < 32; ++guard)
+        const Result res = submit(g, *act);
+        if (res.refused)
         {
-            const ActorState *st
-                = g.store.get<ActorState>(h);
-            if (st == nullptr || st->points <= 0
-                || st->activity || !g.can_act(h))
-            {
-                break;
-            }
-            std::optional<Act> act;
-            switch (st->controller)
-            {
-                case Controller::player:
-                    if (player)
-                    {
-                        act = player(g, h);
-                    }
-                    break;
-                case Controller::mind:
-                    act = think(g, h).act;
-                    break;
-                case Controller::simple:
-                    act = simple_think(g, h);
-                    break;
-                default:
-                    break;
-            }
-            if (!act || act->verb == Verb::wait)
-            {
-                break;
-            }
-            const Result res = submit(g, *act);
-            if (res.refused)
-            {
-                ++r.refused;
-                break;
-            }
-            ++r.acts;
-            if (st != nullptr
-                && g.store.get<ActorState>(h) != nullptr
-                && g.store.get<ActorState>(h)->controller
-                       == Controller::player)
-            {
-                ++r.player_acts;
-            }
+            ++r.refused;
+            break;
+        }
+        ++r.acts;
+        if (g.store.get<ActorState>(h) != nullptr
+            && g.store.get<ActorState>(h)->controller
+                   == Controller::player)
+        {
+            ++r.player_acts;
         }
     }
+}
+
+void
+end_turn(Game &g)
+{
     // Vehicles move; vessels' air.
     for (const Handle v : g.store.with<Vehicle>())
     {
@@ -165,6 +183,17 @@ play_turn(Game &g, const PlayerInput &player)
         }
     }
     ++g.turn;
+}
+
+TurnReport
+play_turn(Game &g, const PlayerInput &player)
+{
+    TurnReport r;
+    for (const Handle h : queue(g))
+    {
+        actor_turn(g, h, player, r);
+    }
+    end_turn(g);
     return r;
 }
 

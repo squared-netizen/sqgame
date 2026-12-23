@@ -38,3 +38,4 @@ export import sqgame.play;
 export import sqgame.sight;
 export import sqgame.memory;
 export import sqgame.view;
+export import sqgame.session;

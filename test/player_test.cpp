@@ -1,0 +1,553 @@
+// The player program on the desktop build (player-app.md,
+// section 10; hud.md, section 8): squared's App and Stage on
+// the host with the null graphics backend, the model on its
+// own thread, driven as a finger would drive it. Cartridges
+// imported from "shared storage" and exported again are the
+// same bytes; a new game starts in the test compound; acts
+// from the pad and the keys reach the model; Back opens the
+// pause menu; a save, a quit to the title and Continue give
+// the same world; background saves and no turn passes; the
+// model ends its turns with the UI stopped; a tap inspects,
+// a second walks; the crash log exports.
+#include "check.hpp"
+
+import std;
+import sq.app;
+import sq.assets;
+import sq.drive;
+import sq.files;
+import sq.graphics;
+import sq.gui;
+import sq.messaging;
+import sq.stage;
+import sqgame;
+import sqgame.player.library;
+import sqgame.player.model;
+import sqgame.player.ui;
+
+#include "fixtures.hpp"
+
+/// What lets the test look at the Stage's widgets.
+struct sq::detail::StageProbe final
+{
+    [[nodiscard]] static sq::gui::Ui *
+    ui(sq::Stage &stage) noexcept
+    {
+        return stage.ui();
+    }
+};
+
+void
+squared_main(sq::App &app)
+{
+    CHECK(sqgame::player::install(app));
+}
+
+namespace
+{
+
+using namespace sqgame;
+using namespace sqgame::player;
+using namespace fixtures;
+using Steady = std::chrono::steady_clock;
+
+// Landscape, as Jesse's phone is held: 2340 by 1080
+// pixels, 1560 by 720 units.
+constexpr int pixel_width = 2340;
+constexpr int pixel_height = 1080;
+constexpr float logical_width = 1560.0F;
+constexpr float logical_height = 720.0F;
+
+std::vector<std::string> reports;
+
+void
+collect(void * /*context*/, std::string_view line) noexcept
+{
+    reports.emplace_back(line);
+}
+
+sq::files::PosixFileSystemRoots
+roots_at(const std::string &assets, const std::string &local)
+{
+    sq::files::PosixFileSystemRoots roots;
+    roots.internal_root = assets;
+    roots.local_root = local;
+    return roots;
+}
+
+struct Platform
+{
+    Platform(const std::string &assets, const std::string &local)
+        : files(roots_at(assets, local))
+        , cache(files)
+        , runtime{graphics, files, cache}
+    {
+        sq::graphics::ContextConfig config;
+        config.logical_width = pixel_width;
+        config.logical_height = pixel_height;
+        CHECK(graphics.create(config));
+    }
+
+    sq::graphics::Context graphics;
+    sq::files::PosixFileSystem files;
+    sq::assets::AssetManager cache;
+    sq::app::Runtime runtime;
+
+    void
+    open(sq::App &app)
+    {
+        app.set_report({.write = collect, .context = nullptr});
+        app.set_saved_state({});
+        CHECK(app.create(runtime));
+        app.surface_created(graphics);
+        app.resize(pixel_width, pixel_height);
+    }
+
+    void
+    frame(sq::App &app)
+    {
+        app.update(std::chrono::milliseconds(16));
+        app.render(graphics);
+    }
+};
+
+/// Frames until `done`, or about `ms` milliseconds.
+template <typename F>
+bool
+pump(Platform &p, sq::App &app, F done, int ms = 5000)
+{
+    const auto until = Steady::now() + std::chrono::milliseconds(ms);
+    while (Steady::now() < until)
+    {
+        p.frame(app);
+        if (done())
+        {
+            return true;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(4));
+    }
+    return done();
+}
+
+void
+event_at(sq::App &app, float x, float y, sq::app::Event::Type type)
+{
+    sq::app::Event e;
+    e.x = x * static_cast<float>(pixel_width) / logical_width;
+    e.y = y * static_cast<float>(pixel_height) / logical_height;
+    e.type = type;
+    app.handle_event(e);
+}
+
+/// A finger down at (x, y), moved to (x2, y2), lifted.
+void
+swipe(sq::App &app, float x, float y, float x2, float y2)
+{
+    event_at(app, x, y, sq::app::Event::Type::PointerDown);
+    event_at(app, (x + x2) * 0.5F, (y + y2) * 0.5F, sq::app::Event::Type::PointerMove);
+    event_at(app, x2, y2, sq::app::Event::Type::PointerMove);
+    event_at(app, x2, y2, sq::app::Event::Type::PointerUp);
+}
+
+void
+tap_point(sq::App &app, float x, float y)
+{
+    swipe(app, x, y, x + 0.5F, y + 0.5F);
+}
+
+sq::gui::Button *
+button_in(sq::gui::Widget &w, std::string_view text)
+{
+    for (std::size_t i = 0; i < w.child_count(); ++i)
+    {
+        auto *child = static_cast<sq::gui::Widget *>(w.child_at(i));
+        if (auto *b = sq::gui::actor_cast<sq::gui::Button>(child))
+        {
+            if (b->text() == text)
+            {
+                return b;
+            }
+        }
+        if (auto *found = button_in(*child, text))
+        {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
+/// Tap the button that says `text`, on a pane or the screen.
+bool
+tap(sq::App &app, std::string_view text)
+{
+    sq::gui::Ui *ui = sq::detail::StageProbe::ui(app.stage);
+    if (ui == nullptr || ui->content() == nullptr)
+    {
+        return false;
+    }
+    sq::gui::Group &root = *ui->content()->parent();
+    sq::gui::Button *b = nullptr;
+    for (std::size_t i = root.child_count(); i > 0 && b == nullptr; --i)
+    {
+        b = button_in(*static_cast<sq::gui::Widget *>(root.child_at(i - 1)), text);
+    }
+    if (b == nullptr)
+    {
+        return false;
+    }
+    float x = b->width() * 0.5F;
+    float y = b->height() * 0.5F;
+    for (const sq::gui::Actor *a = b; a != nullptr; a = a->parent())
+    {
+        x += a->x();
+        y += a->y();
+    }
+    tap_point(app, x, y);
+    return true;
+}
+
+std::string
+bytes_of(const std::filesystem::path &p)
+{
+    std::ifstream in(p, std::ios::binary);
+    return {std::istreambuf_iterator<char>(in), {}};
+}
+
+std::int64_t
+message_seq(sq::App &app)
+{
+    return app.telegraph().value(keys::message_seq).value_or(0);
+}
+
+std::string
+message(sq::App &app)
+{
+    return std::string(app.telegraph().value(keys::message).value_or(""));
+}
+
+/// Wait for the model's next message line.
+std::string
+next_message(Platform &p, sq::App &app, std::int64_t after)
+{
+    pump(p, app, [&] { return message_seq(app) > after; });
+    return message(app);
+}
+
+/// The view without what changes from one snapshot to the
+/// next of the same world: its sequence, events and log.
+View
+steady(View v)
+{
+    v.sequence = 0;
+    v.events.clear();
+    v.log.clear();
+    return v;
+}
+
+std::pair<std::int32_t, std::int32_t>
+self_of(const View &v)
+{
+    for (const ViewEntity &e : v.entities)
+    {
+        if (e.relation == Relation::self)
+        {
+            return {v.corner.x + e.x, v.corner.y + e.y};
+        }
+    }
+    return {0, 0};
+}
+
+std::pair<float, float>
+centre(const sq::gui::Rectangle &r, float fx = 0.5F, float fy = 0.5F)
+{
+    return {r.x + r.width * fx, r.y + r.height * fy};
+}
+
+} // namespace
+
+int
+main()
+{
+    work_dir("player_test");
+    // Shared storage: the test universe and campaign, packed.
+    const auto shared = work / "shared";
+    std::filesystem::create_directories(shared);
+    const auto universe = pack_folder("test/data/universe.colony");
+    const auto campaign = pack_folder("test/data/campaign.first-landing");
+    std::filesystem::copy_file(universe, shared / "universe.colony.sq");
+    std::filesystem::copy_file(campaign, shared / "campaign.first-landing.sq");
+    const auto local = std::filesystem::absolute(work / "local");
+    std::filesystem::create_directories(local);
+
+    Platform platform("no-such-directory", local.string());
+    sq::App app;
+    const auto started = Steady::now();
+    platform.open(app);
+    pump(platform, app, [&] { return app.stage.top_name() == "title"; });
+    const auto title_ms = std::chrono::duration_cast<std::chrono::milliseconds>(Steady::now() - started).count();
+    CHECK(app.stage.top_name() == "title");
+
+    // Import from shared storage, export back: the same bytes.
+    {
+        auto seq = message_seq(app);
+        static_cast<void>(app.telegraph().do_(
+            keys::import_file,
+            std::string_view((shared / "universe.colony.sq").string())));
+        CHECK(next_message(platform, app, seq).starts_with("Imported universe"));
+        seq = message_seq(app);
+        static_cast<void>(app.telegraph().do_(
+            keys::import_file,
+            std::string_view((shared / "campaign.first-landing.sq").string())));
+        CHECK(next_message(platform, app, seq).starts_with("Imported campaign"));
+        CHECK(std::filesystem::exists(local / "cartridges" / "universe.colony.sq"));
+        seq = message_seq(app);
+        const std::string line = "campaign.first-landing\t" + (shared / "exported.sq").string();
+        static_cast<void>(app.telegraph().do_(keys::export_file, std::string_view(line)));
+        CHECK(next_message(platform, app, seq).starts_with("Exported"));
+        CHECK(bytes_of(shared / "exported.sq") == bytes_of(shared / "campaign.first-landing.sq"));
+        // Something that is not a cartridge is refused.
+        {
+            std::ofstream(shared / "junk.sq") << "not a cartridge";
+        }
+        seq = message_seq(app);
+        static_cast<void>(app.telegraph().do_(
+            keys::import_file,
+            std::string_view((shared / "junk.sq").string())));
+        CHECK(next_message(platform, app, seq).find("not a cartridge") != std::string::npos);
+    }
+
+    // New game: the screen lists the campaign; starting it
+    // brings Play up in the test compound.
+    CHECK(tap(app, "New game"));
+    pump(platform, app, [&] { return app.stage.top_name() == "new_game"; });
+    CHECK(app.stage.top_name() == "new_game");
+    const auto new_at = Steady::now();
+    static_cast<void>(app.telegraph().do_(keys::new_game, std::string_view("campaign.first-landing")));
+    const bool came = pump(platform, app, [&] {
+        return app.stage.top_name() == "play" && seen_play().view.width > 0
+               && seen_play().info.has("keys");
+    });
+    CHECK(came);
+    if (!came)
+    {
+        std::println(std::cerr, "playing {}", app.telegraph().value(keys::playing).value_or(false));
+        std::println(std::cerr, "top {} message '{}' shown {} width {} keys {}",
+                     app.stage.top_name(), message(app), seen_play().shown,
+                     seen_play().view.width, seen_play().info.has("keys"));
+        for (const auto &r : reports)
+        {
+            std::println(std::cerr, "report: {}", r);
+        }
+        return 1;
+    }
+    const auto new_ms = std::chrono::duration_cast<std::chrono::milliseconds>(Steady::now() - new_at).count();
+    PlaySeen seen = seen_play();
+    CHECK(seen.shown);
+    CHECK(std::filesystem::exists(local / "saves" / "save.campaign.first-landing.sq"));
+    // The window covers the screen plus the margin.
+    CHECK(seen.view.width >= static_cast<std::int32_t>(seen.width / seen.cell));
+    // The HUD: every part on screen, the minimap between the
+    // Settings and Action pane keys (hud.md, section 8).
+    for (const auto &[name, r] : seen.parts)
+    {
+        CHECK(r.x >= seen.x - 0.5F && r.y >= seen.y - 0.5F
+              && r.x + r.width <= seen.x + seen.width + 0.5F
+              && r.y + r.height <= seen.y + seen.height + 0.5F);
+    }
+    CHECK(seen.parts["settings_key"].x < seen.parts["minimap"].x);
+    CHECK(seen.parts["minimap"].x + seen.parts["minimap"].width <= seen.parts["action_key"].x);
+    const auto start_at = self_of(seen.view);
+    CHECK(start_at == (std::pair<std::int32_t, std::int32_t>{2008, 1507}));
+
+    // Acts from the pad: a press in a direction walks a step.
+    {
+        const auto pad = seen.parts["pad"];
+        const std::array<std::pair<float, float>, 4> dirs{
+            centre(pad, 0.9F, 0.5F), // east
+            centre(pad, 0.9F, 0.5F),
+            centre(pad, 0.5F, 0.9F),  // south
+            centre(pad, 0.1F, 0.5F)}; // west
+        for (const auto &[x, y] : dirs)
+        {
+            const auto seq = seen_play().view.sequence;
+            event_at(app, x, y, sq::app::Event::Type::PointerDown);
+            event_at(app, x, y, sq::app::Event::Type::PointerUp);
+            pump(platform, app, [&] { return seen_play().view.sequence != seq; });
+        }
+        const auto now_at = self_of(seen_play().view);
+        CHECK(now_at != start_at);
+        // A tap at the centre waits a turn: time passes.
+        const auto turn = seen_play().view.turn;
+        const auto [cx, cy] = centre(pad);
+        tap_point(app, cx, cy);
+        pump(platform, app, [&] { return seen_play().view.turn != turn; });
+        CHECK(seen_play().view.turn > turn);
+        CHECK(self_of(seen_play().view) == now_at);
+    }
+
+    // A swipe on the Action pane key: the next mode, whose
+    // bindings the keys then show (hud.md, section 7).
+    {
+        const auto r = seen_play().parts["action_key"];
+        const auto seq = message_seq(app);
+        const auto [x, y] = centre(r);
+        swipe(app, x, y, x, y - r.height * 0.45F);
+        CHECK(next_message(platform, app, seq).starts_with("Mode:"));
+        auto mode = [&]
+        {
+            const PlaySeen now = seen_play();
+            const auto &m = now.info.rows("mode");
+            return m.empty() || m[0].empty() ? std::string() : m[0][0];
+        };
+        pump(platform, app, [&] { return mode().ends_with("fight"); });
+        CHECK(mode().ends_with("fight"));
+        const auto seq2 = message_seq(app);
+        swipe(app, x, y, x, y + r.height * 0.45F);
+        next_message(platform, app, seq2);
+        pump(platform, app, [&] { return mode().ends_with("explore"); });
+        CHECK(mode().ends_with("explore"));
+    }
+
+    // Tap a cell: it is inspected, and nothing moves; tap it
+    // again: the player character walks there.
+    {
+        const View v = seen_play().view;
+        const auto [px, py] = self_of(v);
+        // A floor cell beside the player, east or west.
+        const std::int32_t wx = px - v.corner.x;
+        const std::int32_t wy = py - v.corner.y;
+        const std::int32_t to = v.cell(wx + 1, wy).terrain == v.cell(wx, wy).terrain ? wx + 1 : wx - 1;
+        const auto [cx, cy] = seen_play().cell_at(to, wy);
+        const float c = seen_play().cell;
+        CHECK(!seen_play().info.has("inspect"));
+        tap_point(app, cx + c * 0.5F, cy + c * 0.5F);
+        pump(platform, app, [&] { return seen_play().info.has("inspect"); });
+        CHECK(seen_play().info.has("inspect"));
+        // The cell, then a line or more: what is there.
+        CHECK(seen_play().info.rows("inspect").size() >= 2);
+        CHECK(self_of(seen_play().view) == std::make_pair(px, py));
+        const auto [cx2, cy2] = seen_play().cell_at(to, wy);
+        tap_point(app, cx2 + c * 0.5F, cy2 + c * 0.5F);
+        pump(platform, app, [&] {
+            return self_of(seen_play().view) == std::make_pair(v.corner.x + to, py);
+        });
+        CHECK(self_of(seen_play().view) == std::make_pair(v.corner.x + to, py));
+        CHECK(!seen_play().info.has("inspect"));
+    }
+
+    // The model never waits on the UI: with no frames drawn,
+    // its acts end their turns and it publishes on.
+    {
+        const auto turn = seen_play().view.turn;
+        for (int i = 0; i < 6; ++i)
+        {
+            static_cast<void>(app.telegraph().do_(keys::pad, std::int64_t{-1}));
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(400));
+        pump(platform, app, [&] { return seen_play().view.turn >= turn + 6; });
+        CHECK(seen_play().view.turn >= turn + 6);
+    }
+
+    // The log panel opens the social drawer; its close box
+    // closes it.
+    {
+        const auto [x, y] = centre(seen_play().parts["log"]);
+        tap_point(app, x, y);
+        pump(platform, app, [&] { return seen_play().drawer == 2; });
+        CHECK(seen_play().drawer == 2);
+        const auto s = seen_play();
+        tap_point(app, s.x + s.width - 30.0F, s.y + 30.0F);
+        pump(platform, app, [&] { return seen_play().drawer == 0; });
+        CHECK(seen_play().drawer == 0);
+    }
+
+    // Back on Play opens the pause menu, never leaves the
+    // game; Save there, then Quit to title.
+    View saved;
+    {
+        sq::app::Event back;
+        back.type = sq::app::Event::Type::BackRequested;
+        app.handle_event(back);
+        pump(platform, app, [&] { return app.stage.top_name() == "play" && app.stage.panes() == 1; });
+        CHECK(app.stage.top_name() == "play");
+        CHECK(app.stage.pane_name() == "pause");
+        const auto seq = message_seq(app);
+        CHECK(tap(app, "Save"));
+        CHECK(next_message(platform, app, seq) == "Saved");
+        pump(platform, app, [] { return false; }, 100);
+        saved = steady(seen_play().view);
+        CHECK(tap(app, "Quit to title"));
+        pump(platform, app, [&] { return app.stage.top_name() == "title"; });
+        CHECK(app.stage.top_name() == "title");
+        CHECK(!app.telegraph().value(keys::playing).value_or(true));
+    }
+
+    // Continue: the same world, clock and things.
+    {
+        const auto at = Steady::now();
+        static_cast<void>(app.telegraph().do_(keys::continue_game));
+        CHECK(pump(platform, app, [&] {
+            return app.stage.top_name() == "play" && seen_play().view.width > 0;
+        }));
+        const auto load_ms = std::chrono::duration_cast<std::chrono::milliseconds>(Steady::now() - at).count();
+        pump(platform, app, [] { return false; }, 100);
+        const View back = steady(seen_play().view);
+        CHECK(back.turn == saved.turn);
+        CHECK(back.corner == saved.corner);
+        CHECK(back.entities == saved.entities);
+        CHECK(back.items == saved.items);
+        CHECK(back.cells == saved.cells);
+        CHECK(back.hud == saved.hud);
+        std::println("player_test: title in {} ms, a new game in {} ms, Continue in {} ms",
+                     title_ms,
+                     new_ms,
+                     load_ms);
+    }
+
+    // Leaving the screen saves; coming back, no turn passed.
+    {
+        const auto turn = seen_play().view.turn;
+        std::filesystem::remove(local / "saves" / "save.campaign.first-landing.turn");
+        app.background();
+        pump(platform, app, [&] {
+            return std::filesystem::exists(local / "saves" / "save.campaign.first-landing.turn");
+        });
+        CHECK(std::filesystem::exists(local / "saves" / "save.campaign.first-landing.turn"));
+        app.foreground();
+        pump(platform, app, [] { return false; }, 200);
+        CHECK(seen_play().view.turn == turn);
+    }
+
+    // The crash log exports to the folder picked.
+    {
+        std::filesystem::create_directories(local / "crash");
+        {
+            std::ofstream(local / "crash" / "crash.txt") << "CRASH SIGSEGV (11)\n";
+        }
+        const auto to = shared / "logs";
+        std::filesystem::create_directories(to);
+        const auto seq = message_seq(app);
+        static_cast<void>(app.telegraph().do_(keys::export_crash, std::string_view(to.string())));
+        CHECK(next_message(platform, app, seq).starts_with("Exported 1 crash log"));
+        CHECK(bytes_of(to / "sqgame-crash.txt") == "CRASH SIGSEGV (11)\n");
+    }
+
+    // The console's commands reach the model (the debug
+    // build; the tests build it).
+    {
+        const auto seq = app.telegraph().value(keys::console_seq).value_or(0);
+        static_cast<void>(app.telegraph().do_(keys::command, std::string_view("stats")));
+        pump(platform, app, [&] { return app.telegraph().value(keys::console_seq).value_or(0) > seq; });
+        CHECK(app.telegraph().value(keys::console_seq).value_or(0) > seq);
+        CHECK(!std::string(app.telegraph().value(keys::console).value_or("")).empty());
+    }
+
+    // Quit to title, then quit.
+    static_cast<void>(app.telegraph().do_(keys::to_title));
+    pump(platform, app, [&] { return app.stage.top_name() == "title"; });
+    CHECK(tap(app, "Quit"));
+    pump(platform, app, [&] { return app.quit_requested(); });
+    CHECK(app.quit_requested());
+    app.dispose();
+    return checks_done("player_test");
+}

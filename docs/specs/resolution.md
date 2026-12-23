@@ -1,6 +1,8 @@
 # Resolution functions: checks, attacks and reactions
 
-Version 1. Status: draft for Jesse (Sprint 3). Design notes 10, 29, 14,
+Version 1. Status: accepted 2026-12-23 (Jesse, "Accept resolution"), with
+his "No dice" and the answers that followed, and the parts marked ours.
+Sprint 3. Design notes 10, 29, 14,
 9; `docs/research/focus-stamina-combat-notes.md`. Parts marked "ours"
 are our proposals, including every number below.
 

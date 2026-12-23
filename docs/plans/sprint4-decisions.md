@@ -162,3 +162,67 @@ be changed in play.
     only one cartridge has that id; completion offers full ids.
 31. **The declarations for sqIDE** are JSON (`sqgame-commands`, version 1):
     each command's name, system, help, form and arguments.
+
+## The player app
+
+32. **The app is a workspace of its own, `player/`**, made from squared's
+    Android template (0.11.0), beside the package cartridge rather than in
+    it (player-app.md said "a new `sq_app` in the sqgame cartridge"): a
+    package's tree goes into every workspace that takes it in, and the
+    player is not part of what games carry. It builds the engine from
+    `../cartridge/tree` through `sq/build/package_sqgame.lua`, so the phone
+    always runs this checkout's engine.
+33. **Screens are C++ screens**, written with squared's `LayoutWriter`, not
+    layout files: the build needs no sqgui-gen. Campaigns restyling the
+    screens through layout files waits for that extension.
+34. **One custom widget draws the map and the HUD** and reads every
+    gesture, with the sizes of hud.md, section 1, in code. The HUD layout
+    as a universe's layout file waits; the bindings are data already.
+35. **Three snapshots**: `sqgame.view` (bubble-view.md), `sqgame.info`
+    (text: the menu lists, the log, the keys' labels, the inspect pane,
+    the route, the target being chosen, the sheets) and `sqgame.names` (each
+    record's full id, glyph, colour and name by number, for the tileset).
+    The model writes the log's words, since it holds the records; the
+    view's log entries stay in the snapshot for a later renderer.
+36. **Inspect runs on the model thread**: a tap is a telegram, and the
+    model answers with the cell's things and the route. The UI never reads
+    the catalog (hud.md said the UI reads records read-only; a new game
+    rebuilds the catalog on the model's thread, so the UI keeps out).
+37. **The minimap and the Map tab draw the view's window**, not the whole
+    map memory: the `sqgame.map` snapshot (bubble-view.md, section 5)
+    waits.
+38. **An activity runs a turn every 60 ms** on the model's tick, so a walk
+    is seen step by step; the model never waits on the UI either way.
+39. **The model resolves gestures**: the UI sends a key and a direction,
+    the model reads the binding set and acts. The Settings and Action pane
+    keys' taps open their menus on the UI side; their swipes go to the
+    model. The Action pane is a drawer listing the mode's actions; a tap
+    does one.
+40. **Saving is written and committed at the boundary** on the model's
+    thread (about 3 ms in session_test), not by the background packer. A
+    new game saves at once, so Continue finds it. One slot a campaign,
+    `save.<campaign id>`, with a `.turn` note beside it for the Load list's
+    game date.
+41. **Back on Play**: squared gives Back to the Stage, which pops Play; the
+    menu screen under it sees the game still running and brings Play back
+    with the pause menu open. A widget changes screens after the frame
+    (`after_next_frame`), never inside its own `act()`.
+42. **Crash logs**: the debug build's Console keeps `crash.txt` beside the
+    app's files (the template's); the release build installs squared's
+    crash-file handler into `crash/`. Export crash logs copies both.
+43. **The dev art in the debug build** is copied from `dev/tiles/ultica/`
+    into `sq_app/assets/dev/ultica/` as the build file runs. sqmake cannot
+    delete, so a release build refuses to build while the CC BY-SA notice
+    is in the assets, and says to remove the folder.
+44. **The release build is `-O3`**, given in `app.flags` after the
+    template's `-O2`. LTO is not used: the template has none, and modules
+    with LTO are untested with the phone's toolchain.
+45. **Settings** add a Game section: Left-handed HUD, Animations (full,
+    reduced, off) and Export crash logs. Rebinding keys in Settings, the
+    animation speed, the texture budget, the autosave interval and a 30
+    frames a second setting wait.
+46. **Joined sprites draw unturned**: the dev art carries all sixteen
+    masks; a tileset with only the six forms will need the turn, which
+    squared's painter does not draw yet.
+47. **Tweens**: a being that moved a cell or two slides for 100 ms; shots
+    and hits flashing wait.

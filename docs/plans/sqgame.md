@@ -743,6 +743,15 @@ hand, the game loop.
   inspects a cell in CDDA's look pane, a second tap walks; release builds
   strip all debug code, debug builds include the console; crash logs and
   cartridges move through shared storage.
+- Built 2026-12-23 (PRs 182 to 188): the engine's sight, memory, view
+  snapshot, game loop, tilesets, swipe keys and debug commands, and the
+  player app in `player/` (squared's Android template). Every headless
+  test passes, the app's own on the desktop
+  (`test/player_test.cpp`). Gap decisions:
+  `docs/plans/sprint4-decisions.md`. Waiting: the phone run and its
+  measurements (RAM and GL memory at the title and after 10 minutes, frame
+  time walking and fighting, turn time, start, load and save times, install
+  size), recorded here when Jesse reports them.
 
 ### Sprint 5: The editor runs the game
 

@@ -1,0 +1,1551 @@
+// sqgame.player.model: the game on squared's model thread
+// (player-app.md, sections 2, 4 to 7; hud.md, sections 3
+// to 7).
+//
+// The UI sends gestures and taps as telegrams; the model
+// turns them into acts through the binding sets, runs the
+// turn, and publishes the bubble view as the snapshot
+// "sqgame.view" (bubble-view.md), with the words the HUD
+// shows (the log, the inspect pane, the lists of the menu
+// screens) in a second snapshot, "sqgame.info", and the
+// record names the renderer maps through the tileset in a
+// third, "sqgame.names". Nothing here waits on the UI.
+export module sqgame.player.model;
+
+import std;
+import sq.messaging;
+import sq.stage;
+import sqgame;
+import sqgame.player.library;
+
+export namespace sqgame::player
+{
+
+namespace keys
+{
+
+using sq::messaging::do_;
+using sq::messaging::Key;
+using sq::messaging::state;
+
+// What the UI asks for.
+constexpr Key<std::string_view, do_> new_game{"game.new"};
+constexpr Key<void, do_> continue_game{"game.continue"};
+constexpr Key<std::string_view, do_> load{"game.load"};
+constexpr Key<void, do_> save{"game.save"};
+constexpr Key<void, do_> to_title{"game.to_title"};
+/// a swipe key: key * 16 + direction (0 N to 7 NW), or
+/// key * 16 + 15 for a tap
+constexpr Key<std::int64_t, do_> key{"game.key"};
+/// the pad: 0 to 7 a step, -1 a wait, -2 rest
+constexpr Key<std::int64_t, do_> pad{"game.pad"};
+/// a map tap: the window cell, x * 65536 + y
+constexpr Key<std::int64_t, do_> tap{"game.tap"};
+/// Back while choosing a target or inspecting
+constexpr Key<void, do_> cancel{"game.cancel"};
+/// the window's size in cells: width * 65536 + height
+constexpr Key<std::int64_t, do_> window{"game.window"};
+/// a console line (the debug build)
+constexpr Key<std::string_view, do_> command{
+    "game.command"};
+/// a path in shared storage to copy in
+constexpr Key<std::string_view, do_> import_file{
+    "library.import"};
+/// "<id>\t<path>": a cartridge or save copied out
+constexpr Key<std::string_view, do_> export_file{
+    "library.export"};
+/// a folder in shared storage for the crash log
+constexpr Key<std::string_view, do_> export_crash{
+    "library.export_crash"};
+constexpr Key<void, do_> rescan{"library.scan"};
+
+// What the model says.
+constexpr Key<bool, state> playing{"game.playing"};
+/// a line for the player: a refusal, "Saved", an error
+constexpr Key<std::string_view, state> message{
+    "game.message"};
+constexpr Key<std::int64_t, state> message_seq{
+    "game.message_seq"};
+/// a screen an action asks the UI to open (inventory,
+/// log, map, character, social, settings, action_pane,
+/// pause, console)
+constexpr Key<std::string_view, state> screen{
+    "game.screen"};
+constexpr Key<std::int64_t, state> screen_seq{
+    "game.screen_seq"};
+/// a console command's answer
+constexpr Key<std::string_view, state> console{
+    "game.console"};
+constexpr Key<std::int64_t, state> console_seq{
+    "game.console_seq"};
+
+} // namespace keys
+
+inline constexpr sq::messaging::SnapshotKey view_snapshot{
+    "sqgame.view"};
+inline constexpr sq::messaging::SnapshotKey info_snapshot{
+    "sqgame.info"};
+inline constexpr sq::messaging::SnapshotKey names_snapshot{
+    "sqgame.names"};
+
+/// Turns between autosaves (ours: five game minutes, a
+/// setting later).
+inline constexpr std::int64_t autosave_turns = 300;
+/// Milliseconds between the turns of an activity, so a
+/// walk is seen (ours; the model never waits on it).
+inline constexpr std::uint32_t activity_tick_ms = 60;
+
+/// The game, on the model's thread.
+class GameModel
+{
+public:
+    explicit GameModel(Paths paths);
+    ~GameModel();
+
+    GameModel(const GameModel &) = delete;
+    GameModel &
+    operator=(const GameModel &) = delete;
+
+    // squared's model calls (ModelRunner).
+    void
+    start(sq::messaging::Telegraph &t);
+    void
+    receive(
+        sq::messaging::Telegraph &t,
+        const sq::messaging::Received &r);
+    void
+    tick(sq::messaging::Telegraph &t, double seconds);
+    void
+    background(sq::messaging::Telegraph &t);
+    void
+    foreground(
+        sq::messaging::Telegraph &t,
+        std::uint64_t elapsed);
+    void
+    low_memory(sq::messaging::Telegraph &t);
+    void
+    save(sq::Save &kept);
+
+    // For tests and the console: the game in play.
+    [[nodiscard]] Session *
+    session() noexcept;
+    [[nodiscard]] Library &
+    library() noexcept
+    {
+        return library_;
+    }
+    /// Save now, at this boundary; why not when it can't.
+    std::expected<void, std::string>
+    save_game();
+
+private:
+    struct Play;
+
+    void
+    say(sq::messaging::Telegraph &t, std::string line);
+    void
+    open_screen(
+        sq::messaging::Telegraph &t,
+        std::string_view s);
+    void
+    begin(
+        sq::messaging::Telegraph &t,
+        std::string_view campaign,
+        std::optional<std::filesystem::path> from_save);
+    void
+    end(sq::messaging::Telegraph &t);
+    void
+    after_act(sq::messaging::Telegraph &t, const Answer &a);
+    void
+    run_until_waiting();
+    void
+    on_key(sq::messaging::Telegraph &t, std::int64_t code);
+    void
+    on_pad(sq::messaging::Telegraph &t, std::int64_t code);
+    void
+    on_tap(sq::messaging::Telegraph &t, std::int64_t code);
+    void
+    do_action(
+        sq::messaging::Telegraph &t,
+        std::string_view name,
+        std::int32_t key);
+    void
+    on_command(
+        sq::messaging::Telegraph &t,
+        std::string_view line);
+    void
+    publish(sq::messaging::Telegraph &t);
+    void
+    publish_names(sq::messaging::Telegraph &t);
+    void
+    publish_info(sq::messaging::Telegraph &t);
+    void
+    note_log();
+    [[nodiscard]] std::string
+    name_of_entity(Handle h) const;
+
+    Library library_;
+    std::unique_ptr<Play> play_;
+    std::string message_;
+    std::int64_t message_seq_ = 0;
+    std::int64_t screen_seq_ = 0;
+    std::int64_t console_seq_ = 0;
+    std::int32_t window_w_ = 83;
+    std::int32_t window_h_ = 42;
+    bool ticking_ = false;
+    std::vector<std::string> log_lines_;
+};
+
+/// A log event as words, or nothing for one the player is
+/// not told of (ours: the player's own acts, hits, misses,
+/// damage, injuries and deaths it can see).
+[[nodiscard]] std::optional<std::string>
+log_text(const Game &g, const Event &e, WorldId player);
+
+} // namespace sqgame::player
+
+namespace sqgame::player
+{
+
+using sq::messaging::Received;
+using sq::messaging::Telegraph;
+
+namespace
+{
+
+/// Room for a snapshot, filled, published.
+void
+put(Telegraph &t,
+    const sq::messaging::SnapshotKey &key,
+    std::span<const std::byte> bytes)
+{
+    auto room = t.snapshot(key, bytes.size());
+    if (room.size() < bytes.size())
+    {
+        return;
+    }
+    std::memcpy(room.data(), bytes.data(), bytes.size());
+    static_cast<void>(t.publish(key, bytes.size()));
+}
+
+void
+put_text(
+    Telegraph &t,
+    const sq::messaging::SnapshotKey &key,
+    std::string_view text)
+{
+    put(t,
+        key,
+        std::as_bytes(std::span(text.data(), text.size())));
+}
+
+std::string_view
+text_of(const Received &r)
+{
+    return {
+        reinterpret_cast<const char *>(r.data.data()),
+        r.data.size()};
+}
+
+/// Tabs and newlines out of a field of the info text.
+std::string
+field(std::string_view s)
+{
+    std::string out(s);
+    for (char &c : out)
+    {
+        if (c == '\t' || c == '\n' || c == '\r')
+        {
+            c = ' ';
+        }
+    }
+    return out;
+}
+
+std::string
+species_name(const Game &g, Handle h)
+{
+    if (const Species *s = g.species_of(h))
+    {
+        return s->name.empty() ? s->id : s->name;
+    }
+    if (const auto *i = g.item_of(h))
+    {
+        return i->name.empty() ? i->id : i->name;
+    }
+    return "something";
+}
+
+} // namespace
+
+/// A game in play: what it was made from, and the session.
+struct GameModel::Play
+{
+    std::string campaign;
+    std::string slot;
+    Opened opened;
+    std::optional<Content> content;
+    std::optional<Catalog> catalog;
+    std::unique_ptr<Session> session;
+    std::optional<sqgame::Save> save;
+    Modes modes;
+    /// the cell inspected last (a second tap walks there)
+    std::optional<TileAbs> inspected;
+    /// choosing a target: the action, its key, the choices
+    std::string choosing;
+    std::int32_t choosing_key = -1;
+    std::vector<TargetChoice> choices;
+    std::size_t chosen = 0;
+    std::size_t log_at = 0;
+#if defined(SQGAME_CONSOLE)
+    Registry commands = debug_commands();
+#endif
+};
+
+std::optional<std::string>
+log_text(const Game &g, const Event &e, WorldId player)
+{
+    const Handle who = g.store.find(e.who);
+    const Handle whom = g.store.find(e.whom);
+    auto name = [&](Handle h, WorldId id)
+    {
+        if (id == player)
+        {
+            return std::string("you");
+        }
+        if (!g.store.alive(h))
+        {
+            return std::string("something");
+        }
+        return "the " + species_name(g, h);
+    };
+    auto cap = [](std::string s)
+    {
+        if (!s.empty() && s[0] >= 'a' && s[0] <= 'z')
+        {
+            s[0] = static_cast<char>(s[0] - 'a' + 'A');
+        }
+        return s;
+    };
+    switch (e.kind)
+    {
+        case EventKind::attack:
+            return cap(
+                std::format(
+                    "{} {} {}.",
+                    name(who, e.who),
+                    e.who == player ? "attack" : "attacks",
+                    name(whom, e.whom)));
+        case EventKind::hit:
+            return cap(
+                std::format(
+                    "{} {} {}.",
+                    name(who, e.who),
+                    e.who == player ? "hit" : "hits",
+                    name(whom, e.whom)));
+        case EventKind::miss:
+            return cap(
+                std::format(
+                    "{} {} {}.",
+                    name(who, e.who),
+                    e.who == player ? "miss" : "misses",
+                    name(whom, e.whom)));
+        case EventKind::damage:
+            if (e.amount <= 0)
+            {
+                return std::nullopt;
+            }
+            return cap(
+                std::format(
+                    "{} {} {} damage.",
+                    name(whom, e.whom),
+                    e.whom == player ? "take" : "takes",
+                    e.amount));
+        case EventKind::injury:
+        case EventKind::wound:
+            return cap(
+                std::format(
+                    "{} {} hurt.",
+                    name(whom, e.whom),
+                    e.whom == player ? "are" : "is"));
+        case EventKind::death:
+            return cap(
+                std::format(
+                    "{} {}.",
+                    name(who, e.who),
+                    e.who == player ? "die" : "dies"));
+        case EventKind::incapacitated:
+            return cap(
+                std::format(
+                    "{} {} down.",
+                    name(who, e.who),
+                    e.who == player ? "go" : "goes"));
+        case EventKind::fled:
+            return cap(
+                std::format(
+                    "{} {}.",
+                    name(who, e.who),
+                    e.who == player ? "flee" : "flees"));
+        case EventKind::bleed:
+            if (e.who != player && e.whom != player)
+            {
+                return std::nullopt;
+            }
+            return std::string("You bleed.");
+        default:
+            return std::nullopt;
+    }
+}
+
+GameModel::GameModel(Paths paths)
+    : library_(std::move(paths))
+{
+}
+
+GameModel::~GameModel() = default;
+
+Session *
+GameModel::session() noexcept
+{
+    return play_ ? play_->session.get() : nullptr;
+}
+
+void
+GameModel::start(Telegraph &t)
+{
+    library_.scan();
+    static_cast<void>(t.state(keys::playing, false));
+    publish_info(t);
+}
+
+void
+GameModel::say(Telegraph &t, std::string line)
+{
+    message_ = std::move(line);
+    ++message_seq_;
+    static_cast<void>(
+        t.state(keys::message, std::string_view(message_)));
+    static_cast<void>(
+        t.state(keys::message_seq, message_seq_));
+}
+
+void
+GameModel::open_screen(Telegraph &t, std::string_view s)
+{
+    ++screen_seq_;
+    static_cast<void>(t.state(keys::screen, s));
+    static_cast<void>(
+        t.state(keys::screen_seq, screen_seq_));
+}
+
+void
+GameModel::receive(Telegraph &t, const Received &r)
+{
+    const auto to = r.telegram.address().name;
+    if (to == keys::window.name())
+    {
+        const std::int64_t v = r.telegram.as_integer();
+        window_w_ = std::clamp<std::int32_t>(
+            static_cast<std::int32_t>(v >> 16),
+            9,
+            255);
+        window_h_ = std::clamp<std::int32_t>(
+            static_cast<std::int32_t>(v & 0xffff),
+            9,
+            255);
+        if (Session *s = session())
+        {
+            s->set_window(window_w_, window_h_);
+            publish(t);
+        }
+        return;
+    }
+    if (to == keys::rescan.name())
+    {
+        library_.scan();
+        publish_info(t);
+        return;
+    }
+    if (to == keys::import_file.name())
+    {
+        auto done = library_.import_file(
+            std::filesystem::path(std::string(text_of(r))));
+        say(t,
+            done.has_value() ? "Imported " + *done
+                             : done.error());
+        publish_info(t);
+        return;
+    }
+    if (to == keys::export_file.name())
+    {
+        const std::string_view text = text_of(r);
+        const auto tab = text.find('\t');
+        if (tab == std::string_view::npos)
+        {
+            return;
+        }
+        auto done = library_.export_file(
+            text.substr(0, tab),
+            std::filesystem::path(
+                std::string(text.substr(tab + 1))));
+        say(t,
+            done.has_value()
+                ? "Exported "
+                      + std::string(text.substr(0, tab))
+                : done.error());
+        return;
+    }
+    if (to == keys::export_crash.name())
+    {
+        const std::filesystem::path folder(
+            std::string(text_of(r)));
+        // The crash folder (both builds), and the debug
+        // build's Console report beside the app's files
+        // (the template's crash.txt and
+        // crash-previous.txt).
+        const Paths &paths = library_.paths();
+        std::vector<std::filesystem::path> logs;
+        std::error_code ec;
+        for (const auto &e :
+             std::filesystem::directory_iterator(
+                 paths.crash(),
+                 ec))
+        {
+            logs.push_back(e.path());
+        }
+        for (const char *name :
+             {"crash.txt", "crash-previous.txt"})
+        {
+            if (std::filesystem::exists(
+                    paths.root / name,
+                    ec))
+            {
+                logs.push_back(paths.root / name);
+            }
+        }
+        std::int32_t copied = 0;
+        for (const auto &from : logs)
+        {
+            std::filesystem::copy_file(
+                from,
+                folder
+                    / ("sqgame-"
+                       + from.filename().string()),
+                std::filesystem::copy_options::
+                    overwrite_existing,
+                ec);
+            copied += ec ? 0 : 1;
+        }
+        say(t,
+            copied > 0
+                ? std::format(
+                      "Exported {} crash log{}",
+                      copied,
+                      copied == 1 ? "" : "s")
+                : std::string("No crash logs to export"));
+        return;
+    }
+    if (to == keys::new_game.name())
+    {
+        begin(t, text_of(r), std::nullopt);
+        return;
+    }
+    if (to == keys::continue_game.name())
+    {
+        library_.scan();
+        for (const Slot &s : library_.saves())
+        {
+            if (s.problem.empty())
+            {
+                begin(t, s.campaign, s.path);
+                return;
+            }
+        }
+        say(t, "There is no save to continue");
+        return;
+    }
+    if (to == keys::load.name())
+    {
+        const std::string slot(text_of(r));
+        for (const Slot &s : library_.saves())
+        {
+            if (s.slot == slot)
+            {
+                if (!s.problem.empty())
+                {
+                    say(t, s.problem);
+                    return;
+                }
+                begin(t, s.campaign, s.path);
+                return;
+            }
+        }
+        say(t, slot + " is not a save here");
+        return;
+    }
+    if (!play_)
+    {
+        return;
+    }
+    if (to == keys::save.name())
+    {
+        auto done = save_game();
+        say(t, done.has_value() ? "Saved" : done.error());
+        publish_info(t);
+        return;
+    }
+    if (to == keys::to_title.name())
+    {
+        end(t);
+        return;
+    }
+    if (to == keys::command.name())
+    {
+        on_command(t, text_of(r));
+        return;
+    }
+    Session &s = *play_->session;
+    if (to == keys::cancel.name())
+    {
+        play_->choosing.clear();
+        play_->choices.clear();
+        play_->inspected.reset();
+        if (s.doing() != Doing::nothing)
+        {
+            s.stop();
+        }
+        publish(t);
+        return;
+    }
+    if (s.dead())
+    {
+        say(t, "You are dead");
+        return;
+    }
+    // Any input stops an activity (player-app.md,
+    // section 5: "the player taps anywhere").
+    if (s.doing() != Doing::nothing)
+    {
+        s.stop();
+        publish(t);
+        return;
+    }
+    if (to == keys::key.name())
+    {
+        on_key(t, r.telegram.as_integer());
+    }
+    else if (to == keys::pad.name())
+    {
+        on_pad(t, r.telegram.as_integer());
+    }
+    else if (to == keys::tap.name())
+    {
+        on_tap(t, r.telegram.as_integer());
+    }
+}
+
+void
+GameModel::begin(
+    Telegraph &t,
+    std::string_view campaign,
+    std::optional<std::filesystem::path> from_save)
+{
+    if (play_)
+    {
+        end(t);
+    }
+    auto p = std::make_unique<Play>();
+    p->campaign = std::string(campaign);
+    p->slot = slot_of(campaign);
+    auto opened = library_.open_for(campaign);
+    if (!opened.has_value())
+    {
+        say(t, opened.error());
+        return;
+    }
+    p->opened = std::move(*opened);
+    const auto set = p->opened.set();
+    auto loaded = sqgame::load(set);
+    if (!loaded.has_value())
+    {
+        say(t,
+            loaded.error().empty()
+                ? std::string("the cartridges did not load")
+                : loaded.error().front().text());
+        return;
+    }
+    p->content = std::move(*loaded);
+    auto cat = Catalog::of(*p->content);
+    if (!cat.has_value())
+    {
+        say(t,
+            cat.error().empty() ? std::string("no catalog")
+                                : cat.error().front());
+        return;
+    }
+    p->catalog = std::move(*cat);
+    p->modes = Modes::of(*p->content);
+    SaveOptions o;
+    o.staging = library_.paths().journal();
+    std::error_code ec;
+    std::filesystem::create_directories(o.staging, ec);
+    if (from_save)
+    {
+        if (auto ok = check_save(*from_save, set);
+            !ok.has_value())
+        {
+            say(t, ok.error());
+            return;
+        }
+        auto mounted = sqgame::Save::open(*from_save, o);
+        if (!mounted.has_value())
+        {
+            say(t, mounted.error());
+            return;
+        }
+        auto s = Session::load(*p->catalog, *mounted);
+        if (!s.has_value())
+        {
+            say(t, s.error());
+            return;
+        }
+        p->session = std::move(*s);
+        p->save = std::move(*mounted);
+        p->slot = from_save->stem().string();
+    }
+    else
+    {
+        auto s = Session::start(*p->catalog);
+        if (!s.has_value())
+        {
+            say(t, s.error());
+            return;
+        }
+        p->session = std::move(*s);
+    }
+    p->session->set_window(window_w_, window_h_);
+    p->log_at = p->session->game().log.size();
+    play_ = std::move(p);
+    log_lines_.clear();
+    run_until_waiting();
+    // A new game is saved at once, so Continue finds it.
+    if (!from_save)
+    {
+        if (auto done = save_game(); !done.has_value())
+        {
+            say(t, done.error());
+        }
+    }
+    static_cast<void>(t.state(keys::playing, true));
+    publish_names(t);
+    publish(t);
+}
+
+void
+GameModel::end(Telegraph &t)
+{
+    if (!play_)
+    {
+        return;
+    }
+    if (auto done = save_game(); !done.has_value())
+    {
+        say(t, done.error());
+    }
+    if (play_->save)
+    {
+        static_cast<void>(play_->save->close());
+    }
+    play_.reset();
+    if (ticking_)
+    {
+        t.tick_every(0);
+        ticking_ = false;
+    }
+    static_cast<void>(t.state(keys::playing, false));
+    library_.scan();
+    publish_info(t);
+}
+
+std::expected<void, std::string>
+GameModel::save_game()
+{
+    if (!play_)
+    {
+        return {};
+    }
+    Play &p = *play_;
+    if (!p.save)
+    {
+        SaveOptions o;
+        o.staging = library_.paths().journal();
+        const auto path = library_.save_path(p.slot);
+        std::error_code ec;
+        std::filesystem::create_directories(
+            path.parent_path(),
+            ec);
+        // A new game over an old slot replaces it (ours,
+        // player-app.md section 6).
+        std::filesystem::remove(path, ec);
+        const auto set = p.opened.set();
+        auto made
+            = sqgame::Save::create(path, set, p.slot, o);
+        if (!made.has_value())
+        {
+            return std::unexpected(made.error());
+        }
+        p.save = std::move(*made);
+    }
+    if (auto w = p.session->write(*p.save); !w.has_value())
+    {
+        return w;
+    }
+    if (auto c = p.save->commit_now(); !c.has_value())
+    {
+        return std::unexpected(c.error());
+    }
+    library_.note_turn(p.slot, p.session->game().turn);
+    return {};
+}
+
+void
+GameModel::run_until_waiting()
+{
+    Session &s = *play_->session;
+    // A few hundred turns at most at once (a queued act,
+    // others' turns); an activity runs on the tick.
+    for (std::int32_t i = 0;
+         i < 4 && !s.waiting() && !s.dead()
+         && s.doing() == Doing::nothing;
+         ++i)
+    {
+        s.run(1);
+    }
+}
+
+void
+GameModel::after_act(Telegraph &t, const Answer &a)
+{
+    Session &s = *play_->session;
+    if (!a.done && !a.queued && a.reason != Reason::none)
+    {
+        say(t, std::string(name_of(a.reason)));
+    }
+    run_until_waiting();
+    if (s.doing() != Doing::nothing && !ticking_)
+    {
+        t.tick_every(activity_tick_ms);
+        ticking_ = true;
+    }
+    if (s.turns_unsaved() >= autosave_turns)
+    {
+        if (auto done = save_game(); !done.has_value())
+        {
+            say(t, done.error());
+        }
+    }
+    publish(t);
+}
+
+void
+GameModel::tick(Telegraph &t, double /*seconds*/)
+{
+    if (!play_)
+    {
+        t.tick_every(0);
+        ticking_ = false;
+        return;
+    }
+    Session &s = *play_->session;
+    if (s.doing() == Doing::nothing)
+    {
+        t.tick_every(0);
+        ticking_ = false;
+        if (s.last_interrupt() != Interrupt::none
+            && s.last_interrupt() != Interrupt::finished)
+        {
+            say(t,
+                "Stopped: "
+                    + std::string(
+                        name_of(s.last_interrupt())));
+        }
+        publish(t);
+        return;
+    }
+    s.run(1);
+    if (s.turns_unsaved() >= autosave_turns)
+    {
+        static_cast<void>(save_game());
+    }
+    publish(t);
+}
+
+void
+GameModel::background(Telegraph & /*t*/)
+{
+    // Leaving the screen: the turn is done (turns only
+    // pass between telegrams), so save at this boundary.
+    if (play_)
+    {
+        if (play_->session->doing() != Doing::nothing)
+        {
+            play_->session->stop();
+        }
+        static_cast<void>(save_game());
+    }
+}
+
+void
+GameModel::foreground(
+    Telegraph &t,
+    std::uint64_t /*elapsed*/)
+{
+    if (play_)
+    {
+        publish_names(t);
+        publish(t);
+    }
+    else
+    {
+        publish_info(t);
+    }
+}
+
+void
+GameModel::low_memory(Telegraph & /*t*/)
+{
+    // The renderer drops its tileset pages; the model's
+    // stored chunks outside the bubble are on disk
+    // already (save-format.md).
+}
+
+void
+GameModel::save(sq::Save & /*kept*/)
+{
+    // The last call before the model stops (a quit).
+    if (play_)
+    {
+        static_cast<void>(save_game());
+    }
+}
+
+void
+GameModel::on_key(Telegraph &t, std::int64_t code)
+{
+    Play &p = *play_;
+    if (p.modes.empty())
+    {
+        say(t, "The universe has no bindings");
+        return;
+    }
+    const auto key = static_cast<std::int32_t>(code / 16);
+    const auto dir = static_cast<std::int32_t>(code % 16);
+    if (key < 0 || key > 4)
+    {
+        return;
+    }
+    // The same key's tap confirms a target being chosen.
+    if (!p.choosing.empty() && dir == 15
+        && key == p.choosing_key)
+    {
+        const ActionInfo *a = action(p.choosing);
+        const std::size_t at = p.chosen;
+        auto choices = std::move(p.choices);
+        p.choosing.clear();
+        p.choices.clear();
+        if (a != nullptr && at < choices.size())
+        {
+            if (!choices[at].valid)
+            {
+                say(t,
+                    std::string(
+                        name_of(choices[at].reason)));
+                publish(t);
+                return;
+            }
+            after_act(
+                t,
+                perform(*p.session, *a, choices[at]));
+            return;
+        }
+        publish(t);
+        return;
+    }
+    Gesture g;
+    g.tap = dir == 15;
+    g.direction = dir & 7;
+    const BindingSet &set = p.modes.current();
+    const std::string_view name
+        = set.key(static_cast<KeyName>(key)).resolve(g);
+    if (name.empty())
+    {
+        say(t, "Nothing is bound there");
+        return;
+    }
+    do_action(t, name, key);
+}
+
+void
+GameModel::do_action(
+    Telegraph &t,
+    std::string_view name,
+    std::int32_t key)
+{
+    Play &p = *play_;
+    if (name == "mode_next" || name == "mode_previous")
+    {
+        // Modes change bindings only ("Interface only"); a
+        // target being chosen stays (hud.md, section 8).
+        if (name == "mode_next")
+        {
+            p.modes.next();
+        }
+        else
+        {
+            p.modes.previous();
+        }
+        say(t, "Mode: " + p.modes.current().name);
+        publish(t);
+        return;
+    }
+    if (name == "save")
+    {
+        auto done = save_game();
+        say(t, done.has_value() ? "Saved" : done.error());
+        return;
+    }
+    const ActionInfo *a = action(name);
+    if (a == nullptr)
+    {
+        say(t, "Unknown action " + std::string(name));
+        return;
+    }
+    if (a->kind == ActionKind::screen)
+    {
+        open_screen(t, a->name);
+        return;
+    }
+    if (a->kind == ActionKind::later)
+    {
+        say(t,
+            std::string(a->name)
+                + " comes in a later sprint");
+        return;
+    }
+    const bool targeted
+        = a->target == TargetKind::being
+          || a->target == TargetKind::held
+          || a->target == TargetKind::ground
+          || a->target == TargetKind::adjacent
+          || a->target == TargetKind::cell;
+    if (targeted)
+    {
+        auto c = choices(*p.session, *a);
+        if (c.empty())
+        {
+            say(t, "Nothing to " + std::string(a->name));
+            publish(t);
+            return;
+        }
+        if (c.size() > 1 || !c.front().valid)
+        {
+            // Choosing a target: the nearest valid first;
+            // the same key's tap confirms (hud.md, 6).
+            p.choosing = std::string(a->name);
+            p.choosing_key = key;
+            p.choices = std::move(c);
+            p.chosen = 0;
+            publish(t);
+            return;
+        }
+        after_act(t, perform(*p.session, *a, c.front()));
+        return;
+    }
+    after_act(t, perform(*p.session, name));
+}
+
+void
+GameModel::on_pad(Telegraph &t, std::int64_t code)
+{
+    Play &p = *play_;
+    p.inspected.reset();
+    if (code == -1)
+    {
+        after_act(t, perform(*p.session, "wait"));
+        return;
+    }
+    if (code == -2)
+    {
+        after_act(t, perform(*p.session, "rest"));
+        return;
+    }
+    if (code < 0 || code > 9)
+    {
+        return;
+    }
+    Act a;
+    a.verb = Verb::move;
+    a.param = static_cast<std::int32_t>(code);
+    if (const ActorState *st
+        = p.session->game().store.get<ActorState>(
+            p.session->player()))
+    {
+        a.param2 = st->running ? 1 : 0;
+    }
+    after_act(t, p.session->act(a));
+}
+
+void
+GameModel::on_tap(Telegraph &t, std::int64_t code)
+{
+    Play &p = *play_;
+    Session &s = *p.session;
+    const auto wx = static_cast<std::int32_t>(code >> 16);
+    const auto wy
+        = static_cast<std::int32_t>(code & 0xffff);
+    const TileAbs corner = s.views.width > 0
+                               ? TileAbs{s.where().cell.x
+                                             - s.views.width / 2,
+                                         s.where().cell.y
+                                             - s.views.height
+                                                   / 2,
+                                         s.where().cell.z}
+                               : s.where().cell;
+    const TileAbs cell{
+        corner.x + wx,
+        corner.y + wy,
+        corner.z};
+    if (!p.choosing.empty())
+    {
+        // A tap on a target chooses it.
+        for (std::size_t i = 0; i < p.choices.size(); ++i)
+        {
+            if (p.choices[i].cell == cell)
+            {
+                p.chosen = i;
+            }
+        }
+        publish(t);
+        return;
+    }
+    if (p.inspected && *p.inspected == cell)
+    {
+        // The second tap walks (hud.md, section 5).
+        p.inspected.reset();
+        if (cell == s.where().cell)
+        {
+            publish(t);
+            return;
+        }
+        if (!s.walk_to(cell))
+        {
+            say(t, "No known way there");
+            publish(t);
+            return;
+        }
+        after_act(t, Answer{true, false, Reason::none, 0});
+        return;
+    }
+    p.inspected = cell;
+    publish(t);
+}
+
+void
+GameModel::on_command(Telegraph &t, std::string_view line)
+{
+#if defined(SQGAME_CONSOLE)
+    Play &p = *play_;
+    CommandContext
+        ctx{*p.session, p.inspected, 0, {}, false};
+    if (!p.choices.empty() && p.chosen < p.choices.size())
+    {
+        ctx.target = p.choices[p.chosen].what;
+    }
+    const auto ran = p.commands.run(ctx, line);
+    const bool ok = ran.has_value();
+    if (!ran.has_value())
+    {
+        ctx.say(ran.error());
+    }
+    if (ctx.save)
+    {
+        auto done = save_game();
+        ctx.say(done.has_value() ? "saved" : done.error());
+    }
+    std::string out;
+    for (const std::string &l : ctx.lines)
+    {
+        out += l;
+        out += '\n';
+    }
+    if (out.empty())
+    {
+        out = ok ? "ok\n" : "failed\n";
+    }
+    ++console_seq_;
+    static_cast<void>(
+        t.state(keys::console, std::string_view(out)));
+    static_cast<void>(
+        t.state(keys::console_seq, console_seq_));
+    run_until_waiting();
+    publish(t);
+#else
+    static_cast<void>(t);
+    static_cast<void>(line);
+#endif
+}
+
+void
+GameModel::note_log()
+{
+    Play &p = *play_;
+    const Game &g = p.session->game();
+    for (; p.log_at < g.log.size(); ++p.log_at)
+    {
+        if (auto line = log_text(
+                g,
+                g.log[p.log_at],
+                p.session->player_id()))
+        {
+            log_lines_.push_back(std::move(*line));
+        }
+    }
+    if (log_lines_.size() > 100)
+    {
+        log_lines_.erase(
+            log_lines_.begin(),
+            log_lines_.end() - 100);
+    }
+}
+
+std::string
+GameModel::name_of_entity(Handle h) const
+{
+    return species_name(play_->session->game(), h);
+}
+
+void
+GameModel::publish(Telegraph &t)
+{
+    if (!play_)
+    {
+        return;
+    }
+    Session &s = *play_->session;
+    const View v = s.view();
+    const auto bytes = write_view(v);
+    put(t, view_snapshot, bytes);
+    note_log();
+    publish_info(t);
+}
+
+void
+GameModel::publish_names(Telegraph &t)
+{
+    if (!play_)
+    {
+        return;
+    }
+    std::string out;
+    for (const std::string_view kind :
+         {"terrain",
+          "furniture",
+          "species",
+          "item",
+          "field"})
+    {
+        for (const Record &r :
+             play_->content->records(kind))
+        {
+            std::string name(r.text("name"));
+            if (name.empty())
+            {
+                name = r.id;
+            }
+            std::string symbol(r.text("symbol"));
+            if (symbol.empty() && !name.empty())
+            {
+                symbol = name.substr(0, 1);
+            }
+            out += std::format(
+                "{}\t{}\t{}\t{}\t{}\t{}\n",
+                kind,
+                r.number,
+                field(r.full_id),
+                field(symbol),
+                field(r.text("color")),
+                field(name));
+        }
+    }
+    put_text(t, names_snapshot, out);
+}
+
+void
+GameModel::publish_info(Telegraph &t)
+{
+    std::string out;
+    out += "#campaigns\n";
+    for (const Installed &i : library_.cartridges())
+    {
+        if (i.manifest.kind != CartridgeKind::campaign)
+        {
+            continue;
+        }
+        std::string universe;
+        for (const Requirement &r : i.manifest.needs)
+        {
+            if (const Installed *u = library_.find(r.id);
+                u != nullptr
+                && u->manifest.kind
+                       == CartridgeKind::universe)
+            {
+                universe = u->manifest.title.empty()
+                               ? u->manifest.id
+                               : u->manifest.title;
+            }
+        }
+        out += std::format(
+            "{}\t{}\t{}\n",
+            field(i.manifest.id),
+            field(
+                i.manifest.title.empty()
+                    ? i.manifest.id
+                    : i.manifest.title),
+            field(universe));
+    }
+    out += "#saves\n";
+    for (const Slot &s : library_.saves())
+    {
+        const auto when = std::chrono::sys_seconds(
+            std::chrono::seconds(s.written));
+        out += std::format(
+            "{}\t{}\t{}\t{:%Y-%m-%d %H:%M}\t{}\n",
+            field(s.slot),
+            field(s.campaign),
+            s.turn > 0 ? game_date(s.turn)
+                       : std::string("unknown date"),
+            when,
+            field(s.problem));
+    }
+    out += "#cartridges\n";
+    for (const Installed &i : library_.cartridges())
+    {
+        out += std::format(
+            "{}\t{}\t{}\t{}\n",
+            kind_name(i.manifest.kind),
+            field(i.manifest.id),
+            field(i.manifest.version),
+            field(i.manifest.title));
+    }
+    if (play_)
+    {
+        Play &p = *play_;
+        Session &s = *p.session;
+        Game &g = s.game();
+        out += "#log\n";
+        const std::size_t from
+            = log_lines_.size() > 40
+                  ? log_lines_.size() - 40
+                  : 0;
+        for (std::size_t i = from; i < log_lines_.size();
+             ++i)
+        {
+            out += field(log_lines_[i]) + "\n";
+        }
+        out += "#date\n" + game_date(g.turn) + "\n";
+        if (!p.modes.empty())
+        {
+            const BindingSet &b = p.modes.current();
+            out += "#mode\n" + field(b.id) + "\t"
+                   + field(b.name.empty() ? b.id : b.name)
+                   + "\n#keys\n";
+            for (std::size_t k = 0; k < b.keys.size(); ++k)
+            {
+                for (std::size_t slot = 0; slot < 9; ++slot)
+                {
+                    const std::string &a
+                        = b.keys[k].slots[slot];
+                    if (!a.empty())
+                    {
+                        out += std::format(
+                            "{}\t{}\t{}\n",
+                            k,
+                            slot,
+                            field(a));
+                    }
+                }
+            }
+        }
+        const TileAbs pc = s.where().cell;
+        const TileAbs corner{
+            pc.x - s.views.width / 2,
+            pc.y - s.views.height / 2,
+            pc.z};
+        auto local = [&](TileAbs c)
+        {
+            return std::format(
+                "{}\t{}\t{}",
+                c.x - corner.x,
+                c.y - corner.y,
+                corner.z - c.z);
+        };
+        if (!p.choosing.empty())
+        {
+            out += "#choosing\n" + field(p.choosing) + "\t"
+                   + std::to_string(p.chosen) + "\n";
+            for (const TargetChoice &c : p.choices)
+            {
+                std::string what = "here";
+                if (c.what != 0)
+                {
+                    what = name_of_entity(
+                        g.store.find(c.what));
+                }
+                out += local(c.cell) + "\t"
+                       + (c.valid ? "1" : "0") + "\t"
+                       + field(what) + "\n";
+            }
+        }
+        if (p.inspected)
+        {
+            const TileAbs cell = *p.inspected;
+            const std::uint32_t grid = s.where().grid;
+            out += "#inspect\n" + local(cell) + "\n";
+            // What the player character sees or remembers
+            // in the cell: beings, items, furniture, field,
+            // terrain (hud.md, section 5).
+            const View v = s.view();
+            const std::int32_t lx = cell.x - v.corner.x;
+            const std::int32_t ly = cell.y - v.corner.y;
+            Visibility seen = Visibility::unseen;
+            if (lx >= 0 && ly >= 0 && lx < v.width
+                && ly < v.height)
+            {
+                seen = v.cell(lx, ly).seen();
+            }
+            const Content &content = *p.content;
+            auto line = [&](std::string_view kind,
+                            const Record *r,
+                            std::string_view prefix)
+            {
+                if (r == nullptr)
+                {
+                    return;
+                }
+                std::string name(r->text("name"));
+                if (name.empty())
+                {
+                    name = r->id;
+                }
+                out += std::format(
+                    "{}\t{}\t{}\t{}:{}\n",
+                    kind,
+                    field(std::string(prefix) + name),
+                    field(r->text("description")),
+                    kind,
+                    field(r->full_id));
+            };
+            if (seen == Visibility::unseen)
+            {
+                out += "none\tUnseen\tYou have not seen "
+                       "this "
+                       "place.\t\n";
+            }
+            else
+            {
+                if (seen == Visibility::visible)
+                {
+                    for (const Handle h :
+                         g.store.at(grid, cell))
+                    {
+                        const Identity *id
+                            = &g.store.identity(h);
+                        if (g.store.get<Item>(h) != nullptr)
+                        {
+                            line(
+                                "item",
+                                content.find(
+                                    "item",
+                                    id->templ),
+                                "");
+                        }
+                        else
+                        {
+                            line(
+                                "species",
+                                content.find(
+                                    "species",
+                                    id->templ),
+                                h == s.player() ? "You: "
+                                                : "");
+                        }
+                    }
+                }
+                const Cell c = g.cell(grid, cell);
+                if (c.furniture != 0)
+                {
+                    line(
+                        "furniture",
+                        content.find(
+                            "furniture",
+                            c.furniture),
+                        "");
+                }
+                line(
+                    "terrain",
+                    content.find("terrain", c.terrain),
+                    seen == Visibility::remembered
+                        ? "Remembered: "
+                        : "");
+            }
+            const Route r = s.route_to(cell);
+            if (!r.cells.empty())
+            {
+                out += "#route\n";
+                for (const TileAbs &c : r.cells)
+                {
+                    out += local(c) + "\n";
+                }
+            }
+        }
+        // The sheets: stats, conditions, inventory.
+        out += "#sheet\n";
+        const Handle pc_h = s.player();
+        if (const Sheet *sh = g.store.get<Sheet>(pc_h))
+        {
+            for (std::size_t i = 0; i < attr_count; ++i)
+            {
+                const auto a = static_cast<Attr>(i);
+                out += std::format(
+                    "Stats\t{}\t{}\n",
+                    attr_name(a),
+                    sh->current[a]);
+            }
+        }
+        if (const Conditions *c
+            = g.store.get<Conditions>(pc_h))
+        {
+            for (const ConditionAt &x : c->list)
+            {
+                out += std::format(
+                    "Conditions\t{}\t{}\n",
+                    name_of(x.kind),
+                    x.stacks);
+            }
+        }
+        for (const Held &x : g.store.held_by(pc_h))
+        {
+            const char *how
+                = x.how == PlaceKind::wielded ? "in hand"
+                  : x.how == PlaceKind::worn  ? "worn"
+                                              : "carried";
+            out += std::format(
+                "Inventory\t{}\t{}\n",
+                field(name_of_entity(x.what)),
+                how);
+        }
+    }
+    put_text(t, info_snapshot, out);
+}
+
+} // namespace sqgame::player

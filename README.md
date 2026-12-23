@@ -58,6 +58,16 @@ The tests need squared: `$SQUARED` (its `squared/` folder), squared's
 repository cloned beside this one (`../squared`), or `pkg install squared`.
 They pack the cartridges in `test/data/` and run headless.
 
+## The player
+
+`player/` is the program that plays a universe and a campaign on the phone
+(Sprint 4, [docs/specs/player-app.md](docs/specs/player-app.md)): a
+workspace of squared's Android template that builds this engine from
+`cartridge/tree`. `sqmake --debug install` there puts the debug build on the
+phone; [player/README.md](player/README.md) says how to import the test
+cartridges and play. `sqmake test` here drives the same app on the desktop
+(`test/player_test.cpp`).
+
 ## Tilesets
 
 The UltiCa tilesets (UltimateCataclysm, Ultica_iso and Chibi_Ultica) are in

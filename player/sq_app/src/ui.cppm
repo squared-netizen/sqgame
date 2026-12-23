@@ -1,0 +1,3579 @@
+// sqgame.player.ui: the player's screens and its play view
+// (player-app.md, section 3; hud.md; bubble-view.md,
+// sections 3 and 6).
+//
+// The screens are C++ screens on squared's Stage: Title,
+// New game, Load, Cartridges, the Pause pane, and Play,
+// whose one custom widget draws the map from the model's
+// snapshot and the HUD over it, and turns touches into the
+// telegrams the model reads (sqgame.player.model). Nothing
+// here changes the game: the UI only asks.
+export module sqgame.player.ui;
+
+import std;
+import sq.app;
+import sq.dialogs;
+import sq.files;
+import sq.graphics;
+import sq.gui;
+import sq.messaging;
+import sq.preferences;
+import sq.settings;
+import sq.stage;
+#if defined(SQGAME_CONSOLE) || defined(ANDROID)
+import sq.console;
+#endif
+import sqgame;
+import sqgame.player.library;
+import sqgame.player.model;
+
+export namespace sqgame::player
+{
+
+/// Set the app up on its Stage: the screens, the custom
+/// widgets, Settings and the model; then the title screen.
+/// squared_main calls it once. False when the model could
+/// not start.
+bool
+install(sq::App &app);
+
+/// The model's paths, from the Stage's file system: the
+/// app's private files.
+[[nodiscard]] Paths
+paths_of(sq::Stage &stage);
+
+#if defined(SQGAME_CONSOLE)
+/// The debug build's Console: sqgame's commands, sent to
+/// the model, their answers printed back (commands.md).
+void
+connect_console(sq::console::Console &console);
+#endif
+
+/// The model's info snapshot, read: sections of rows of
+/// tab-separated fields.
+struct Info
+{
+    std::map<
+        std::string,
+        std::vector<std::vector<std::string>>,
+        std::less<>>
+        sections;
+
+    [[nodiscard]] const std::vector<
+        std::vector<std::string>> &
+    rows(std::string_view name) const;
+
+    [[nodiscard]] bool
+    has(std::string_view name) const
+    {
+        return sections.contains(name);
+    }
+};
+
+[[nodiscard]] Info
+parse_info(std::string_view text);
+
+/// What the play view shows now, for tests: where it is
+/// on the stage, its parts by name, the cell size, the
+/// view and info it last read.
+struct PlaySeen
+{
+    bool shown = false;
+    float x = 0.0F;
+    float y = 0.0F;
+    float width = 0.0F;
+    float height = 0.0F;
+    float cell = 0.0F;
+    std::map<std::string, sq::gui::Rectangle, std::less<>>
+        parts;
+    View view;
+    Info info;
+    /// 0 closed, 1 character, 2 social, 3 actions
+    std::int32_t drawer = 0;
+    /// where window cells are drawn: (x, y) to the top
+    /// left of the cell, on the stage
+    std::function<
+        std::pair<float, float>(std::int32_t, std::int32_t)>
+        cell_at;
+};
+
+[[nodiscard]] PlaySeen
+seen_play();
+
+// The screens, by name.
+struct TitleScreen
+{
+    static constexpr std::string_view name = "title";
+    static void
+    build(sq::gui::LayoutWriter &root);
+};
+
+struct NewGameScreen
+{
+    static constexpr std::string_view name = "new_game";
+    static void
+    build(sq::gui::LayoutWriter &root);
+};
+
+struct LoadScreen
+{
+    static constexpr std::string_view name = "load";
+    static void
+    build(sq::gui::LayoutWriter &root);
+};
+
+struct CartridgesScreen
+{
+    static constexpr std::string_view name = "cartridges";
+    static void
+    build(sq::gui::LayoutWriter &root);
+};
+
+struct PlayScreen
+{
+    static constexpr std::string_view name = "play";
+    static void
+    build(sq::gui::LayoutWriter &root);
+};
+
+struct PausePane
+{
+    static constexpr std::string_view name = "pause";
+    static constexpr sq::gui::PanePlace place
+        = sq::gui::PanePlace::center;
+    static constexpr std::string_view title = "Paused";
+    static void
+    build(sq::gui::LayoutWriter &root);
+};
+
+/// The settings the game adds (player-app.md, section 3).
+namespace settings
+{
+inline constexpr auto left_handed
+    = sq::SettingEntry::toggle(
+        "game.left_handed",
+        "Left-handed HUD",
+        false);
+inline constexpr std::array<std::string_view, 3>
+    animation_choices{"full", "reduced", "off"};
+inline constexpr auto animations = sq::SettingEntry::choice(
+    "game.animations",
+    "Animations",
+    animation_choices,
+    "full");
+} // namespace settings
+
+} // namespace sqgame::player
+
+namespace sqgame::player
+{
+
+namespace
+{
+
+using sq::graphics::Color;
+using sq::gui::Painter;
+using sq::gui::PointerAction;
+using sq::gui::PointerEvent;
+using sq::gui::Rectangle;
+using sq::gui::Size;
+using sq::gui::Skin;
+using sq::messaging::TelegraphUi;
+using Clock = std::chrono::steady_clock;
+
+// --- what the app keeps on the UI thread ----------------
+
+/// The app's preferences and settings, made at install.
+struct Kept
+{
+    std::optional<sq::preferences::Preferences> preferences;
+    std::unique_ptr<sq::Settings> settings;
+    sq::Stage *stage = nullptr;
+#if defined(SQGAME_CONSOLE)
+    sq::console::Console *console = nullptr;
+    std::int64_t console_seq = 0;
+#endif
+    /// what an export dialog is exporting
+    std::string exporting;
+};
+
+Kept &
+kept()
+{
+    static Kept k;
+    return k;
+}
+
+bool
+left_handed()
+{
+    Kept &k = kept();
+    return settings::left_handed.get_bool(
+        k.preferences ? &*k.preferences : nullptr);
+}
+
+/// CDDA's colour names (the test universe's), as colours.
+Color
+color_named(std::string_view n)
+{
+    struct Named
+    {
+        std::string_view name;
+        std::uint8_t r, g, b;
+    };
+    static constexpr std::array<Named, 18> table{{
+        {"black", 40, 40, 40},
+        {"white", 250, 250, 250},
+        {"light_gray", 190, 190, 190},
+        {"gray", 150, 150, 150},
+        {"dark_gray", 110, 110, 110},
+        {"red", 200, 40, 40},
+        {"light_red", 255, 110, 110},
+        {"green", 40, 160, 40},
+        {"light_green", 120, 230, 120},
+        {"blue", 60, 80, 220},
+        {"light_blue", 120, 150, 255},
+        {"cyan", 40, 170, 170},
+        {"light_cyan", 120, 240, 240},
+        {"magenta", 200, 60, 200},
+        {"pink", 255, 140, 200},
+        {"light_magenta", 255, 120, 255},
+        {"brown", 150, 100, 40},
+        {"yellow", 240, 230, 60},
+    }};
+    // "c_" prefixes and "i_" inverses read as the colour.
+    if (n.starts_with("c_") || n.starts_with("i_"))
+    {
+        n.remove_prefix(2);
+    }
+    for (const Named &x : table)
+    {
+        if (x.name == n)
+        {
+            return Color::from_rgba8(x.r, x.g, x.b, 255);
+        }
+    }
+    return Color::from_rgba8(190, 190, 190, 255);
+}
+
+Color
+scaled(Color c, std::int32_t num, std::int32_t den)
+{
+    const float f
+        = static_cast<float>(num) / static_cast<float>(den);
+    return {c.red * f, c.green * f, c.blue * f, c.alpha};
+}
+
+Color
+grey(std::uint8_t v, std::uint8_t a = 255)
+{
+    return Color::from_rgba8(v, v, v, a);
+}
+
+bool
+inside(const Rectangle &r, float x, float y)
+{
+    return x >= r.x && y >= r.y && x < r.x + r.width
+           && y < r.y + r.height;
+}
+
+std::vector<std::string>
+split(std::string_view s, char by)
+{
+    std::vector<std::string> out;
+    std::size_t at = 0;
+    while (true)
+    {
+        const auto n = s.find(by, at);
+        out.emplace_back(s.substr(
+            at,
+            n == std::string_view::npos
+                ? std::string_view::npos
+                : n - at));
+        if (n == std::string_view::npos)
+        {
+            return out;
+        }
+        at = n + 1;
+    }
+}
+
+std::int32_t
+to_int(std::string_view s)
+{
+    std::int32_t v = 0;
+    std::from_chars(s.data(), s.data() + s.size(), v);
+    return v;
+}
+
+const std::vector<std::vector<std::string>> no_rows;
+
+/// The record names the renderer maps through the tileset.
+struct NameRow
+{
+    std::string full_id;
+    std::string symbol;
+    std::string color;
+    std::string name;
+};
+
+struct Names
+{
+    std::map<std::string, std::vector<NameRow>, std::less<>>
+        by_kind;
+
+    [[nodiscard]] const NameRow *
+    get(std::string_view kind, std::uint32_t number) const
+    {
+        const auto it = by_kind.find(kind);
+        if (it == by_kind.end()
+            || number >= it->second.size())
+        {
+            return nullptr;
+        }
+        const NameRow &r = it->second[number];
+        return r.full_id.empty() ? nullptr : &r;
+    }
+
+    void
+    read(std::string_view text)
+    {
+        by_kind.clear();
+        for (const auto &line : split(text, '\n'))
+        {
+            const auto f = split(line, '\t');
+            if (f.size() < 6)
+            {
+                continue;
+            }
+            const auto n
+                = static_cast<std::size_t>(to_int(f[1]));
+            auto &list = by_kind[f[0]];
+            if (list.size() <= n)
+            {
+                list.resize(n + 1);
+            }
+            list[n] = NameRow{f[2], f[3], f[4], f[5]};
+        }
+    }
+};
+
+/// The art: a tileset bundled with the app (the debug
+/// build's dev tiles, tileset.md section 1), its pages
+/// loaded as they are first drawn; none means glyphs.
+class Art
+{
+public:
+    void
+    load(sq::files::FileSystem *files)
+    {
+        files_ = files;
+        set_.reset();
+        pages_.clear();
+        if (files == nullptr)
+        {
+            return;
+        }
+        const auto text = files->read(
+            sq::files::FileType::Internal,
+            std::string(dir) + "tileset.json");
+        if (!text.has_value())
+        {
+            return;
+        }
+        const auto &bytes = *text;
+        auto parsed = Tileset::parse(
+            std::string_view(
+                reinterpret_cast<const char *>(
+                    bytes.data()),
+                bytes.size()));
+        if (!parsed.has_value())
+        {
+            return;
+        }
+        set_ = std::move(*parsed);
+        pages_.resize(set_->pages.size());
+    }
+
+    [[nodiscard]] const Tileset *
+    tileset() const
+    {
+        return set_ ? &*set_ : nullptr;
+    }
+
+    /// The page's texture, loaded now if it must be;
+    /// null when it would not load.
+    [[nodiscard]] const sq::graphics::Texture *
+    page(std::int32_t i)
+    {
+        if (!set_ || i < 0
+            || static_cast<std::size_t>(i) >= pages_.size())
+        {
+            return nullptr;
+        }
+        auto &p = pages_[static_cast<std::size_t>(i)];
+        if (!p.tried)
+        {
+            p.tried = true;
+            const sq::files::FileHandle h(
+                *files_,
+                sq::files::FileType::Internal,
+                std::string(dir)
+                    + set_->pages[static_cast<std::size_t>(
+                        i)]);
+            if (p.texture.load(h))
+            {
+                p.texture.set_filter(
+                    sq::graphics::TextureFilter::Nearest,
+                    sq::graphics::TextureFilter::Nearest);
+            }
+        }
+        return p.texture.valid() ? &p.texture : nullptr;
+    }
+
+    /// Drop pages (low memory; tileset.md, section 7).
+    void
+    drop()
+    {
+        for (auto &p : pages_)
+        {
+            p.texture.destroy();
+            p.tried = false;
+        }
+    }
+
+    static constexpr std::string_view dir = "dev/ultica/";
+
+private:
+    struct Page
+    {
+        sq::graphics::Texture texture;
+        bool tried = false;
+    };
+    sq::files::FileSystem *files_ = nullptr;
+    std::optional<Tileset> set_;
+    std::vector<Page> pages_;
+};
+
+Art &
+art()
+{
+    static Art a;
+    return a;
+}
+
+/// The newest of a snapshot, read when it changed.
+template <typename T>
+struct Follow
+{
+    std::uint64_t sequence = 0;
+    T value;
+};
+
+/// Draw text centred in a rectangle.
+void
+centred(
+    Painter &p,
+    std::string_view text,
+    const Rectangle &r,
+    Color c)
+{
+    const Size s = p.measure_text(text);
+    p.draw_text(
+        text,
+        r.x + (r.width - s.width) * 0.5F,
+        r.y + (r.height - s.height) * 0.5F,
+        c);
+}
+
+void
+panel(
+    Painter &p,
+    const Rectangle &r,
+    std::uint8_t alpha = 170)
+{
+    p.fill_rectangle(
+        r,
+        Color::from_rgba8(16, 18, 22, alpha));
+    p.stroke_rectangle(r, grey(90), 1.0F);
+}
+
+/// Text cut to fit a width, with "..." when cut.
+std::string
+fit(Painter &p, std::string_view text, float width)
+{
+    if (p.measure_text(text).width <= width)
+    {
+        return std::string(text);
+    }
+    std::string s(text);
+    while (!s.empty()
+           && p.measure_text(s + "...").width > width)
+    {
+        s.pop_back();
+    }
+    return s + "...";
+}
+
+/// A message line: the model's newest, for a few seconds.
+struct Toast
+{
+    std::int64_t seen = 0;
+    std::string text;
+    Clock::time_point until{};
+
+    /// True when it changed.
+    bool
+    follow(TelegraphUi &t)
+    {
+        const auto seq = t.value(keys::message_seq);
+        if (!seq || *seq == seen)
+        {
+            return false;
+        }
+        seen = *seq;
+        if (const auto m = t.value(keys::message))
+        {
+            text = std::string(*m);
+        }
+        until = Clock::now() + std::chrono::seconds(3);
+        return true;
+    }
+
+    [[nodiscard]] bool
+    showing() const
+    {
+        return !text.empty() && Clock::now() < until;
+    }
+};
+
+// --- navigation from a widget's act()
+// -----------------------
+
+/// A widget changes screens after the frame, never in its
+/// own act(): the Stage is walking the widgets then, and a
+/// new screen would replace them under it.
+enum class Go : std::uint8_t
+{
+    none,
+    push_play,
+    replace_play,
+    back,
+};
+
+struct Pending
+{
+    sq::Stage *stage = nullptr;
+    Go go = Go::none;
+    bool pause = false;
+};
+
+Pending &
+pending()
+{
+    static Pending p;
+    return p;
+}
+
+void
+navigate(void * /*context*/) noexcept;
+
+void
+go(sq::Stage &stage, Go g, bool pause = false)
+{
+    pending() = Pending{&stage, g, pause};
+    stage.after_next_frame(navigate, nullptr);
+}
+
+// --- the menu screens' widgets
+// ----------------------------
+
+/// What a menu screen watches: the model's messages, and
+/// the game starting or running. A game that starts while a
+/// menu screen shows brings Play up; a game still running
+/// under a menu screen (Back on Play) brings Play back with
+/// the pause menu, so Back never leaves the game
+/// (player-app.md, section 3).
+class Watcher final : public sq::gui::Widget
+{
+public:
+    Watcher(sq::Stage &stage, bool at_title)
+        : stage_(stage)
+        , at_title_(at_title)
+    {
+        TelegraphUi &t = stage.telegraph();
+        static_cast<void>(
+            t.bind({keys::playing.name(), 0}));
+        static_cast<void>(
+            t.bind({keys::message.name(), 0}));
+        static_cast<void>(
+            t.bind({keys::message_seq.name(), 0}));
+        was_playing_
+            = t.value(keys::playing).value_or(false);
+        toast_.seen
+            = t.value(keys::message_seq).value_or(0);
+    }
+
+    [[nodiscard]] Size
+    preferred_size(Painter & /*p*/, const Skin & /*s*/)
+        const override
+    {
+        return {400.0F, 40.0F};
+    }
+
+    void
+    act(double delta) override
+    {
+        Widget::act(delta);
+        TelegraphUi &t = stage_.telegraph();
+        if (toast_.follow(t))
+        {
+            request_frame();
+        }
+        const bool playing
+            = t.value(keys::playing).value_or(false);
+        if (playing && stage_.panes() == 0)
+        {
+            // Asked again each frame until the Stage has
+            // done it (after a frame it drew).
+            go(stage_,
+               at_title_ ? Go::push_play : Go::replace_play,
+               was_playing_);
+            // A frame must be drawn for the hook: this one.
+            repaint();
+            request_frame();
+        }
+        if (!playing)
+        {
+            moved_ = false;
+            was_playing_ = false;
+        }
+        request_frame_in(0.25);
+    }
+
+    void
+    paint(Painter &p, const Skin & /*s*/, float x, float y)
+        const override
+    {
+        if (!toast_.text.empty())
+        {
+            p.draw_text(
+                fit(p, toast_.text, width()),
+                x,
+                y + 8.0F,
+                Color::from_rgba8(240, 210, 120, 255));
+        }
+    }
+
+private:
+    sq::Stage &stage_;
+    bool at_title_;
+    bool was_playing_ = false;
+    bool moved_ = false;
+    Toast toast_;
+};
+
+/// A list of the model's info rows as tappable lines: the
+/// campaigns (New game), the saves (Load), the cartridges
+/// (Cartridges: a tap exports one).
+class MenuList final : public sq::gui::Widget
+{
+public:
+    enum class Kind : std::uint8_t
+    {
+        campaigns,
+        saves,
+        cartridges,
+    };
+
+    MenuList(sq::Stage &stage, Kind kind)
+        : stage_(stage)
+        , kind_(kind)
+    {
+        static_cast<void>(
+            stage.telegraph().do_(keys::rescan));
+    }
+
+    [[nodiscard]] Size
+    preferred_size(Painter & /*p*/, const Skin & /*s*/)
+        const override
+    {
+        return {600.0F, 400.0F};
+    }
+
+    void
+    act(double delta) override
+    {
+        Widget::act(delta);
+        if (const auto shot
+            = stage_.telegraph().snapshot(info_snapshot))
+        {
+            if (shot->sequence != info_.sequence)
+            {
+                info_.sequence = shot->sequence;
+                info_.value = parse_info(
+                    std::string_view(
+                        reinterpret_cast<const char *>(
+                            shot->bytes.data()),
+                        shot->bytes.size()));
+                request_frame();
+            }
+        }
+        request_frame_in(0.5);
+    }
+
+    [[nodiscard]] const std::vector<
+        std::vector<std::string>> &
+    rows() const
+    {
+        switch (kind_)
+        {
+            case Kind::campaigns:
+                return info_.value.rows("campaigns");
+            case Kind::saves:
+                return info_.value.rows("saves");
+            case Kind::cartridges:
+                return info_.value.rows("cartridges");
+        }
+        return no_rows;
+    }
+
+    void
+    paint(Painter &p, const Skin & /*s*/, float x, float y)
+        const override
+    {
+        const auto &r = rows();
+        if (r.empty())
+        {
+            p.draw_text(
+                kind_ == Kind::saves
+                    ? "No saves yet."
+                    : "Nothing imported yet: Cartridges, "
+                      "then "
+                      "Import.",
+                x + 8.0F,
+                y + 8.0F,
+                grey(200));
+            return;
+        }
+        for (std::size_t i = 0; i < r.size(); ++i)
+        {
+            const Rectangle box{
+                x,
+                y + static_cast<float>(i) * row_h,
+                width(),
+                row_h - 6.0F};
+            if (box.y + box.height > y + height())
+            {
+                break;
+            }
+            panel(p, box, 200);
+            const auto &f = r[i];
+            std::string top;
+            std::string under;
+            switch (kind_)
+            {
+                case Kind::campaigns:
+                    top = f.size() > 1 ? f[1] : f[0];
+                    under = f.size() > 2 ? f[2] : "";
+                    break;
+                case Kind::saves:
+                    top = f.size() > 1 ? f[1] : f[0];
+                    under = (f.size() > 2 ? f[2] : "")
+                            + "  ·  "
+                            + (f.size() > 3 ? f[3] : "");
+                    if (f.size() > 4 && !f[4].empty())
+                    {
+                        under = "Can't load: " + f[4];
+                    }
+                    break;
+                case Kind::cartridges:
+                    top
+                        = (f.size() > 3 && !f[3].empty()
+                               ? f[3]
+                               : f[1]);
+                    under = f[0] + "  "
+                            + (f.size() > 1 ? f[1] : "")
+                            + "  "
+                            + (f.size() > 2 ? f[2] : "")
+                            + "  · tap to export";
+                    break;
+            }
+            p.draw_text(
+                fit(p, top, box.width - 16.0F),
+                box.x + 10.0F,
+                box.y + 8.0F,
+                grey(240));
+            p.draw_text(
+                fit(p, under, box.width - 16.0F),
+                box.x + 10.0F,
+                box.y + 32.0F,
+                grey(160));
+        }
+    }
+
+    bool
+    pointer_event(const PointerEvent &e) override
+    {
+        if (e.action == PointerAction::down)
+        {
+            down_y_ = e.y;
+            return true;
+        }
+        if (e.action != PointerAction::up
+            || std::abs(e.y - down_y_) > 20.0F)
+        {
+            return true;
+        }
+        const auto i
+            = static_cast<std::size_t>(e.y / row_h);
+        const auto &r = rows();
+        if (e.y < 0.0F || i >= r.size() || r[i].empty())
+        {
+            return true;
+        }
+        TelegraphUi &t = stage_.telegraph();
+        switch (kind_)
+        {
+            case Kind::campaigns:
+                static_cast<void>(t.do_(
+                    keys::new_game,
+                    std::string_view(r[i][0])));
+                break;
+            case Kind::saves:
+                static_cast<void>(t.do_(
+                    keys::load,
+                    std::string_view(r[i][0])));
+                break;
+            case Kind::cartridges:
+            {
+                if (r[i].size() < 2)
+                {
+                    break;
+                }
+                kept().exporting = r[i][1];
+                sq::FileDialogOptions o;
+                o.mode = sq::FileDialogMode::save;
+                o.title = "Export " + r[i][1];
+                o.name = r[i][1] + ".sq";
+                o.extensions = {".sq"};
+                o.chosen = &exported;
+                o.context = &stage_;
+                static_cast<void>(sq::FileDialog::show(
+                    stage_,
+                    std::move(o)));
+                break;
+            }
+        }
+        return true;
+    }
+
+    static void
+    exported(void *context, std::string_view path) noexcept
+    {
+        if (path.empty() || context == nullptr)
+        {
+            return;
+        }
+        auto &stage = *static_cast<sq::Stage *>(context);
+        const std::string line
+            = kept().exporting + "\t" + std::string(path);
+        static_cast<void>(stage.telegraph().do_(
+            keys::export_file,
+            std::string_view(line)));
+    }
+
+    static constexpr float row_h = 70.0F;
+
+private:
+    sq::Stage &stage_;
+    Kind kind_;
+    Follow<Info> info_;
+    float down_y_ = 0.0F;
+};
+
+/// Import...: a cartridge or a save from shared storage.
+class ImportButton final : public sq::gui::Widget
+{
+public:
+    explicit ImportButton(sq::Stage &stage)
+        : stage_(stage)
+    {
+    }
+
+    [[nodiscard]] Size
+    preferred_size(Painter & /*p*/, const Skin & /*s*/)
+        const override
+    {
+        return {240.0F, 64.0F};
+    }
+
+    void
+    paint(Painter &p, const Skin & /*s*/, float x, float y)
+        const override
+    {
+        const Rectangle r{x, y, width(), height()};
+        panel(p, r, 230);
+        centred(p, "Import...", r, grey(240));
+    }
+
+    bool
+    pointer_event(const PointerEvent &e) override
+    {
+        if (e.action == PointerAction::up)
+        {
+            sq::FileDialogOptions o;
+            o.mode = sq::FileDialogMode::open;
+            o.title = "Import a cartridge or save";
+            o.extensions = {".sq"};
+            o.chosen = &chosen;
+            o.context = &stage_;
+            static_cast<void>(
+                sq::FileDialog::show(stage_, std::move(o)));
+        }
+        return true;
+    }
+
+    static void
+    chosen(void *context, std::string_view path) noexcept
+    {
+        if (path.empty() || context == nullptr)
+        {
+            return;
+        }
+        static_cast<void>(
+            static_cast<sq::Stage *>(context)
+                ->telegraph()
+                .do_(keys::import_file, path));
+    }
+
+private:
+    sq::Stage &stage_;
+};
+
+/// Continue: the newest save.
+class ContinueButton final : public sq::gui::Widget
+{
+public:
+    explicit ContinueButton(sq::Stage &stage)
+        : stage_(stage)
+    {
+    }
+
+    [[nodiscard]] Size
+    preferred_size(Painter & /*p*/, const Skin & /*s*/)
+        const override
+    {
+        return {320.0F, 64.0F};
+    }
+
+    void
+    paint(Painter &p, const Skin & /*s*/, float x, float y)
+        const override
+    {
+        const Rectangle r{x, y, width(), height()};
+        panel(p, r, 230);
+        centred(p, "Continue", r, grey(240));
+    }
+
+    bool
+    pointer_event(const PointerEvent &e) override
+    {
+        if (e.action == PointerAction::up)
+        {
+            static_cast<void>(stage_.telegraph().do_(
+                keys::continue_game));
+        }
+        return true;
+    }
+
+private:
+    sq::Stage &stage_;
+};
+
+// --- the play view ---------------------------------------
+
+/// The HUD's parts (hud.md, section 1).
+enum class Part : std::uint8_t
+{
+    none,
+    map,
+    key1,
+    key2,
+    key3,
+    settings_key,
+    action_key,
+    pad,
+    log,
+    status,
+    compass,
+    minimap,
+    social_tab,
+    character_tab,
+    pane,
+    drawer,
+    banner,
+};
+
+enum class Drawer : std::uint8_t
+{
+    closed,
+    character,
+    social,
+    actions,
+};
+
+class PlayView;
+/// The play view on the stage now (tests read it).
+PlayView *live_play = nullptr;
+
+/// The map and the HUD over it: one widget, so one-handed
+/// gestures are read in one place.
+class PlayView final : public sq::gui::Widget
+{
+public:
+    explicit PlayView(sq::Stage &stage)
+        : stage_(stage)
+    {
+        TelegraphUi &t = stage.telegraph();
+        for (const sq::messaging::Name n :
+             {keys::playing.name(),
+              keys::message.name(),
+              keys::message_seq.name(),
+              keys::screen.name(),
+              keys::screen_seq.name(),
+              keys::console.name(),
+              keys::console_seq.name()})
+        {
+            static_cast<void>(t.bind({n, 0}));
+        }
+        toast_.seen
+            = t.value(keys::message_seq).value_or(0);
+        screen_seen_
+            = t.value(keys::screen_seq).value_or(0);
+        stage.pinch_zoom(false);
+        live_play = this;
+        if (art().tileset() == nullptr)
+        {
+            art().load(stage.files());
+        }
+    }
+
+    ~PlayView() override
+    {
+        stage_.pinch_zoom(true);
+        if (live_play == this)
+        {
+            live_play = nullptr;
+        }
+    }
+
+    PlayView(const PlayView &) = delete;
+    PlayView &
+    operator=(const PlayView &) = delete;
+
+    [[nodiscard]] Size
+    preferred_size(Painter & /*p*/, const Skin & /*s*/)
+        const override
+    {
+        return {1280.0F, 720.0F};
+    }
+
+    void
+    layout(Painter &painter, const Skin &skin) override
+    {
+        Widget::layout(painter, skin);
+        place();
+        send_window();
+    }
+
+    void
+    act(double delta) override;
+
+    void
+    paint(Painter &p, const Skin &s, float x, float y)
+        const override;
+
+    bool
+    pointer_event(const PointerEvent &e) override;
+
+    bool
+    pinch(const sq::gui::PinchEvent &e) override;
+
+    [[nodiscard]] bool
+    keeps_fingers(float x, float y) const override
+    {
+        // Two thumbs: the pad and a key at once.
+        const Part p = part_at(x, y);
+        return p != Part::map && p != Part::none;
+    }
+
+    // For tests: what it shows.
+    [[nodiscard]] const View &
+    view() const
+    {
+        return view_.value;
+    }
+    [[nodiscard]] const Info &
+    info() const
+    {
+        return info_.value;
+    }
+    [[nodiscard]] Rectangle
+    rect_of(Part p) const;
+    [[nodiscard]] float
+    cell_size() const
+    {
+        return cell_;
+    }
+    [[nodiscard]] Drawer
+    drawer() const
+    {
+        return drawer_;
+    }
+    /// Where a window cell is drawn (its top left),
+    /// locally.
+    [[nodiscard]] std::pair<float, float>
+    cell_at(std::int32_t wx, std::int32_t wy) const;
+
+private:
+    struct Touch
+    {
+        std::int64_t id = -1;
+        Part part = Part::none;
+        float x0 = 0.0F;
+        float y0 = 0.0F;
+        float x = 0.0F;
+        float y = 0.0F;
+        Clock::time_point at{};
+        bool moved = false;
+        bool held = false;
+        /// the pad: the direction pressed, -1 the centre
+        std::int32_t pad = -1;
+        Clock::time_point next{};
+        std::uint32_t view_seq = 0;
+    };
+
+    void
+    place();
+    void
+    send_window();
+    [[nodiscard]] Part
+    part_at(float x, float y) const;
+    void
+    released(Touch &t);
+    void
+    open_screen(std::string_view s);
+    void
+    tap_map(float x, float y);
+    void
+    tap_drawer(float x, float y);
+    void
+    tap_pane(float x, float y);
+    void
+    draw_map(Painter &p, float ox, float oy) const;
+    void
+    draw_cell_thing(
+        Painter &p,
+        std::string_view kind,
+        std::uint32_t number,
+        const Rectangle &r,
+        Color tint,
+        std::uint8_t mask,
+        std::uint32_t hash) const;
+    void
+    draw_hud(Painter &p, float ox, float oy) const;
+    void
+    draw_key(
+        Painter &p,
+        float ox,
+        float oy,
+        Part part,
+        std::int32_t key) const;
+    void
+    draw_pane(Painter &p, float ox, float oy) const;
+    void
+    draw_drawer(Painter &p, float ox, float oy) const;
+    [[nodiscard]] std::string
+    label(std::int32_t key, std::int32_t slot) const;
+    [[nodiscard]] std::pair<std::int32_t, std::int32_t>
+    self_at() const;
+
+    sq::Stage &stage_;
+    Follow<View> view_;
+    Follow<Info> info_;
+    Follow<Names> names_;
+    Toast toast_;
+    std::int64_t screen_seen_ = 0;
+    bool seen_playing_ = false;
+    std::array<Touch, 4> touches_{};
+    // The layout.
+    std::array<Rectangle, 17> rects_{};
+    float cell_ = 24.0F;
+    std::int32_t zoom_ = 2;
+    float pan_x_ = 0.0F;
+    float pan_y_ = 0.0F;
+    std::int32_t sent_w_ = 0;
+    std::int32_t sent_h_ = 0;
+    // Overlays.
+    Drawer drawer_ = Drawer::closed;
+    std::int32_t tab_ = 0;
+    std::int32_t pane_open_line_ = -1;
+    /// a key held: its nine labels shown
+    Part help_ = Part::none;
+    // Tweens: a moved being slides 100 ms (bubble-view.md
+    // 6).
+    std::map<
+        WorldId,
+        std::pair<
+            std::pair<std::int32_t, std::int32_t>,
+            Clock::time_point>>
+        slides_;
+};
+
+constexpr std::array<float, 5>
+    zoom_cells{12.0F, 18.0F, 24.0F, 36.0F, 48.0F};
+
+std::unique_ptr<sq::gui::Widget>
+make_play(sq::Stage &stage)
+{
+    return std::make_unique<PlayView>(stage);
+}
+
+std::unique_ptr<sq::gui::Widget>
+make_watch_title(sq::Stage &stage)
+{
+    return std::make_unique<Watcher>(stage, true);
+}
+
+std::unique_ptr<sq::gui::Widget>
+make_watch(sq::Stage &stage)
+{
+    return std::make_unique<Watcher>(stage, false);
+}
+
+std::unique_ptr<sq::gui::Widget>
+make_campaigns(sq::Stage &stage)
+{
+    return std::make_unique<MenuList>(
+        stage,
+        MenuList::Kind::campaigns);
+}
+
+std::unique_ptr<sq::gui::Widget>
+make_saves(sq::Stage &stage)
+{
+    return std::make_unique<MenuList>(
+        stage,
+        MenuList::Kind::saves);
+}
+
+std::unique_ptr<sq::gui::Widget>
+make_cartridges(sq::Stage &stage)
+{
+    return std::make_unique<MenuList>(
+        stage,
+        MenuList::Kind::cartridges);
+}
+
+std::unique_ptr<sq::gui::Widget>
+make_import(sq::Stage &stage)
+{
+    return std::make_unique<ImportButton>(stage);
+}
+
+std::unique_ptr<sq::gui::Widget>
+make_continue(sq::Stage &stage)
+{
+    return std::make_unique<ContinueButton>(stage);
+}
+
+// --- PlayView
+// ----------------------------------------------
+
+Rectangle
+PlayView::rect_of(Part p) const
+{
+    return rects_[static_cast<std::size_t>(p)];
+}
+
+void
+PlayView::place()
+{
+    const float w = width();
+    const float h = height();
+    const float m = 12.0F;
+    const bool flip = left_handed();
+    auto at
+        = [&](Part p, float x, float y, float rw, float rh)
+    {
+        // The left-handed layout mirrors left to right
+        // (hud.md, section 1).
+        const float fx = flip ? w - x - rw : x;
+        rects_[static_cast<std::size_t>(p)]
+            = Rectangle{fx, y, rw, rh};
+    };
+    at(Part::map, 0.0F, 0.0F, w, h);
+    at(Part::log, m, m, 300.0F, 120.0F);
+    at(Part::compass, (w - 96.0F) * 0.5F, m, 96.0F, 48.0F);
+    at(Part::status, w - 300.0F - m, m, 300.0F, 120.0F);
+    at(Part::social_tab,
+       0.0F,
+       (h - 160.0F) * 0.5F,
+       40.0F,
+       160.0F);
+    at(Part::character_tab,
+       w - 40.0F,
+       (h - 160.0F) * 0.5F,
+       40.0F,
+       160.0F);
+    at(Part::pad, m, h - 220.0F - m, 220.0F, 220.0F);
+    // The minimap between the Settings and Action pane
+    // keys (Jesse, 2026-12-23).
+    const float mid = w * 0.5F;
+    at(Part::minimap,
+       mid - 80.0F,
+       h - 120.0F - m,
+       160.0F,
+       120.0F);
+    at(Part::settings_key,
+       mid - 80.0F - 8.0F - 96.0F,
+       h - 96.0F - m,
+       96.0F,
+       96.0F);
+    at(Part::action_key,
+       mid + 80.0F + 8.0F,
+       h - 96.0F - m,
+       96.0F,
+       96.0F);
+    // Three swipe keys in a triangle, bottom right.
+    const float k = 128.0F;
+    const float right = w - m - 40.0F;
+    at(Part::key1,
+       right - 2.0F * k - 8.0F,
+       h - k - m,
+       k,
+       k);
+    at(Part::key3, right - k, h - k - m, k, k);
+    at(Part::key2,
+       right - 1.5F * k - 4.0F,
+       h - 2.0F * k - m - 8.0F,
+       k,
+       k);
+    // The inspect pane: away from the cell (set when
+    // shown); its size here.
+    at(Part::pane,
+       w - 340.0F - m,
+       140.0F,
+       340.0F,
+       std::max(200.0F, h - 140.0F - 260.0F));
+    at(Part::drawer, 0.0F, 0.0F, w, h);
+    at(Part::banner,
+       (w - 520.0F) * 0.5F,
+       70.0F,
+       520.0F,
+       56.0F);
+}
+
+void
+PlayView::send_window()
+{
+    if (width() <= 0.0F || height() <= 0.0F)
+    {
+        return;
+    }
+    // The screen's cells plus a margin of 4 each side
+    // (bubble-view.md, section 4).
+    const auto cols = std::min<std::int32_t>(
+        255,
+        static_cast<std::int32_t>(
+            std::ceil(width() / cell_))
+            + 9);
+    const auto rows = std::min<std::int32_t>(
+        255,
+        static_cast<std::int32_t>(
+            std::ceil(height() / cell_))
+            + 9);
+    // Odd, so the player character has a centre.
+    const std::int32_t w = cols | 1;
+    const std::int32_t h = rows | 1;
+    if (w == sent_w_ && h == sent_h_)
+    {
+        return;
+    }
+    sent_w_ = w;
+    sent_h_ = h;
+    static_cast<void>(stage_.telegraph().do_(
+        keys::window,
+        std::int64_t{w} * 65536 + h));
+}
+
+std::pair<std::int32_t, std::int32_t>
+PlayView::self_at() const
+{
+    for (const ViewEntity &e : view_.value.entities)
+    {
+        if (e.relation == Relation::self && e.level == 0)
+        {
+            return {e.x, e.y};
+        }
+    }
+    return {view_.value.width / 2, view_.value.height / 2};
+}
+
+std::pair<float, float>
+PlayView::cell_at(std::int32_t wx, std::int32_t wy) const
+{
+    const auto [px, py] = self_at();
+    return {
+        width() * 0.5F - cell_ * 0.5F
+            + static_cast<float>(wx - px) * cell_ + pan_x_,
+        height() * 0.5F - cell_ * 0.5F
+            + static_cast<float>(wy - py) * cell_ + pan_y_};
+}
+
+Part
+PlayView::part_at(float x, float y) const
+{
+    if (drawer_ != Drawer::closed)
+    {
+        return Part::drawer;
+    }
+    if (info_.value.has("choosing")
+        && inside(rect_of(Part::banner), x, y))
+    {
+        return Part::banner;
+    }
+    if (info_.value.has("inspect")
+        && inside(rect_of(Part::pane), x, y))
+    {
+        return Part::pane;
+    }
+    for (const Part p :
+         {Part::key1,
+          Part::key2,
+          Part::key3,
+          Part::settings_key,
+          Part::action_key,
+          Part::pad,
+          Part::minimap,
+          Part::log,
+          Part::status,
+          Part::compass,
+          Part::social_tab,
+          Part::character_tab})
+    {
+        if (inside(rect_of(p), x, y))
+        {
+            return p;
+        }
+    }
+    return Part::map;
+}
+
+void
+PlayView::act(double delta)
+{
+    Widget::act(delta);
+    TelegraphUi &t = stage_.telegraph();
+    bool changed = false;
+    if (const auto shot = t.snapshot(view_snapshot))
+    {
+        if (shot->sequence != view_.sequence)
+        {
+            view_.sequence = shot->sequence;
+            if (auto v = read_view(shot->bytes);
+                v.has_value())
+            {
+                const auto now = Clock::now();
+                // Slides for the beings that moved where
+                // the player character sees them.
+                std::map<
+                    WorldId,
+                    std::pair<std::int32_t, std::int32_t>>
+                    before;
+                for (const ViewEntity &e :
+                     view_.value.entities)
+                {
+                    before[e.id]
+                        = {e.x + view_.value.corner.x,
+                           e.y + view_.value.corner.y};
+                }
+                const bool animate
+                    = settings::animations.get_choice(
+                          kept().preferences
+                              ? &*kept().preferences
+                              : nullptr)
+                      != "off";
+                slides_.clear();
+                if (v->turn != view_.value.turn)
+                {
+                    pan_x_ = 0.0F;
+                    pan_y_ = 0.0F;
+                }
+                view_.value = std::move(*v);
+                if (animate)
+                {
+                    for (const ViewEntity &e :
+                         view_.value.entities)
+                    {
+                        const auto it = before.find(e.id);
+                        if (it != before.end())
+                        {
+                            const std::int32_t dx
+                                = it->second.first
+                                  - (e.x
+                                     + view_.value.corner
+                                           .x);
+                            const std::int32_t dy
+                                = it->second.second
+                                  - (e.y
+                                     + view_.value.corner
+                                           .y);
+                            if ((dx != 0 || dy != 0)
+                                && std::abs(dx) <= 2
+                                && std::abs(dy) <= 2
+                                && e.relation
+                                       != Relation::self)
+                            {
+                                slides_[e.id]
+                                    = {{dx, dy}, now};
+                            }
+                        }
+                    }
+                }
+            }
+            changed = true;
+        }
+    }
+    if (const auto shot = t.snapshot(info_snapshot))
+    {
+        if (shot->sequence != info_.sequence)
+        {
+            info_.sequence = shot->sequence;
+            info_.value = parse_info(
+                std::string_view(
+                    reinterpret_cast<const char *>(
+                        shot->bytes.data()),
+                    shot->bytes.size()));
+            if (!info_.value.has("inspect"))
+            {
+                pane_open_line_ = -1;
+            }
+            changed = true;
+        }
+    }
+    if (const auto shot = t.snapshot(names_snapshot))
+    {
+        if (shot->sequence != names_.sequence)
+        {
+            names_.sequence = shot->sequence;
+            names_.value.read(
+                std::string_view(
+                    reinterpret_cast<const char *>(
+                        shot->bytes.data()),
+                    shot->bytes.size()));
+            changed = true;
+        }
+    }
+    changed = toast_.follow(t) || changed;
+    if (const auto seq = t.value(keys::screen_seq);
+        seq && *seq != screen_seen_)
+    {
+        screen_seen_ = *seq;
+        if (const auto s = t.value(keys::screen))
+        {
+            open_screen(*s);
+        }
+        changed = true;
+    }
+#if defined(SQGAME_CONSOLE)
+    {
+        Kept &k = kept();
+        if (const auto seq = t.value(keys::console_seq);
+            seq && *seq != k.console_seq)
+        {
+            k.console_seq = *seq;
+            if (k.console != nullptr)
+            {
+                if (const auto out = t.value(keys::console))
+                {
+                    for (const auto &line :
+                         split(*out, '\n'))
+                    {
+                        if (!line.empty())
+                        {
+                            k.console->print(line);
+                        }
+                    }
+                }
+            }
+        }
+    }
+#endif
+    // The game ended (quit to title): back to the menu.
+    const bool playing
+        = t.value(keys::playing).value_or(false);
+    if (playing)
+    {
+        seen_playing_ = true;
+    }
+    else if (seen_playing_)
+    {
+        seen_playing_ = false;
+        go(stage_, Go::back);
+        repaint();
+        request_frame();
+        return;
+    }
+    // A key held: its nine labels; the pad held: walk on.
+    const auto now = Clock::now();
+    for (Touch &tt : touches_)
+    {
+        if (tt.id < 0)
+        {
+            continue;
+        }
+        const bool key = tt.part == Part::key1
+                         || tt.part == Part::key2
+                         || tt.part == Part::key3
+                         || tt.part == Part::settings_key
+                         || tt.part == Part::action_key;
+        if (key && !tt.moved && !tt.held
+            && now - tt.at
+                   >= std::chrono::milliseconds(hold_ms))
+        {
+            tt.held = true;
+            help_ = tt.part;
+            changed = true;
+        }
+        if (tt.part == Part::pad)
+        {
+            if (tt.pad < 0 && !tt.held
+                && now - tt.at >= std::chrono::milliseconds(
+                       hold_ms))
+            {
+                // Hold at the centre: rest until something
+                // happens (hud.md, section 4).
+                tt.held = true;
+                static_cast<void>(
+                    t.do_(keys::pad, std::int64_t{-2}));
+            }
+            if (tt.pad >= 0 && now >= tt.next
+                && view_.value.sequence != tt.view_seq
+                && (view_.value.flags
+                    & static_cast<std::uint16_t>(
+                        ViewFlag::activity))
+                       == 0)
+            {
+                // Walk on, a step each time the model is
+                // ready again.
+                tt.view_seq = view_.value.sequence;
+                tt.next
+                    = now + std::chrono::milliseconds(90);
+                static_cast<void>(
+                    t.do_(keys::pad, std::int64_t{tt.pad}));
+            }
+            request_frame_in(0.03);
+        }
+        else if (key && !tt.held)
+        {
+            request_frame_in(0.05);
+        }
+    }
+    if (!slides_.empty())
+    {
+        changed = true;
+        if (now - slides_.begin()->second.second
+            > std::chrono::milliseconds(100))
+        {
+            slides_.clear();
+        }
+    }
+    if (changed)
+    {
+        request_frame();
+    }
+    if (toast_.showing())
+    {
+        request_frame_in(0.5);
+    }
+    // Look for the model's news now and then: it wakes the
+    // UI when it publishes, so this is only a floor.
+    request_frame_in(0.25);
+}
+
+void
+PlayView::open_screen(std::string_view s)
+{
+    // Opening a sheet stops a walk (player-app.md, section
+    // 5).
+    if ((view_.value.flags
+         & static_cast<std::uint16_t>(ViewFlag::activity))
+        != 0)
+    {
+        static_cast<void>(
+            stage_.telegraph().do_(keys::cancel));
+    }
+    if (s == "inventory")
+    {
+        drawer_ = Drawer::character;
+        tab_ = 3;
+    }
+    else if (s == "character")
+    {
+        drawer_ = Drawer::character;
+        tab_ = 0;
+    }
+    else if (s == "log" || s == "social")
+    {
+        drawer_ = Drawer::social;
+        tab_ = 0;
+    }
+    else if (s == "map")
+    {
+        drawer_ = Drawer::social;
+        tab_ = 1;
+    }
+    else if (s == "action_pane")
+    {
+        drawer_ = Drawer::actions;
+        tab_ = 0;
+    }
+    else if (s == "settings")
+    {
+        static_cast<void>(
+            stage_.push(*sq::Stage::find("settings")));
+    }
+    else if (s == "pause")
+    {
+        static_cast<void>(stage_.open<PausePane>());
+    }
+    else if (s == "console")
+    {
+#if defined(SQGAME_CONSOLE)
+        if (kept().console != nullptr)
+        {
+            kept().console->show();
+        }
+#endif
+    }
+}
+
+bool
+PlayView::pointer_event(const PointerEvent &e)
+{
+    Touch *t = nullptr;
+    for (Touch &x : touches_)
+    {
+        if (x.id == e.pointer_id)
+        {
+            t = &x;
+        }
+    }
+    switch (e.action)
+    {
+        case PointerAction::down:
+        {
+            for (Touch &x : touches_)
+            {
+                if (x.id < 0)
+                {
+                    t = &x;
+                    break;
+                }
+            }
+            if (t == nullptr)
+            {
+                return true;
+            }
+            *t = Touch{};
+            t->id = e.pointer_id;
+            t->part = part_at(e.x, e.y);
+            t->x0 = t->x = e.x;
+            t->y0 = t->y = e.y;
+            t->at = Clock::now();
+            if (t->part == Part::pad)
+            {
+                const Rectangle r = rect_of(Part::pad);
+                const auto dir = pad_direction(
+                    static_cast<std::int64_t>(r.width),
+                    static_cast<std::int64_t>(
+                        e.x - r.x - r.width * 0.5F),
+                    static_cast<std::int64_t>(
+                        e.y - r.y - r.height * 0.5F));
+                t->pad = dir ? *dir : -1;
+                if (t->pad >= 0)
+                {
+                    // A press in a direction walks one
+                    // step; held, it walks on after 300 ms.
+                    static_cast<void>(
+                        stage_.telegraph().do_(
+                            keys::pad,
+                            std::int64_t{t->pad}));
+                    t->next = t->at
+                              + std::chrono::milliseconds(
+                                  pad_repeat_ms);
+                    t->view_seq = view_.value.sequence;
+                }
+            }
+            request_frame();
+            return true;
+        }
+        case PointerAction::move:
+            if (t == nullptr)
+            {
+                return true;
+            }
+            t->x = e.x;
+            t->y = e.y;
+            if (std::abs(t->x - t->x0) > 6.0F
+                || std::abs(t->y - t->y0) > 6.0F)
+            {
+                t->moved = true;
+            }
+            if (t->part == Part::map
+                && (std::abs(t->x - t->x0) > cell_ * 0.5F
+                    || std::abs(t->y - t->y0)
+                           > cell_ * 0.5F))
+            {
+                // Drag: the view moves (hud.md, section 5).
+                pan_x_ += e.x - t->x0;
+                pan_y_ += e.y - t->y0;
+                t->x0 = e.x;
+                t->y0 = e.y;
+                t->held = true;
+            }
+            request_frame();
+            return true;
+        case PointerAction::up:
+            if (t != nullptr)
+            {
+                released(*t);
+                t->id = -1;
+            }
+            help_ = Part::none;
+            request_frame();
+            return true;
+        case PointerAction::cancel:
+            if (t != nullptr)
+            {
+                t->id = -1;
+            }
+            help_ = Part::none;
+            return true;
+    }
+    return true;
+}
+
+void
+PlayView::released(Touch &t)
+{
+    TelegraphUi &tg = stage_.telegraph();
+    const auto key_of = [](Part p) -> std::int32_t
+    {
+        switch (p)
+        {
+            case Part::key1:
+                return 0;
+            case Part::key2:
+                return 1;
+            case Part::key3:
+                return 2;
+            case Part::settings_key:
+                return 3;
+            case Part::action_key:
+                return 4;
+            default:
+                return -1;
+        }
+    };
+    const std::int32_t key = key_of(t.part);
+    if (key >= 0)
+    {
+        if (t.held)
+        {
+            return; // the help view: lifting chooses none
+        }
+        const Rectangle r = rect_of(t.part);
+        const Gesture g = recognise(
+            static_cast<std::int64_t>(r.width),
+            static_cast<std::int64_t>(t.x - t.x0),
+            static_cast<std::int64_t>(t.y - t.y0));
+        if (g.tap && key == 3)
+        {
+            open_screen("settings");
+            return;
+        }
+        if (g.tap && key == 4)
+        {
+            open_screen("action_pane");
+            return;
+        }
+        static_cast<void>(tg.do_(
+            keys::key,
+            std::int64_t{key} * 16
+                + (g.tap ? 15 : (g.direction & 7))));
+        return;
+    }
+    switch (t.part)
+    {
+        case Part::pad:
+            if (t.pad < 0 && !t.held)
+            {
+                static_cast<void>(
+                    tg.do_(keys::pad, std::int64_t{-1}));
+            }
+            return;
+        case Part::map:
+            if (!t.held && !t.moved)
+            {
+                tap_map(t.x, t.y);
+            }
+            return;
+        case Part::log:
+            open_screen("log");
+            return;
+        case Part::status:
+        case Part::character_tab:
+            open_screen("character");
+            return;
+        case Part::compass:
+        case Part::minimap:
+            open_screen("map");
+            return;
+        case Part::social_tab:
+            open_screen("social");
+            return;
+        case Part::drawer:
+            tap_drawer(t.x, t.y);
+            return;
+        case Part::pane:
+            tap_pane(t.x, t.y);
+            return;
+        case Part::banner:
+            static_cast<void>(tg.do_(keys::cancel));
+            return;
+        default:
+            return;
+    }
+}
+
+void
+PlayView::tap_map(float x, float y)
+{
+    const auto [px, py] = self_at();
+    const float fx
+        = (x - width() * 0.5F + cell_ * 0.5F - pan_x_)
+          / cell_;
+    const float fy
+        = (y - height() * 0.5F + cell_ * 0.5F - pan_y_)
+          / cell_;
+    const std::int32_t wx
+        = px + static_cast<std::int32_t>(std::floor(fx));
+    const std::int32_t wy
+        = py + static_cast<std::int32_t>(std::floor(fy));
+    if (wx < 0 || wy < 0 || wx >= view_.value.width
+        || wy >= view_.value.height)
+    {
+        return;
+    }
+    static_cast<void>(stage_.telegraph().do_(
+        keys::tap,
+        std::int64_t{wx} * 65536 + wy));
+}
+
+void
+PlayView::tap_pane(float x, float y)
+{
+    const Rectangle r = rect_of(Part::pane);
+    // The close box, top right.
+    if (x > r.x + r.width - 44.0F && y < r.y + 44.0F)
+    {
+        static_cast<void>(
+            stage_.telegraph().do_(keys::cancel));
+        return;
+    }
+    const auto &rows = info_.value.rows("inspect");
+    const auto line = static_cast<std::int32_t>(
+        (y - r.y - 48.0F) / 44.0F);
+    if (line >= 0
+        && static_cast<std::size_t>(line) + 1 < rows.size())
+    {
+        pane_open_line_
+            = pane_open_line_ == line ? -1 : line;
+    }
+}
+
+void
+PlayView::tap_drawer(float x, float y)
+{
+    const float w = width();
+    // The close box, top right; the tabs along the top.
+    if (x > w - 72.0F && y < 64.0F)
+    {
+        drawer_ = Drawer::closed;
+        return;
+    }
+    if (y < 64.0F)
+    {
+        const auto tab = static_cast<std::int32_t>(
+            (x - 16.0F) / 180.0F);
+        const std::int32_t tabs
+            = drawer_ == Drawer::actions     ? 1
+              : drawer_ == Drawer::character ? 4
+                                             : 3;
+        if (tab >= 0 && tab < tabs)
+        {
+            tab_ = tab;
+        }
+        return;
+    }
+    if (drawer_ == Drawer::actions)
+    {
+        // A tap on an action: done as its key would do it.
+        const auto line = static_cast<std::int32_t>(
+            (y - 80.0F) / 40.0F);
+        const auto &rows = info_.value.rows("keys");
+        if (line >= 0
+            && static_cast<std::size_t>(line) < rows.size()
+            && rows[static_cast<std::size_t>(line)].size()
+                   >= 3)
+        {
+            const auto &f
+                = rows[static_cast<std::size_t>(line)];
+            const std::int32_t key = to_int(f[0]);
+            const std::int32_t slot = to_int(f[1]);
+            drawer_ = Drawer::closed;
+            if (slot == 0 && key >= 3)
+            {
+                return; // the menu keys' taps open menus
+            }
+            static_cast<void>(stage_.telegraph().do_(
+                keys::key,
+                std::int64_t{key} * 16
+                    + (slot == 0 ? 15 : slot - 1)));
+        }
+    }
+}
+
+bool
+PlayView::pinch(const sq::gui::PinchEvent &e)
+{
+    // Zoom in whole steps of the cell size (hud.md, 5).
+    static std::int32_t start = 2;
+    if (e.phase == sq::gui::PinchPhase::begin)
+    {
+        start = zoom_;
+        return true;
+    }
+    std::int32_t z = start;
+    if (e.scale > 1.25F)
+    {
+        z += e.scale > 2.0F ? 2 : 1;
+    }
+    else if (e.scale < 0.8F)
+    {
+        z -= e.scale < 0.5F ? 2 : 1;
+    }
+    z = std::clamp<std::int32_t>(z, 0, 4);
+    if (z != zoom_)
+    {
+        zoom_ = z;
+        cell_ = zoom_cells[static_cast<std::size_t>(z)];
+        send_window();
+        request_frame();
+    }
+    return true;
+}
+
+std::string
+PlayView::label(std::int32_t key, std::int32_t slot) const
+{
+    for (const auto &f : info_.value.rows("keys"))
+    {
+        if (f.size() >= 3 && to_int(f[0]) == key
+            && to_int(f[1]) == slot)
+        {
+            return f[2];
+        }
+    }
+    return {};
+}
+
+void
+PlayView::draw_cell_thing(
+    Painter &p,
+    std::string_view kind,
+    std::uint32_t number,
+    const Rectangle &r,
+    Color tint,
+    std::uint8_t mask,
+    std::uint32_t hash) const
+{
+    const NameRow *n = names_.value.get(kind, number);
+    if (n == nullptr)
+    {
+        return;
+    }
+    if (const Tileset *ts = art().tileset())
+    {
+        const std::string target
+            = std::string(kind) + ":" + n->full_id;
+        const Look look
+            = ts->look(target, n->symbol, n->color);
+        if (look.kind == Look::Kind::sprite
+            && look.sprite != nullptr)
+        {
+            const Sprite &s = *look.sprite;
+            std::optional<Image> img;
+            if (!s.masks.empty() || s.joins[0])
+            {
+                if (auto j = joined(s, mask))
+                {
+                    img = j->first;
+                }
+            }
+            if (!img && !s.variants.empty())
+            {
+                img = variant(s, hash);
+            }
+            if (!img && s.image)
+            {
+                img = s.image;
+            }
+            if (img)
+            {
+                if (const auto *tex = art().page(img->page))
+                {
+                    const sq::graphics::TextureRegion
+                        region(
+                            *tex,
+                            img->x,
+                            img->y,
+                            img->w,
+                            img->h);
+                    const float sx
+                        = r.width
+                          / static_cast<float>(ts->cell);
+                    p.draw_region(
+                        region,
+                        Rectangle{
+                            r.x
+                                + static_cast<float>(
+                                      s.offset[0])
+                                      * sx,
+                            r.y
+                                + static_cast<float>(
+                                      s.offset[1])
+                                      * sx,
+                            static_cast<float>(img->w) * sx,
+                            static_cast<float>(img->h)
+                                * sx},
+                        tint);
+                    return;
+                }
+            }
+        }
+        if (look.kind == Look::Kind::glyph)
+        {
+            centred(
+                p,
+                look.glyph,
+                r,
+                Color{
+                    color_named(look.color).red * tint.red,
+                    color_named(look.color).green
+                        * tint.green,
+                    color_named(look.color).blue
+                        * tint.blue,
+                    1.0F});
+            return;
+        }
+    }
+    const Color c = color_named(n->color);
+    centred(
+        p,
+        n->symbol.empty() ? "?" : n->symbol,
+        r,
+        Color{
+            c.red * tint.red,
+            c.green * tint.green,
+            c.blue * tint.blue,
+            1.0F});
+}
+
+void
+PlayView::draw_map(Painter &p, float ox, float oy) const
+{
+    const View &v = view_.value;
+    p.fill_rectangle(
+        Rectangle{ox, oy, width(), height()},
+        grey(0));
+    if (v.width == 0)
+    {
+        centred(
+            p,
+            "Starting...",
+            Rectangle{ox, oy, width(), height()},
+            grey(200));
+        return;
+    }
+    for (std::int32_t y = 0; y < v.height; ++y)
+    {
+        for (std::int32_t x = 0; x < v.width; ++x)
+        {
+            const auto [cx, cy] = cell_at(x, y);
+            if (cx + cell_ < 0.0F || cy + cell_ < 0.0F
+                || cx > width() || cy > height())
+            {
+                continue;
+            }
+            // The level below shows through an unseen cell
+            // the player character sees down into, darker
+            // by depth (bubble-view.md, section 3).
+            std::int32_t level = 0;
+            const ViewCell *c = &v.cell(x, y, 0);
+            while (c->seen() == Visibility::unseen
+                   && level < v.levels_below)
+            {
+                ++level;
+                c = &v.cell(x, y, level);
+            }
+            if (c->seen() == Visibility::unseen)
+            {
+                continue;
+            }
+            std::int32_t light
+                = c->seen() == Visibility::visible
+                      ? std::max<std::int32_t>(c->light, 70)
+                      : 90;
+            light = light * (8 - level) / 8;
+            Color tint = grey(
+                static_cast<std::uint8_t>(
+                    std::min(255, light)));
+            if (c->seen() == Visibility::remembered)
+            {
+                tint = Color{
+                    tint.red * 0.7F,
+                    tint.green * 0.75F,
+                    tint.blue,
+                    1.0F};
+            }
+            const Rectangle r{
+                ox + cx,
+                oy + cy,
+                cell_,
+                cell_};
+            const std::uint32_t hash = cell_hash(
+                v.corner.x + x,
+                v.corner.y + y,
+                v.corner.z - level);
+            draw_cell_thing(
+                p,
+                "terrain",
+                c->terrain,
+                r,
+                tint,
+                static_cast<std::uint8_t>(c->masks & 15),
+                hash);
+            if (c->furniture != 0)
+            {
+                draw_cell_thing(
+                    p,
+                    "furniture",
+                    c->furniture,
+                    r,
+                    tint,
+                    static_cast<std::uint8_t>(
+                        c->masks >> 4),
+                    hash);
+            }
+        }
+    }
+    for (const ViewItem &i : v.items)
+    {
+        if (i.level != 0)
+        {
+            continue;
+        }
+        const auto [cx, cy] = cell_at(i.x, i.y);
+        draw_cell_thing(
+            p,
+            "item",
+            i.kind,
+            Rectangle{ox + cx, oy + cy, cell_, cell_},
+            Color::white(),
+            0,
+            0);
+    }
+    const auto now = Clock::now();
+    for (const ViewEntity &e : v.entities)
+    {
+        if (e.level != 0)
+        {
+            continue;
+        }
+        auto [cx, cy] = cell_at(e.x, e.y);
+        if (const auto it = slides_.find(e.id);
+            it != slides_.end())
+        {
+            const float f
+                = 1.0F
+                  - std::min(
+                      1.0F,
+                      static_cast<float>(
+                          std::chrono::duration_cast<
+                              std::chrono::milliseconds>(
+                              now - it->second.second)
+                              .count())
+                          / 100.0F);
+            cx += static_cast<float>(it->second.first.first)
+                  * cell_ * f;
+            cy += static_cast<float>(
+                      it->second.first.second)
+                  * cell_ * f;
+        }
+        const Rectangle r{ox + cx, oy + cy, cell_, cell_};
+        if (e.relation == Relation::hostile)
+        {
+            p.stroke_rectangle(
+                r,
+                Color::from_rgba8(220, 60, 60, 200),
+                1.0F);
+        }
+        draw_cell_thing(
+            p,
+            e.drawn == Drawn::item ? "item" : "species",
+            e.kind,
+            r,
+            e.pose == Pose::dead ? grey(120)
+                                 : Color::white(),
+            0,
+            0);
+        if (e.relation == Relation::self)
+        {
+            p.stroke_rectangle(
+                r,
+                Color::from_rgba8(240, 230, 120, 160),
+                1.0F);
+        }
+    }
+    // The route to the inspected cell, an X at its end.
+    const auto &route = info_.value.rows("route");
+    for (std::size_t i = 0; i < route.size(); ++i)
+    {
+        if (route[i].size() < 2)
+        {
+            continue;
+        }
+        const auto [cx, cy] = cell_at(
+            to_int(route[i][0]),
+            to_int(route[i][1]));
+        const Rectangle r{ox + cx, oy + cy, cell_, cell_};
+        if (i + 1 == route.size())
+        {
+            centred(
+                p,
+                "X",
+                r,
+                Color::from_rgba8(255, 220, 90, 255));
+        }
+        else
+        {
+            p.fill_rectangle(
+                Rectangle{
+                    r.x + cell_ * 0.4F,
+                    r.y + cell_ * 0.4F,
+                    cell_ * 0.2F,
+                    cell_ * 0.2F},
+                Color::from_rgba8(255, 220, 90, 200));
+        }
+    }
+    const auto &insp = info_.value.rows("inspect");
+    if (!insp.empty() && insp[0].size() >= 2)
+    {
+        const auto [cx, cy] = cell_at(
+            to_int(insp[0][0]),
+            to_int(insp[0][1]));
+        p.stroke_rectangle(
+            Rectangle{ox + cx, oy + cy, cell_, cell_},
+            Color::from_rgba8(120, 200, 255, 255),
+            2.0F);
+    }
+    // Targets being chosen: the chosen one brighter.
+    const auto &ch = info_.value.rows("choosing");
+    if (!ch.empty())
+    {
+        const auto chosen = static_cast<std::size_t>(
+            ch[0].size() > 1 ? to_int(ch[0][1]) : 0);
+        for (std::size_t i = 1; i < ch.size(); ++i)
+        {
+            if (ch[i].size() < 4)
+            {
+                continue;
+            }
+            const auto [cx, cy] = cell_at(
+                to_int(ch[i][0]),
+                to_int(ch[i][1]));
+            const bool valid = ch[i][3] == "1";
+            const Color c = i - 1 == chosen
+                                ? Color::from_rgba8(
+                                      255,
+                                      255,
+                                      255,
+                                      255)
+                            : valid ? Color::from_rgba8(
+                                          120,
+                                          230,
+                                          120,
+                                          220)
+                                    : grey(110, 200);
+            p.stroke_rectangle(
+                Rectangle{ox + cx, oy + cy, cell_, cell_},
+                c,
+                i - 1 == chosen ? 3.0F : 1.5F);
+        }
+    }
+}
+
+void
+PlayView::draw_key(
+    Painter &p,
+    float ox,
+    float oy,
+    Part part,
+    std::int32_t key) const
+{
+    Rectangle r = rect_of(part);
+    r.x += ox;
+    r.y += oy;
+    panel(p, r, 150);
+    std::string tap = key == 3   ? "Settings"
+                      : key == 4 ? "Actions"
+                                 : label(key, 0);
+    if (tap.empty())
+    {
+        tap = std::to_string(key + 1);
+    }
+    centred(p, fit(p, tap, r.width - 8.0F), r, grey(240));
+    // The swipes' first letters on the rim.
+    static constexpr std::array<std::array<float, 2>, 8>
+        rim{
+            {{0.5F, 0.12F},
+             {0.86F, 0.14F},
+             {0.88F, 0.5F},
+             {0.86F, 0.86F},
+             {0.5F, 0.88F},
+             {0.14F, 0.86F},
+             {0.12F, 0.5F},
+             {0.14F, 0.14F}}};
+    for (std::int32_t d = 0; d < 8; ++d)
+    {
+        const std::string l = label(key, d + 1);
+        if (l.empty())
+        {
+            continue;
+        }
+        const auto &at = rim[static_cast<std::size_t>(d)];
+        const std::string first = l.substr(0, 1);
+        const Size s = p.measure_text(first);
+        p.draw_text(
+            first,
+            r.x + r.width * at[0] - s.width * 0.5F,
+            r.y + r.height * at[1] - s.height * 0.5F,
+            grey(150));
+    }
+    if (help_ == part)
+    {
+        // Held: the nine labels around the key.
+        for (std::int32_t d = 0; d < 8; ++d)
+        {
+            const std::string l = label(key, d + 1);
+            if (l.empty())
+            {
+                continue;
+            }
+            const auto &at
+                = rim[static_cast<std::size_t>(d)];
+            const float lx
+                = r.x + r.width * (at[0] - 0.5F) * 3.0F
+                  + r.width * 0.5F - 60.0F;
+            const float ly
+                = r.y + r.height * (at[1] - 0.5F) * 3.0F
+                  + r.height * 0.5F - 16.0F;
+            const Rectangle b{lx, ly, 120.0F, 32.0F};
+            panel(p, b, 235);
+            centred(
+                p,
+                fit(p, l, 112.0F),
+                b,
+                Color::from_rgba8(255, 230, 140, 255));
+        }
+    }
+}
+
+void
+PlayView::draw_hud(Painter &p, float ox, float oy) const
+{
+    const View &v = view_.value;
+    auto at = [&](Part part)
+    {
+        Rectangle r = rect_of(part);
+        r.x += ox;
+        r.y += oy;
+        return r;
+    };
+    // The log: its last three lines.
+    {
+        const Rectangle r = at(Part::log);
+        panel(p, r);
+        const auto &rows = info_.value.rows("log");
+        const std::size_t from
+            = rows.size() > 3 ? rows.size() - 3 : 0;
+        float y = r.y + 8.0F;
+        for (std::size_t i = from; i < rows.size(); ++i)
+        {
+            if (!rows[i].empty())
+            {
+                p.draw_text(
+                    fit(p, rows[i][0], r.width - 16.0F),
+                    r.x + 8.0F,
+                    y,
+                    grey(220));
+            }
+            y += 34.0F;
+        }
+    }
+    // The status: pools as bars, the light gem.
+    {
+        const Rectangle r = at(Part::status);
+        panel(p, r);
+        struct Bar
+        {
+            std::string_view name;
+            std::array<std::int32_t, 2> pool;
+            Color color;
+        };
+        const std::array<Bar, 4> bars{{
+            {"HP",
+             v.hud.hp,
+             Color::from_rgba8(210, 60, 60, 255)},
+            {"Stamina",
+             v.hud.stamina,
+             Color::from_rgba8(80, 190, 80, 255)},
+            {"Focus",
+             v.hud.focus,
+             Color::from_rgba8(90, 140, 230, 255)},
+            {"Energy",
+             v.hud.energy,
+             Color::from_rgba8(220, 200, 70, 255)},
+        }};
+        float y = r.y + 8.0F;
+        for (const Bar &b : bars)
+        {
+            if (b.pool[1] <= 0)
+            {
+                continue;
+            }
+            const float f = std::clamp(
+                static_cast<float>(b.pool[0])
+                    / static_cast<float>(b.pool[1]),
+                0.0F,
+                1.0F);
+            p.fill_rectangle(
+                Rectangle{
+                    r.x + 90.0F,
+                    y + 6.0F,
+                    (r.width - 140.0F),
+                    12.0F},
+                grey(50));
+            p.fill_rectangle(
+                Rectangle{
+                    r.x + 90.0F,
+                    y + 6.0F,
+                    (r.width - 140.0F) * f,
+                    12.0F},
+                b.color);
+            p.draw_text(b.name, r.x + 8.0F, y, grey(200));
+            y += 26.0F;
+        }
+        // The light gem (hud.md): brighter in light.
+        const auto g = static_cast<std::uint8_t>(
+            std::clamp<std::int32_t>(
+                40 + v.hud.light,
+                40,
+                255));
+        p.fill_rectangle(
+            Rectangle{
+                r.x + r.width - 40.0F,
+                r.y + 10.0F,
+                28.0F,
+                28.0F},
+            Color::from_rgba8(
+                g,
+                g,
+                static_cast<std::uint8_t>(g / 2),
+                255));
+    }
+    // The compass: north up, the date.
+    {
+        const Rectangle r = at(Part::compass);
+        panel(p, r);
+        const auto &date = info_.value.rows("date");
+        centred(
+            p,
+            date.empty() || date[0].empty()
+                ? std::string("N")
+                : date[0][0],
+            r,
+            grey(220));
+    }
+    // The drawer tabs.
+    for (const Part t :
+         {Part::social_tab, Part::character_tab})
+    {
+        const Rectangle r = at(t);
+        panel(p, r, 140);
+        centred(
+            p,
+            t == Part::social_tab ? "S" : "C",
+            r,
+            grey(200));
+    }
+    // The pad: eight arrows, the centre a wait.
+    {
+        const Rectangle r = at(Part::pad);
+        panel(p, r, 110);
+        const bool running = v.hud.running != 0;
+        centred(
+            p,
+            running ? "run" : "walk",
+            Rectangle{
+                r.x,
+                r.y + r.height * 0.4F,
+                r.width,
+                r.height * 0.2F},
+            grey(170));
+        static constexpr std::array<std::string_view, 8>
+            arrows{
+                "N",
+                "NE",
+                "E",
+                "SE",
+                "S",
+                "SW",
+                "W",
+                "NW"};
+        static constexpr std::array<std::array<float, 2>, 8>
+            at8{
+                {{0.5F, 0.1F},
+                 {0.85F, 0.15F},
+                 {0.9F, 0.5F},
+                 {0.85F, 0.85F},
+                 {0.5F, 0.9F},
+                 {0.15F, 0.85F},
+                 {0.1F, 0.5F},
+                 {0.15F, 0.15F}}};
+        for (std::size_t d = 0; d < 8; ++d)
+        {
+            const Size s = p.measure_text(arrows[d]);
+            p.draw_text(
+                arrows[d],
+                r.x + r.width * at8[d][0] - s.width * 0.5F,
+                r.y + r.height * at8[d][1]
+                    - s.height * 0.5F,
+                grey(140));
+        }
+    }
+    // The minimap: the window, a dot a cell.
+    {
+        const Rectangle r = at(Part::minimap);
+        panel(p, r, 200);
+        if (v.width > 0)
+        {
+            const float s = std::min(
+                r.width / static_cast<float>(v.width),
+                r.height / static_cast<float>(v.height));
+            const float mx
+                = r.x
+                  + (r.width
+                     - s * static_cast<float>(v.width))
+                        * 0.5F;
+            const float my
+                = r.y
+                  + (r.height
+                     - s * static_cast<float>(v.height))
+                        * 0.5F;
+            for (std::int32_t y = 0; y < v.height; ++y)
+            {
+                for (std::int32_t x = 0; x < v.width; ++x)
+                {
+                    const ViewCell &c = v.cell(x, y, 0);
+                    if (c.seen() == Visibility::unseen)
+                    {
+                        continue;
+                    }
+                    const NameRow *n = names_.value.get(
+                        c.furniture != 0 ? "furniture"
+                                         : "terrain",
+                        c.furniture != 0 ? c.furniture
+                                         : c.terrain);
+                    Color col = n ? color_named(n->color)
+                                  : grey(120);
+                    if (c.seen() == Visibility::remembered)
+                    {
+                        col = scaled(col, 6, 10);
+                    }
+                    p.fill_rectangle(
+                        Rectangle{
+                            mx + static_cast<float>(x) * s,
+                            my + static_cast<float>(y) * s,
+                            s,
+                            s},
+                        col);
+                }
+            }
+            const auto [px, py] = self_at();
+            p.fill_rectangle(
+                Rectangle{
+                    mx + static_cast<float>(px) * s - 1.0F,
+                    my + static_cast<float>(py) * s - 1.0F,
+                    s + 2.0F,
+                    s + 2.0F},
+                Color::from_rgba8(255, 240, 120, 255));
+        }
+    }
+    draw_key(p, ox, oy, Part::settings_key, 3);
+    draw_key(p, ox, oy, Part::action_key, 4);
+    draw_key(p, ox, oy, Part::key1, 0);
+    draw_key(p, ox, oy, Part::key2, 1);
+    draw_key(p, ox, oy, Part::key3, 2);
+    // Choosing a target: what, and how to finish.
+    const auto &ch = info_.value.rows("choosing");
+    if (!ch.empty() && !ch[0].empty())
+    {
+        const Rectangle r = at(Part::banner);
+        panel(p, r, 230);
+        std::string what;
+        const auto chosen = static_cast<std::size_t>(
+            ch[0].size() > 1 ? to_int(ch[0][1]) : 0);
+        if (chosen + 1 < ch.size()
+            && ch[chosen + 1].size() > 4)
+        {
+            what = ch[chosen + 1][4];
+        }
+        p.draw_text(
+            fit(p,
+                ch[0][0] + ": " + what
+                    + ". Tap the key again; here to "
+                      "cancel.",
+                r.width - 16.0F),
+            r.x + 8.0F,
+            r.y + 16.0F,
+            Color::from_rgba8(255, 230, 140, 255));
+    }
+    if ((v.flags
+         & static_cast<std::uint16_t>(ViewFlag::activity))
+        != 0)
+    {
+        const Rectangle r{
+            ox + (width() - 300.0F) * 0.5F,
+            oy + height() * 0.25F,
+            300.0F,
+            40.0F};
+        panel(p, r, 200);
+        centred(p, "Walking: tap to stop", r, grey(230));
+    }
+    if (toast_.showing())
+    {
+        const Rectangle r{
+            ox + (width() - 560.0F) * 0.5F,
+            oy + 140.0F,
+            560.0F,
+            44.0F};
+        panel(p, r, 230);
+        centred(
+            p,
+            fit(p, toast_.text, r.width - 16.0F),
+            r,
+            Color::from_rgba8(255, 220, 140, 255));
+    }
+    if ((v.flags
+         & static_cast<std::uint16_t>(ViewFlag::dead))
+        != 0)
+    {
+        const Rectangle r{
+            ox + (width() - 420.0F) * 0.5F,
+            oy + height() * 0.4F,
+            420.0F,
+            80.0F};
+        panel(p, r, 240);
+        centred(
+            p,
+            "You are dead. Settings key: Pause, Quit.",
+            r,
+            Color::from_rgba8(255, 120, 120, 255));
+    }
+}
+
+void
+PlayView::draw_pane(Painter &p, float ox, float oy) const
+{
+    const auto &rows = info_.value.rows("inspect");
+    if (rows.empty())
+    {
+        return;
+    }
+    Rectangle r = rect_of(Part::pane);
+    r.x += ox;
+    r.y += oy;
+    panel(p, r, 235);
+    p.draw_text(
+        "Look",
+        r.x + 12.0F,
+        r.y + 12.0F,
+        grey(240));
+    centred(
+        p,
+        "x",
+        Rectangle{r.x + r.width - 44.0F, r.y, 44.0F, 44.0F},
+        grey(220));
+    float y = r.y + 48.0F;
+    for (std::size_t i = 1; i < rows.size(); ++i)
+    {
+        const auto &f = rows[i];
+        if (f.size() < 2 || y > r.y + r.height - 40.0F)
+        {
+            continue;
+        }
+        // Its small picture: the map sprite drawn larger,
+        // else the glyph (hud.md, section 5).
+        const Rectangle pic{r.x + 10.0F, y, 36.0F, 36.0F};
+        if (f.size() > 3 && !f[3].empty())
+        {
+            const auto colon = f[3].find(':');
+            const std::string kind = f[3].substr(0, colon);
+            const std::string id
+                = colon == std::string::npos
+                      ? ""
+                      : f[3].substr(colon + 1);
+            const auto it = names_.value.by_kind.find(kind);
+            if (it != names_.value.by_kind.end())
+            {
+                for (std::uint32_t n = 0;
+                     n < it->second.size();
+                     ++n)
+                {
+                    if (it->second[n].full_id == id)
+                    {
+                        draw_cell_thing(
+                            p,
+                            kind,
+                            n,
+                            pic,
+                            Color::white(),
+                            0,
+                            0);
+                        break;
+                    }
+                }
+            }
+        }
+        p.draw_text(
+            fit(p, f[1], r.width - 70.0F),
+            r.x + 56.0F,
+            y + 8.0F,
+            grey(235));
+        y += 44.0F;
+        if (static_cast<std::int32_t>(i) - 1
+                == pane_open_line_
+            && f.size() > 2)
+        {
+            // Its description, wrapped by words.
+            std::string line;
+            for (const auto &word : split(f[2], ' '))
+            {
+                const std::string next
+                    = line.empty() ? word
+                                   : line + " " + word;
+                if (p.measure_text(next).width
+                        > r.width - 30.0F
+                    && !line.empty())
+                {
+                    p.draw_text(
+                        line,
+                        r.x + 20.0F,
+                        y,
+                        grey(180));
+                    y += 28.0F;
+                    line = word;
+                }
+                else
+                {
+                    line = next;
+                }
+            }
+            if (!line.empty())
+            {
+                p.draw_text(
+                    line,
+                    r.x + 20.0F,
+                    y,
+                    grey(180));
+                y += 28.0F;
+            }
+        }
+    }
+}
+
+void
+PlayView::draw_drawer(Painter &p, float ox, float oy) const
+{
+    const Rectangle all{ox, oy, width(), height()};
+    p.fill_rectangle(
+        all,
+        Color::from_rgba8(12, 14, 18, 240));
+    static constexpr std::array<std::string_view, 4>
+        character{
+            "Stats",
+            "Conditions",
+            "Skills",
+            "Inventory"};
+    static constexpr std::array<std::string_view, 3> social{
+        "Log",
+        "Map",
+        "Quests"};
+    static constexpr std::array<std::string_view, 1>
+        actions{"Actions"};
+    std::span<const std::string_view> tabs
+        = drawer_ == Drawer::character
+              ? std::span<const std::string_view>(character)
+          : drawer_ == Drawer::social
+              ? std::span<const std::string_view>(social)
+              : std::span<const std::string_view>(actions);
+    for (std::size_t i = 0; i < tabs.size(); ++i)
+    {
+        const Rectangle t{
+            ox + 16.0F + static_cast<float>(i) * 180.0F,
+            oy + 8.0F,
+            170.0F,
+            48.0F};
+        panel(
+            p,
+            t,
+            static_cast<std::int32_t>(i) == tab_ ? 255
+                                                 : 120);
+        centred(
+            p,
+            tabs[i],
+            t,
+            static_cast<std::int32_t>(i) == tab_
+                ? grey(255)
+                : grey(160));
+    }
+    centred(
+        p,
+        "x",
+        Rectangle{
+            ox + width() - 72.0F,
+            oy + 8.0F,
+            64.0F,
+            48.0F},
+        grey(230));
+    float y = oy + 80.0F;
+    auto line = [&](std::string_view s, Color c)
+    {
+        if (y < oy + height() - 30.0F)
+        {
+            p.draw_text(
+                fit(p, s, width() - 64.0F),
+                ox + 32.0F,
+                y,
+                c);
+        }
+        y += 40.0F;
+    };
+    const std::string_view tab
+        = static_cast<std::size_t>(tab_) < tabs.size()
+              ? tabs[static_cast<std::size_t>(tab_)]
+              : "";
+    if (tab == "Log")
+    {
+        const auto &rows = info_.value.rows("log");
+        const std::size_t fits = static_cast<std::size_t>(
+            std::max(1.0F, (height() - 110.0F) / 40.0F));
+        const std::size_t from
+            = rows.size() > fits ? rows.size() - fits : 0;
+        for (std::size_t i = from; i < rows.size(); ++i)
+        {
+            line(
+                rows[i].empty() ? "" : rows[i][0],
+                grey(220));
+        }
+        if (rows.empty())
+        {
+            line("Nothing has happened yet.", grey(150));
+        }
+        return;
+    }
+    if (tab == "Map")
+    {
+        // The window, larger: the full map from memory
+        // comes later (bubble-view.md section 5; decision
+        // 37).
+        const View &v = view_.value;
+        if (v.width == 0)
+        {
+            return;
+        }
+        const Rectangle r{
+            ox + 32.0F,
+            oy + 72.0F,
+            width() - 64.0F,
+            height() - 96.0F};
+        const float s = std::min(
+            r.width / static_cast<float>(v.width),
+            r.height / static_cast<float>(v.height));
+        for (std::int32_t yy = 0; yy < v.height; ++yy)
+        {
+            for (std::int32_t xx = 0; xx < v.width; ++xx)
+            {
+                const ViewCell &c = v.cell(xx, yy, 0);
+                if (c.seen() == Visibility::unseen)
+                {
+                    continue;
+                }
+                const NameRow *n = names_.value.get(
+                    c.furniture != 0 ? "furniture"
+                                     : "terrain",
+                    c.furniture != 0 ? c.furniture
+                                     : c.terrain);
+                Color col
+                    = n ? color_named(n->color) : grey(120);
+                if (c.seen() == Visibility::remembered)
+                {
+                    col = scaled(col, 6, 10);
+                }
+                p.fill_rectangle(
+                    Rectangle{
+                        r.x + static_cast<float>(xx) * s,
+                        r.y + static_cast<float>(yy) * s,
+                        s,
+                        s},
+                    col);
+            }
+        }
+        const auto [px, py] = self_at();
+        p.fill_rectangle(
+            Rectangle{
+                r.x + static_cast<float>(px) * s,
+                r.y + static_cast<float>(py) * s,
+                s,
+                s},
+            Color::from_rgba8(255, 240, 120, 255));
+        return;
+    }
+    if (tab == "Quests")
+    {
+        line(
+            "No quests yet: they come with the agent "
+            "sprints.",
+            grey(150));
+        return;
+    }
+    if (tab == "Skills")
+    {
+        line(
+            "Skills show here in a later sprint.",
+            grey(150));
+        return;
+    }
+    if (tab == "Actions")
+    {
+        static constexpr std::array<std::string_view, 5>
+            names{
+                "Key 1",
+                "Key 2",
+                "Key 3",
+                "Settings key",
+                "Action key"};
+        static constexpr std::array<std::string_view, 9>
+            slots{
+                "tap",
+                "N",
+                "NE",
+                "E",
+                "SE",
+                "S",
+                "SW",
+                "W",
+                "NW"};
+        const auto &mode = info_.value.rows("mode");
+        for (const auto &f : info_.value.rows("keys"))
+        {
+            if (f.size() < 3)
+            {
+                continue;
+            }
+            const auto k
+                = static_cast<std::size_t>(to_int(f[0]));
+            const auto s
+                = static_cast<std::size_t>(to_int(f[1]));
+            line(
+                std::format(
+                    "{}  ({} {})",
+                    f[2],
+                    k < names.size() ? names[k] : "?",
+                    s < slots.size() ? slots[s] : "?"),
+                grey(220));
+        }
+        if (!mode.empty() && mode[0].size() > 1)
+        {
+            line("Mode: " + mode[0][1], grey(150));
+        }
+        return;
+    }
+    // Stats, Conditions, Inventory: the sheet's rows.
+    bool any = false;
+    for (const auto &f : info_.value.rows("sheet"))
+    {
+        if (f.size() >= 3 && f[0] == tab)
+        {
+            line(f[1] + ": " + f[2], grey(220));
+            any = true;
+        }
+    }
+    if (!any)
+    {
+        line(
+            tab == "Conditions" ? "No conditions."
+                                : "Nothing.",
+            grey(150));
+    }
+}
+
+void
+PlayView::paint(
+    Painter &p,
+    const Skin & /*s*/,
+    float x,
+    float y) const
+{
+    p.push_clip(Rectangle{x, y, width(), height()});
+    draw_map(p, x, y);
+    if (drawer_ != Drawer::closed)
+    {
+        draw_drawer(p, x, y);
+    }
+    else
+    {
+        draw_hud(p, x, y);
+        draw_pane(p, x, y);
+    }
+    p.pop_clip();
+}
+
+void
+export_crash_logs(void *context) noexcept
+{
+    auto *stage = static_cast<sq::Stage *>(context);
+    if (stage == nullptr)
+    {
+        return;
+    }
+    sq::FileDialogOptions o;
+    o.mode = sq::FileDialogMode::folder;
+    o.title = "Export crash logs to";
+    o.chosen = [](void *c, std::string_view path) noexcept
+    {
+        if (!path.empty() && c != nullptr)
+        {
+            static_cast<void>(
+                static_cast<sq::Stage *>(c)
+                    ->telegraph()
+                    .do_(keys::export_crash, path));
+        }
+    };
+    o.context = stage;
+    static_cast<void>(
+        sq::FileDialog::show(*stage, std::move(o)));
+}
+
+} // namespace
+
+const std::vector<std::vector<std::string>> &
+Info::rows(std::string_view name) const
+{
+    const auto it = sections.find(name);
+    return it == sections.end() ? no_rows : it->second;
+}
+
+Info
+parse_info(std::string_view text)
+{
+    Info out;
+    std::vector<std::vector<std::string>> *at = nullptr;
+    for (const auto &line : split(text, '\n'))
+    {
+        if (line.starts_with('#'))
+        {
+            at = &out.sections[line.substr(1)];
+            continue;
+        }
+        if (at == nullptr || line.empty())
+        {
+            continue;
+        }
+        at->push_back(split(line, '\t'));
+    }
+    return out;
+}
+
+void
+TitleScreen::build(sq::gui::LayoutWriter &root)
+{
+    root.add<sq::gui::Label>("sqgame");
+    root.row();
+    root.add_custom("continue_button");
+    root.row();
+    root.add<sq::gui::Button>("New game")
+        .fill_x()
+        .tap<NewGameScreen>(sq::gui::Navigate::push);
+    root.row();
+    root.add<sq::gui::Button>("Load")
+        .fill_x()
+        .tap<LoadScreen>(sq::gui::Navigate::push);
+    root.row();
+    root.add<sq::gui::Button>("Cartridges")
+        .fill_x()
+        .tap<CartridgesScreen>(sq::gui::Navigate::push);
+    root.row();
+    root.add<sq::gui::Button>("Settings")
+        .fill_x()
+        .tap(sq::gui::Navigate::push, "settings");
+    root.row();
+    root.add<sq::gui::Button>("Quit").fill_x().tap(
+        sq::gui::Navigate::quit);
+    root.row();
+    root.add_custom("watch_title").fill_x();
+}
+
+void
+NewGameScreen::build(sq::gui::LayoutWriter &root)
+{
+    root.add<sq::gui::Label>("New game: tap a campaign");
+    root.row();
+    root.add_custom("campaigns").grow();
+    root.row();
+    root.add_custom("watch").fill_x();
+    root.row();
+    root.add<sq::gui::Button>("Back").tap(
+        sq::gui::Navigate::back);
+}
+
+void
+LoadScreen::build(sq::gui::LayoutWriter &root)
+{
+    root.add<sq::gui::Label>("Load: tap a save");
+    root.row();
+    root.add_custom("saves").grow();
+    root.row();
+    root.add_custom("watch").fill_x();
+    root.row();
+    root.add<sq::gui::Button>("Back").tap(
+        sq::gui::Navigate::back);
+}
+
+void
+CartridgesScreen::build(sq::gui::LayoutWriter &root)
+{
+    root.add<sq::gui::Label>(
+        "Cartridges: universes, campaigns and add-ons");
+    root.row();
+    root.add_custom("cartridges").grow();
+    root.row();
+    root.add_custom("import_button");
+    root.row();
+    root.add_custom("watch").fill_x();
+    root.row();
+    root.add<sq::gui::Button>("Back").tap(
+        sq::gui::Navigate::back);
+}
+
+void
+PlayScreen::build(sq::gui::LayoutWriter &root)
+{
+    root.add_custom("play").grow();
+}
+
+void
+PausePane::build(sq::gui::LayoutWriter &root)
+{
+    root.add<sq::gui::Button>("Resume").fill_x().tap(
+        sq::gui::Navigate::close);
+    root.row();
+    root.add<sq::gui::Button>("Save").fill_x().tap(
+        keys::save);
+    root.row();
+    root.add<sq::gui::Button>("Settings")
+        .fill_x()
+        .tap(sq::gui::Navigate::push, "settings");
+    root.row();
+    root.add<sq::gui::Button>("Quit to title")
+        .fill_x()
+        .tap(keys::to_title);
+}
+
+namespace
+{
+
+void
+navigate(void * /*context*/) noexcept
+{
+    Pending p = pending();
+    pending() = Pending{};
+    if (p.stage == nullptr)
+    {
+        return;
+    }
+    switch (p.go)
+    {
+        case Go::none:
+            return;
+        case Go::push_play:
+            static_cast<void>(p.stage->push<PlayScreen>());
+            break;
+        case Go::replace_play:
+            p.stage->replace<PlayScreen>();
+            break;
+        case Go::back:
+            // The pause menu first, then the screen.
+            while (p.stage->panes() > 0)
+            {
+                static_cast<void>(p.stage->close());
+            }
+            static_cast<void>(p.stage->back());
+            return;
+    }
+    if (p.pause)
+    {
+        static_cast<void>(p.stage->open<PausePane>());
+    }
+}
+
+} // namespace
+
+PlaySeen
+seen_play()
+{
+    PlaySeen out;
+    PlayView *v = live_play;
+    if (v == nullptr)
+    {
+        return out;
+    }
+    out.shown = true;
+    for (const sq::gui::Actor *a = v; a != nullptr;
+         a = a->parent())
+    {
+        out.x += a->x();
+        out.y += a->y();
+    }
+    out.width = v->width();
+    out.height = v->height();
+    out.cell = v->cell_size();
+    static constexpr std::
+        array<std::pair<std::string_view, Part>, 16>
+            named{{
+                {"map", Part::map},
+                {"key1", Part::key1},
+                {"key2", Part::key2},
+                {"key3", Part::key3},
+                {"settings_key", Part::settings_key},
+                {"action_key", Part::action_key},
+                {"pad", Part::pad},
+                {"log", Part::log},
+                {"status", Part::status},
+                {"compass", Part::compass},
+                {"minimap", Part::minimap},
+                {"social_tab", Part::social_tab},
+                {"character_tab", Part::character_tab},
+                {"pane", Part::pane},
+                {"drawer", Part::drawer},
+                {"banner", Part::banner},
+            }};
+    for (const auto &[name, part] : named)
+    {
+        Rectangle r = v->rect_of(part);
+        r.x += out.x;
+        r.y += out.y;
+        out.parts.emplace(std::string(name), r);
+    }
+    out.view = v->view();
+    out.info = v->info();
+    out.drawer = static_cast<std::int32_t>(v->drawer());
+    const float ox = out.x;
+    const float oy = out.y;
+    out.cell_at
+        = [v, ox, oy](std::int32_t wx, std::int32_t wy)
+    {
+        const auto [x, y] = v->cell_at(wx, wy);
+        return std::pair<float, float>{ox + x, oy + y};
+    };
+    return out;
+}
+
+Paths
+paths_of(sq::Stage &stage)
+{
+    Paths p;
+    if (sq::files::FileSystem *f = stage.files())
+    {
+        p.root = f->resolve_platform_path(
+            sq::files::FileType::Local,
+            "");
+    }
+    if (p.root.empty())
+    {
+        p.root = std::filesystem::temp_directory_path()
+                 / "sqgame";
+    }
+    return p;
+}
+
+bool
+install(sq::App &app)
+{
+    sq::Stage &stage = app.stage;
+    Kept &k = kept();
+    k.stage = &stage;
+    static_cast<void>(stage.add<TitleScreen>());
+    static_cast<void>(stage.add<NewGameScreen>());
+    static_cast<void>(stage.add<LoadScreen>());
+    static_cast<void>(stage.add<CartridgesScreen>());
+    static_cast<void>(stage.add<PlayScreen>());
+    static_cast<void>(stage.add<PausePane>());
+    static_cast<void>(stage.custom("play", make_play));
+    static_cast<void>(stage.custom("watch", make_watch));
+    static_cast<void>(
+        stage.custom("watch_title", make_watch_title));
+    static_cast<void>(
+        stage.custom("campaigns", make_campaigns));
+    static_cast<void>(stage.custom("saves", make_saves));
+    static_cast<void>(
+        stage.custom("cartridges", make_cartridges));
+    static_cast<void>(
+        stage.custom("import_button", make_import));
+    static_cast<void>(
+        stage.custom("continue_button", make_continue));
+    // Settings: squared's sections and the game's.
+    if (!k.preferences && stage.files() != nullptr)
+    {
+        if (auto opened
+            = sq::preferences::Preferences::open(
+                *stage.files(),
+                "dev.squared.sqgame");
+            opened.has_value())
+        {
+            k.preferences.emplace(std::move(*opened));
+        }
+    }
+    if (k.preferences && !k.settings)
+    {
+        static const std::array game_entries{
+            settings::left_handed,
+            settings::animations,
+            sq::SettingEntry::action(
+                "Export crash logs...",
+                export_crash_logs,
+                &stage),
+        };
+        k.settings = std::make_unique<sq::Settings>(
+            stage,
+            *k.preferences);
+        static_cast<void>(
+            k.settings->add({"Game", game_entries}));
+        k.settings->apply();
+    }
+#if defined(ANDROID) && !defined(SQUARED_CONSOLE)
+    // The release build keeps a crash log too
+    // (player-app.md, section 1); the debug build's Console
+    // keeps its own.
+    {
+        const Paths crash_paths = paths_of(stage);
+        std::error_code ec;
+        std::filesystem::create_directories(
+            crash_paths.crash(),
+            ec);
+        static std::string crash_file;
+        crash_file
+            = (crash_paths.crash() / "crash.txt").string();
+        static_cast<void>(sq::console::install_crash_file(
+            crash_file.c_str(),
+            nullptr));
+    }
+#endif
+    const bool started
+        = app.run<GameModel>(paths_of(stage));
+    static_cast<void>(stage.push<TitleScreen>());
+    return started;
+}
+
+#if defined(SQGAME_CONSOLE)
+
+namespace
+{
+
+void
+forward(
+    sq::console::Console & /*c*/,
+    const sq::console::Args &args,
+    void * /*context*/)
+{
+    std::string line;
+    for (std::size_t i = 0; i < args.size(); ++i)
+    {
+        if (i > 0)
+        {
+            line += ' ';
+        }
+        line += args.text(i);
+    }
+    if (Kept &k = kept(); k.stage != nullptr)
+    {
+        static_cast<void>(k.stage->telegraph().do_(
+            keys::command,
+            std::string_view(line)));
+    }
+}
+
+} // namespace
+
+void
+connect_console(sq::console::Console &console)
+{
+    kept().console = &console;
+    // Each of sqgame's commands, sent to the model whole.
+    static const Registry registry = debug_commands();
+    static std::vector<std::string> names;
+    static std::vector<std::string> helps;
+    names.clear();
+    helps.clear();
+    for (const Command &c : registry.all())
+    {
+        names.push_back(c.name);
+        helps.push_back(Registry::form(c) + ": " + c.help);
+    }
+    for (std::size_t i = 0; i < names.size(); ++i)
+    {
+        static_cast<void>(console.add(
+            names[i].c_str(),
+            helps[i].c_str(),
+            forward));
+    }
+}
+
+#endif
+
+} // namespace sqgame::player

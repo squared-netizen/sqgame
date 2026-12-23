@@ -56,9 +56,21 @@ if root then
   -- repository's root, where test/data/ is.
   for _, src in ipairs(glob("test/*_test.cpp")) do
     local t = src:match("([^/]+)%.cpp$")
-    engine_tests[#engine_tests + 1] = exe{name = "test/" .. t, srcs = {src}, deps = {engine},
-                                          flags = engine_flags, default = false}
+    if t ~= "player_test" then
+      engine_tests[#engine_tests + 1] = exe{name = "test/" .. t, srcs = {src}, deps = {engine},
+                                            flags = engine_flags, default = false}
+    end
   end
+
+  -- The player app's own modules (player/sq_app/src), on the host with
+  -- squared's null graphics: the app driven by its tests as the phone
+  -- would (player-app.md, section 10). main.cpp, the Android entry, stays
+  -- out; the test gives squared_main.
+  local player = library{name = "sqgame_player", srcs = glob("player/sq_app/src/*.cppm"),
+                         deps = {engine, squared.all, squared.settings, squared.dialogs},
+                         flags = engine_flags, default = false}
+  engine_tests[#engine_tests + 1] = exe{name = "test/player_test", srcs = {"test/player_test.cpp"},
+                                        deps = {player}, flags = engine_flags, default = false}
 end
 
 verb("test", {needs = engine_tests, call = function()

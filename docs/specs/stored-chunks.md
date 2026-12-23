@@ -34,9 +34,12 @@ Section   level z, palette, indexes
   ([map-model.md](map-model.md)), with terrain and furniture as places in
   the file's string palette ([save-format.md](save-format.md)).
 - **One entry:** the section is uniform and stores no indexes.
-- **2 to 256 entries:** 256 indexes of 1, 2, 4 or 8 bits each, the
+- **2 to 224 entries:** 256 indexes of 1, 2, 4 or 8 bits each, the
   smallest that fits.
-- **More than 256:** 256 full cells, no palette.
+- **More than 224:** 256 full cells, no palette. A level has only 256
+  cells, so it never has more than 256 distinct ones; past 224 a palette
+  and 8-bit indexes would cost more than the cells themselves (fixed
+  2026-12-23, when Sprint 2 built it).
 
 **Fields and triggers** follow as lists, only where present: fields as
 (tile, kind, intensity, age), triggers as note 3 lists them. Entities are
@@ -81,8 +84,8 @@ Difference   place id, what changed (a count by template, a stock by
 - A chunk round-trips through the palette and compression unchanged
   (note 3).
 - A uniform level stores no indexes; an empty level isn't stored.
-- A level using 3 distinct cells stores 2-bit indexes; one using 300
-  stores full cells.
+- A level using 3 distinct cells stores 2-bit indexes; one whose 256
+  cells all differ stores full cells.
 - Break a wall, leave, let the region scale up, come back: the wall is
   still broken and the region's counts still show it (note 28).
 - Disk use for a measured area matches the estimate in section 3, or the

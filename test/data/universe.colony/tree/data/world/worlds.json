@@ -35,5 +35,17 @@
     "z_max": 2,
     "default_cell": { "terrain": "vacuum" },
     "parent": "system"
+  },
+  {
+    "kind": "world",
+    "id": "shuttle",
+    "name": "the shuttle",
+    "grid_kind": "vessel",
+    "cells_x": 12,
+    "cells_y": 6,
+    "z_min": 0,
+    "z_max": 0,
+    "default_cell": { "terrain": "vacuum" },
+    "parent": "system"
   }
 ]

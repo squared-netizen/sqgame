@@ -14,3 +14,5 @@ export import sqgame.schema;
 export import sqgame.kinds;
 export import sqgame.records;
 export import sqgame.cartridge;
+export import sqgame.coords;
+export import sqgame.map;

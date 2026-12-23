@@ -4,7 +4,8 @@ Version 1. Status: accepted 2026-12-23 (Jesse, "Accept verbs"), including
 the parts marked ours, with his notes of 2026-12-23 folded in ([../research/verbs-notes.md](../research/verbs-notes.md)). Design notes 29, 16, 21.
 Parts marked "ours" are our proposals, including every cost. Step costs and
 action point debt fixed 2026-12-23 to match the accepted attributes spec;
-step debt added 2026-12-23 (Jesse, "Yes, step debt").
+step debt added 2026-12-23 (Jesse, "Yes, step debt"); alternating
+diagonal steps added the same day (Jesse, "do alternating").
 
 The engine's fixed verbs: what each one needs, what it costs and what it
 does, for the player character, NPCs and creatures alike (note 21: one
@@ -61,6 +62,14 @@ swing a 100-point weapon. Steps are the exception above. An actor at zero or bel
 this turn, and has no points left for reactions
 ([resolution.md](resolution.md): "reaction limit is determined by
 remaining ap").
+
+**Diagonal steps** (Jesse, 2026-12-23: "after the first square", "like a
+tabletop", "do alternating"): diagonals alternate normal and double cost,
+the tabletop rule. The first diagonal of a walk costs as a straight step,
+the next double, then normal, then double (71, 142, 71, 142 at Speed 10),
+so a long diagonal walk averages 1.5 times a straight step. Straight steps
+between keep the count; any other act, or a turn without a step, ends the
+walk and resets it (ours).
 
 **Activities** are acts that run past the actor's turn (first aid, a
 long reload, later crafting). "An activity can incur the point debit, but

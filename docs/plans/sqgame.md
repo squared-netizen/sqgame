@@ -696,8 +696,10 @@ Jesse's phases 1 and 2) on fixed seeds.
 - Waits on: nine specifications written first, as for Sprint 2: entity
   model, attributes, skills, resolution functions, damage types and
   armour, items, verbs, minds and behaviour, vehicles (`docs/specs/`).
-  Drafted 2026-12-23 for Jesse to accept one at a time. Proposed with
-  them (ours): the fight is run twice, two agents and an agent against a
+  All nine accepted 2026-12-23 (PRs 135 to 161); agents' minds choose by
+  scored offers (Jesse's pick, research in
+  `docs/research/mind-architecture.md`). Accepted with them (the fight
+  test and vehicle tests in the behaviour and vehicles specs): the fight is run twice, two agents and an agent against a
   creature, since "two creatures" was written before the objects,
   creatures and agents split; and Sprint 3 also proves a vehicle turning,
   skidding and crashing, and a creature walking out through a hull breach

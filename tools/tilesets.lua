@@ -7,7 +7,7 @@
 --
 -- Each tileset is composed with tools/compose.lua and the flags
 -- CDDA-Tilesets' own release workflow uses, into
--- cartridge/tree/sq_app/assets/sqgame/tilesets/<name>/, with the files the
+-- dev/tilesets/<name>/ (development builds only), with the files the
 -- game reads beside the sheets (tileset.txt, layering.json, fallback.png
 -- and any README.md). A tileset's folder is emptied first, so a sheet
 -- upstream dropped goes too. SOURCE records the commit it came from.
@@ -19,7 +19,7 @@ local TILESETS = {
   { name = "Ultica_iso", flags = "--use-all --obsolete-fillers" },
   { name = "Chibi_Ultica", flags = "--use-all" },
 }
-local DEST = "cartridge/tree/sq_app/assets/sqgame/tilesets"
+local DEST = "dev/tilesets"
 local EXTRAS = { "tileset.txt", "layering.json", "fallback.png", "README.md" }
 
 local function q(s) return "'" .. s:gsub("'", "'\\''") .. "'" end

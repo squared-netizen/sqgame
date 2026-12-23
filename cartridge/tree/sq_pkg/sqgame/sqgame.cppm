@@ -39,3 +39,4 @@ export import sqgame.sight;
 export import sqgame.memory;
 export import sqgame.view;
 export import sqgame.session;
+export import sqgame.tileset;

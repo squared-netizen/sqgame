@@ -93,3 +93,30 @@ be changed in play.
     checked against the installed cartridges by opening it as a
     cartridge and asking for its load order (save-format.md, section 6);
     a refusal names the cartridge and both versions.
+
+## Tilesets
+
+18. **The CDDA tilesets moved** from the package's shipped assets to
+    `dev/tilesets/`, outside the cartridge's tree, so no game made with the
+    package carries them. `tools/cdda_tileset.lua` converts one into this
+    format with only the sprites `dev/cdda-map.json` names (37 for the test
+    universe, one 512 by 480 page), repacked from CDDA's 14,272-pixel-tall
+    sheets onto pages of at most 2048, with a CC BY-SA notice beside them.
+    The debug player bundles `dev/tiles/ultica/`; a release build refuses
+    any folder holding that notice.
+19. **The index is a file of its own**, `tilesets/<id>/tileset.json`, read
+    by `sqgame.tileset` with its own checks. The record of kind `tileset`
+    names it (its cell size, its folder, and `debug_only`). The record
+    schemas have no maps, and a clip list is keyed by its name.
+20. **Joins turn counter-clockwise**, as CDDA's multitiles do: the base edge
+    runs north to south, the base corner joins south and east, the base
+    end joins south and the base T misses north. The converter writes
+    CDDA's per-turn images as `masks` (sixteen), so the renderer never
+    turns a sprite for the dev art.
+21. **Facings** are a list, `facing_images`, clockwise from north, beside
+    `facings`.
+22. **The copy-from step of the fallbacks waits**: a loaded record doesn't
+    keep its parent's id. `looks_like` covers the same need.
+23. **Species and items have no glyph fields yet**, so without a sprite
+    they reach the magenta square in the debug build (the test lists them:
+    the drone, the grazer, vehicle parts and a few items).

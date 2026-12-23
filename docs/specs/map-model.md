@@ -1,6 +1,8 @@
 # Multi-scale map model
 
-Version 1. Status: draft, waiting for Jesse. Design notes 2, 3, 20 and 28.
+Version 1. Status: accepted 2026-12-23 (Jesse, "Accept map model"), with
+his two additions in sections 2 and 3, and the parts marked ours. One
+question is open (section 9). Design notes 2, 3, 20 and 28.
 
 Jesse, 2026-12-22: "we need to make sure the map system can handle
 dramatically different scales before we bake a bunch of stuff in." This
@@ -37,9 +39,12 @@ world ids).
 - **vessel:** a ship, station or vehicle interior, 1 m cells, small and
   bounded, and able to move inside its parent (Jesse's first slice: the
   colony's star system, its planet and the orbital station).
-- **space:** a star system's map, one level, with coarse cells (`cell_mm`
-  set by the system, for example 1,000,000,000 mm, a million km). Bodies
-  and vessels sit in it.
+- **space:** a star system's map, with coarse cells (`cell_mm` set by the
+  system, for example 1,000,000,000 mm, a million km). Bodies and vessels
+  sit in it. Space uses z-levels too (Jesse, 2026-12-23: "i want space to
+  use z levels as well."), so a space grid has a z range like any other
+  grid. This is still a z-level tile engine, not true 3D (note 2), so it
+  keeps his earlier choice (our reading).
 
 Galaxies and dimensions are not grids but linked records that list their
 star systems (note 2), until space gets its full review (note 20).
@@ -55,10 +60,20 @@ vehicle on a planet, is the same placing (ours).
 A planet's surface is not placed cell by cell in the space grid: the
 space grid holds the body, and the surface grid is linked to it (ours).
 
-**Moving between grids** happens only through a trigger with a move
-effect (note 3's trigger layer: a shuttle hatch, a docking port, stairs to
-another map) or a boarding rule a vessel's data names. An entity is on
-exactly one grid at a time.
+**Moving between grids** happens through a trigger with a move effect
+(note 3's trigger layer: a shuttle hatch, a docking port, stairs to
+another map), a boarding rule a vessel's data names, or **any opening in a
+vessel's outer cells**. Breaking through a ship's hull works as in CDDA
+(Jesse, 2026-12-23: "Breaking through thr hull on a space ship or digging
+under a building should also work like in cdda."): when a hull cell is
+broken, the opening joins the vessel to the grid outside it, so people,
+items, air and fluids can pass through, and air leaks out as a field
+(note 3). The engine makes that join itself; no author places a trigger
+for it (ours). An entity is on exactly one grid at a time.
+
+**Digging** works as in CDDA (Jesse, same message): digging down or under
+a building changes cells on the same grid, level by level, so it needs no
+crossing between grids.
 
 ## 4. Storey cells
 
@@ -120,13 +135,23 @@ frontier fort to First Landing, makes nothing between its ends (Jesse,
   bubble shifts one chunk row or column; chunks leaving it are written
   and dropped, chunks entering are read or made (note 28).
 
-## 8. Tests
+## 8. Open
+
+1. What lies just outside a vessel's hull at 1 m, where a space grid's
+   cells are far larger (asked of Jesse
+   2026-12-23).
+
+## 9. Tests
 
 - A star system, a planet surface, a station and a ship load as four
   grids, with the station and ship placed in the system and the surface
   linked to the planet.
-- An entity moves from the surface to the ship only through a trigger, and
-  is on one grid before and after.
+- An entity moves from the surface to the ship only through a trigger or
+  an opening, and is on one grid before and after.
+- Breaking a hull cell joins the ship to the grid outside it: air leaks
+  out as a field, and an entity can step through.
+- Digging down under a building lowers cells level by level on the same
+  grid.
 - A ship's position and facing change by whole cells and 45° steps.
 - A ramp terrain's open volume and heights match its shape, in whole
   millilitres and steps.

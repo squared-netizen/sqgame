@@ -1,0 +1,36 @@
+[
+  {
+    "//": "Open air: what a level above the ground holds.",
+    "kind": "terrain",
+    "id": "air",
+    "name": "open air",
+    "symbol": " ",
+    "shape": "open",
+    "move_cost": 0,
+    "flags": ["transparent"]
+  },
+  {
+    "kind": "terrain",
+    "id": "vacuum",
+    "copy-from": "air",
+    "name": "vacuum"
+  },
+  {
+    "kind": "terrain",
+    "id": "soil",
+    "name": "soil",
+    "symbol": ".",
+    "flags": ["diggable"],
+    "materials": [{ "material": "soil", "portion": 1000 }]
+  },
+  {
+    "kind": "terrain",
+    "id": "rock",
+    "name": "rock",
+    "symbol": "#",
+    "move_cost": 0,
+    "top": 12,
+    "flags": ["opaque", "diggable"],
+    "materials": [{ "material": "rock", "portion": 1000 }]
+  }
+]

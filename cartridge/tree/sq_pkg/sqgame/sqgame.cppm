@@ -1,16 +1,16 @@
-// package.sqgame: The game engine from Cataclysm: DDA
+// package.sqgame: the engine of sqgame, a tile and
+// turn-based story engine (docs/plans/sqgame.md).
 //
-// The package's surface, a C++ module: a workspace made with the package
-// imports it (`import sqgame;`). More modules beside it are its
-// own; name them sqgame.something, or make them partitions.
+// `import sqgame;` brings every part. Sprint 2 is the
+// headless core: records and cartridges, coordinates, the
+// tile map with z-levels, turns, and save and load.
 
 export module sqgame;
 
-export namespace sqgame {
-
-/// Replace with the package's own.
-[[nodiscard]] constexpr const char* name() noexcept {
-    return "package.sqgame";
-}
-
-}  // namespace sqgame
+export import sqgame.units;
+export import sqgame.ids;
+export import sqgame.places;
+export import sqgame.schema;
+export import sqgame.kinds;
+export import sqgame.records;
+export import sqgame.cartridge;

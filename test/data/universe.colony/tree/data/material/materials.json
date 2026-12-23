@@ -1,0 +1,8 @@
+[
+  { "kind": "material", "id": "air", "name": "air", "density": 1 },
+  { "kind": "material", "id": "concrete", "name": "concrete", "density": 2400 },
+  { "kind": "material", "id": "steel", "name": "steel", "density": 7850, "flags": ["conductive"] },
+  { "kind": "material", "id": "soil", "name": "soil", "density": 1500, "flags": ["soft"] },
+  { "kind": "material", "id": "rock", "name": "rock", "density": 2700 },
+  { "kind": "material", "id": "wood", "name": "wood", "density": 700, "flags": ["flammable"] }
+]

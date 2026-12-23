@@ -3,7 +3,16 @@
 --
 -- The template's build (sq/build/template.lua) includes every
 -- sq/build/package_*.lua, after the kits', and adds what each returns.
+-- `squared` names the squared libraries the engine is built on (the keys of
+-- squared's build/squared.lua; preferences brings sq.drive and sq.cart).
+local dir = "sq_pkg/sqgame/"
+local srcs = {}
+for _, f in ipairs({"units", "ids", "places", "schema", "kinds", "records",
+                    "cartridge", "sqgame"}) do
+  srcs[#srcs + 1] = dir .. f .. ".cppm"
+end
 return {
   id = "package.sqgame",
-  srcs = {"sq_pkg/sqgame/sqgame.cppm"},
+  srcs = srcs,
+  squared = {"data", "declare", "preferences"},
 }

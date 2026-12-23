@@ -1,0 +1,53 @@
+[
+  {
+    "kind": "terrain",
+    "id": "wall.base",
+    "abstract": true,
+    "name": "wall",
+    "symbol": "#",
+    "move_cost": 0,
+    "top": 12,
+    "flags": ["opaque"]
+  },
+  {
+    "kind": "terrain",
+    "id": "wall.concrete",
+    "copy-from": "wall.base",
+    "name": "concrete wall",
+    "materials": [{ "material": "concrete", "portion": 1000 }],
+    "broken": "rubble.concrete"
+  },
+  {
+    "kind": "terrain",
+    "id": "wall.hull",
+    "copy-from": "wall.base",
+    "name": "hull plating",
+    "extend": { "flags": ["hull", "airtight"] },
+    "materials": [{ "material": "steel", "portion": 1000 }]
+  },
+  {
+    "kind": "terrain",
+    "id": "floor.concrete",
+    "name": "concrete floor",
+    "symbol": ".",
+    "materials": [{ "material": "concrete", "portion": 1000 }]
+  },
+  {
+    "kind": "terrain",
+    "id": "ramp.concrete.north",
+    "copy-from": "floor.concrete",
+    "name": "concrete ramp",
+    "symbol": "^",
+    "shape": "ramp_north",
+    "top": 4,
+    "relative": { "move_cost": 50 }
+  },
+  {
+    "kind": "terrain",
+    "id": "rubble.concrete",
+    "copy-from": "floor.concrete",
+    "name": "concrete rubble",
+    "symbol": ",",
+    "relative": { "move_cost": 100 }
+  }
+]

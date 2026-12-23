@@ -68,4 +68,5 @@ Folded into resolution.md: no reaction count, only action points;
 taking cover against ranged attacks; warning sensors and (later)
 psychic powers let an unaware being react. Being asked one at a time:
 whether roll with it works when unaware ("maybe it could work"):
-"no with exceptions. like special training"; and whether "HP tiers" means the hit tiers or the injury a hit leaves.
+"no with exceptions. like special training"; and "HP tiers" (asked whether the injury or the hit's tier): "The
+injury". Earlier asked: whether "HP tiers" means the hit tiers or the injury a hit leaves.

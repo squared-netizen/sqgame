@@ -120,6 +120,12 @@ Damage is the weapon's fixed amount ([items.md](items.md)), not a roll
 `size` shares ([entity-model.md](entity-model.md), section 4), unless the
 attack is called. This is chance as an aggregator, as Jesse allows.
 
+**Which injury it leaves** is chance too (Jesse, 2026-12-23: "HP tiers is
+where randomness shines", and asked whether he meant the injury or the
+hit's tier, "The injury"). The attack function sets the tier and the
+damage; chance then picks the injury among those that tier and damage
+allow ([damage.md](damage.md), section 6).
+
 **Costs:** the weapon's action points and 5 Stamina (Jesse: melee spends
 Stamina).
 

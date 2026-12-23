@@ -21,8 +21,10 @@ app = {
   uses = {"sq.settings", "sq.dialogs", "sq.preferences", "sq.declare"},
   console = true,
   -- The release build is -O3 (player-app.md, section 1); the template's
-  -- -O2 comes first, so this one wins.
-  flags = mode.debug and {} or {"-O3"},
+  -- -O2 comes first, so this one wins. The debug build keeps -O2 and adds
+  -- line tables (-g), so the Console's crash traces and allocation sites
+  -- resolve with llvm-addr2line against build/debug/libsqgame.so.
+  flags = mode.debug and {"-g"} or {"-O3"},
 }
 
 -- The dev art (tileset.md, section 1; decision 18): CDDA's UltiCa tiles,

@@ -1,0 +1,47 @@
+[
+  {
+    "kind": "vehicle", "id": "rover",
+    "name": "colony rover",
+    "handling": 2, "handling_falls": 5,
+    "cells": [
+      { "x": 0, "y": 0, "parts": ["part.frame", "part.floor", "part.seat", "part.controls", "part.wheel"] },
+      { "x": 1, "y": 0, "parts": ["part.frame", "part.floor", "part.seat", "part.wheel"] },
+      { "x": 0, "y": 1, "parts": ["part.frame", "part.floor", "part.battery"] },
+      { "x": 1, "y": 1, "parts": ["part.frame", "part.floor", "part.engine"] },
+      { "x": 0, "y": 2, "parts": ["part.frame", "part.floor", "part.wheel"] },
+      { "x": 1, "y": 2, "parts": ["part.frame", "part.floor", "part.wheel"] }
+    ]
+  },
+  {
+    "kind": "vehicle", "id": "cutter",
+    "name": "survey cutter",
+    "handling": 2, "handling_falls": 10, "snap_turn": true, "space": true,
+    "cells": [
+      { "x": 0, "y": 0, "parts": ["part.frame", "part.hull"] },
+      { "x": 1, "y": 0, "parts": ["part.frame", "part.hull"] },
+      { "x": 2, "y": 0, "parts": ["part.frame", "part.hull"] },
+      { "x": 3, "y": 0, "parts": ["part.frame", "part.hull"] },
+      { "x": 4, "y": 0, "parts": ["part.frame", "part.hull"] },
+      { "x": 0, "y": 1, "parts": ["part.frame", "part.hull"] },
+      { "x": 1, "y": 1, "parts": ["part.frame", "part.floor", "part.helm", "part.seat"] },
+      { "x": 2, "y": 1, "parts": ["part.frame", "part.floor"] },
+      { "x": 3, "y": 1, "parts": ["part.frame", "part.floor", "part.seat"] },
+      { "x": 4, "y": 1, "parts": ["part.frame", "part.hull"] },
+      { "x": 0, "y": 2, "parts": ["part.frame", "part.hull"] },
+      { "x": 1, "y": 2, "parts": ["part.frame", "part.hull"] },
+      { "x": 2, "y": 2, "parts": ["part.frame", "part.door"] },
+      { "x": 3, "y": 2, "parts": ["part.frame", "part.hull"] },
+      { "x": 4, "y": 2, "parts": ["part.frame", "part.hull"] },
+      { "x": 0, "y": 3, "parts": ["part.frame", "part.hull"] },
+      { "x": 1, "y": 3, "parts": ["part.frame", "part.floor", "part.battery"] },
+      { "x": 2, "y": 3, "parts": ["part.frame", "part.floor"] },
+      { "x": 3, "y": 3, "parts": ["part.frame", "part.floor", "part.thruster"] },
+      { "x": 4, "y": 3, "parts": ["part.frame", "part.hull"] },
+      { "x": 0, "y": 4, "parts": ["part.frame", "part.hull"] },
+      { "x": 1, "y": 4, "parts": ["part.frame", "part.hull"] },
+      { "x": 2, "y": 4, "parts": ["part.frame", "part.hull"] },
+      { "x": 3, "y": 4, "parts": ["part.frame", "part.hull"] },
+      { "x": 4, "y": 4, "parts": ["part.frame", "part.hull"] }
+    ]
+  }
+]

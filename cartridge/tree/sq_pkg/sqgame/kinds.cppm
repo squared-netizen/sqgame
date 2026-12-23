@@ -3,14 +3,21 @@
 //
 // The list is fixed: data cannot add a kind. Sprint 2
 // needs universe, world, terrain, furniture, field,
-// trigger and material; later sprints add the rest of
-// design note 1's list.
+// trigger and material; Sprint 3 adds body_plan, species,
+// item, skill, trait, offer and vehicle; later sprints
+// add the rest of design note 1's list.
+//
+// Inside a structure, a field left out has no value in
+// the loaded record: the catalog (sqgame.catalog) reads
+// it with the same default the schema states.
 
 export module sqgame.kinds;
 
 import std;
 import sq.data;
 import sqgame.schema;
+import sqgame.lists;
+import sqgame.rules;
 
 export namespace sqgame
 {
@@ -142,6 +149,142 @@ materials_field()
                  "how much of it, in per-mille")})),
         JsonValue(JsonValue::Array{}),
         "what it is made of (note 11)");
+}
+
+Type
+amount(std::string unit)
+{
+    return integer(32, true, std::move(unit));
+}
+
+std::vector<std::string>
+attr_names()
+{
+    std::vector<std::string> out;
+    for (std::size_t i = 0; i < attr_count; ++i)
+    {
+        out.emplace_back(attr_name(static_cast<Attr>(i)));
+    }
+    return out;
+}
+
+/// An integer per damage type of one class, each 0 when
+/// left out (damage.md, section 3).
+Type
+per_type(bool physical)
+{
+    std::vector<Field> f;
+    for (std::size_t i = 0; i < damage_type_count; ++i)
+    {
+        const auto t = static_cast<DamageType>(i);
+        if (is_physical(t) == physical)
+        {
+            f.push_back(optional(
+                std::string(name_of(t)),
+                integer(8, true, "resistance step", -3, 20),
+                JsonValue(std::int64_t{0}),
+                "tenfold steps against this type"));
+        }
+    }
+    return structure(std::move(f));
+}
+
+Field
+dr_field()
+{
+    return optional(
+        "dr",
+        per_type(true),
+        JsonValue{},
+        "damage resistance per physical type");
+}
+
+Field
+er_field()
+{
+    return optional(
+        "er",
+        per_type(false),
+        JsonValue{},
+        "energy resistance per energy type");
+}
+
+/// Damage instances (damage.md, section 2).
+Type
+damage_list()
+{
+    return list(structure(
+        {required(
+             "type",
+             choice(choices<DamageType>()),
+             "its damage type"),
+         required("amount", amount("damage"), "how much"),
+         optional(
+             "pv",
+             integer(8, false, "penetration"),
+             JsonValue(std::int64_t{0}),
+             "penetration value")}));
+}
+
+/// A melee attack: an item's melee role or a species'
+/// natural attack (items.md, section 2).
+Type
+melee_type(bool named)
+{
+    std::vector<Field> f{
+        optional(
+            "specialization",
+            text(),
+            JsonValue("unarmed"),
+            "melee's specialization it uses"),
+        optional(
+            "accuracy",
+            integer(8, true, "term"),
+            JsonValue(std::int64_t{0}),
+            "added to the attack total"),
+        optional(
+            "ap_cost",
+            integer(16, false, "action point", 1),
+            JsonValue(std::int64_t{100}),
+            "action points per attack"),
+        optional(
+            "reach",
+            integer(8, false, "tile", 1),
+            JsonValue(std::int64_t{1}),
+            "how far it reaches"),
+        required(
+            "damage",
+            damage_list(),
+            "what a hit does")};
+    if (named)
+    {
+        f.insert(
+            f.begin(),
+            required("name", text(), "shown to players"));
+    }
+    return structure(std::move(f));
+}
+
+std::vector<std::string>
+skill_names()
+{
+    std::vector<std::string> out;
+    for (const CoreSkill &c : core_skills())
+    {
+        out.emplace_back(c.name);
+    }
+    return out;
+}
+
+Field
+thickness_field()
+{
+    return optional(
+        "thickness_mm",
+        integer(16, false, "millimetre"),
+        JsonValue(std::int64_t{0}),
+        "sets its SDC from its main material; 0: it can't "
+        "be broken (damage.md, section 8)");
 }
 
 Field
@@ -281,7 +424,10 @@ make()
                  "broken",
                  ref("terrain"),
                  JsonValue{},
-                 "what it becomes when broken")}});
+                 "what it becomes when broken"),
+             thickness_field(),
+             dr_field(),
+             er_field()}});
     k.push_back(
         KindSchema{
             "furniture",
@@ -304,7 +450,10 @@ make()
                  "broken",
                  ref("furniture"),
                  JsonValue{},
-                 "what it becomes when broken")}});
+                 "what it becomes when broken"),
+             thickness_field(),
+             dr_field(),
+             er_field()}});
     k.push_back(
         KindSchema{
             "field",
@@ -384,7 +533,626 @@ make()
                  list(choice(
                      {"flammable", "conductive", "soft"})),
                  JsonValue(JsonValue::Array{}),
-                 "what it is like")}});
+                 "what it is like"),
+             dr_field(),
+             er_field(),
+             optional(
+                 "sdc_per_10mm",
+                 integer(32, false, "point"),
+                 JsonValue(std::int64_t{0}),
+                 "SDC for each 10 mm of thickness "
+                 "(damage.md, section 3)")}});
+
+    k.push_back(
+        KindSchema{
+            "body_plan",
+            "a body's parts and layers (entity-model.md, "
+            "section 4)",
+            {name_field(),
+             description_field(),
+             required(
+                 "parts",
+                 list(structure(
+                     {required(
+                          "id",
+                          text(),
+                          "its id in the plan"),
+                      optional(
+                          "attached_to",
+                          text(),
+                          JsonValue(""),
+                          "the part it hangs from"),
+                      required(
+                          "size",
+                          integer(
+                              16,
+                              false,
+                              "per-mille",
+                              0,
+                              1000),
+                          "its share of the target area"),
+                      optional(
+                          "functions",
+                          list(choice(
+                              choices<BodyFunction>())),
+                          JsonValue(JsonValue::Array{}),
+                          "what it does"),
+                      optional(
+                          "layers",
+                          list(structure(
+                              {required(
+                                   "layer",
+                                   choice(
+                                       choices<Tissue>()),
+                                   "skin, flesh, bone or "
+                                   "organs"),
+                               required(
+                                   "material",
+                                   ref("material"),
+                                   "what it is made of"),
+                               required(
+                                   "thickness_mm",
+                                   integer(
+                                       16,
+                                       false,
+                                       "millimetre"),
+                                   "how thick")})),
+                          JsonValue(JsonValue::Array{}),
+                          "up to four, outermost first"),
+                      optional(
+                          "vital",
+                          boolean(),
+                          JsonValue(false),
+                          "a vital strike option")})),
+                 "its parts; sizes add up to 1000")}});
+    k.push_back(
+        KindSchema{
+            "species",
+            "a kind of living being (entity-model.md, "
+            "section 4; attributes.md)",
+            {name_field(),
+             description_field(),
+             required(
+                 "subtype",
+                 choice(choices<Subtype>()),
+                 "its subtype; the type follows"),
+             required(
+                 "body_plan",
+                 ref("body_plan"),
+                 "its body"),
+             optional(
+                 "size",
+                 choice(
+                     {"tiny",
+                      "small",
+                      "medium",
+                      "large",
+                      "huge",
+                      "gargantuan"}),
+                 JsonValue("medium"),
+                 "its size class"),
+             optional(
+                 "footprint_side",
+                 integer(8, false, "tile", 1, 16),
+                 JsonValue(std::int64_t{0}),
+                 "a gargantuan species' side; 0: by size"),
+             optional(
+                 "height",
+                 integer(8, false, "level", 1, 8),
+                 JsonValue(std::int64_t{1}),
+                 "levels it stands on"),
+             optional(
+                 "hp_base",
+                 integer(16, false, "hit point"),
+                 JsonValue(std::int64_t{12}),
+                 "HP's base"),
+             optional(
+                 "pdc_base",
+                 integer(16, false, "point"),
+                 JsonValue(std::int64_t{24}),
+                 "PDC's base"),
+             optional(
+                 "attributes",
+                 structure(
+                     []
+                     {
+                         std::vector<Field> f;
+                         for (const auto &n : attr_names())
+                         {
+                             f.push_back(optional(
+                                 n,
+                                 integer(
+                                     8,
+                                     false,
+                                     "score",
+                                     0,
+                                     99),
+                                 JsonValue(
+                                     std::int64_t{10}),
+                                 "its usual score"));
+                         }
+                         return f;
+                     }()),
+                 JsonValue{},
+                 "its usual scores; 10 when left out"),
+             optional(
+                 "absent",
+                 list(choice(attr_names())),
+                 JsonValue(JsonValue::Array{}),
+                 "attributes it doesn't have at all"),
+             optional(
+                 "sight",
+                 integer(16, false, "tile"),
+                 JsonValue(std::int64_t{60}),
+                 "sight range in daylight"),
+             optional(
+                 "hearing",
+                 integer(16, false, "step"),
+                 JsonValue(std::int64_t{30}),
+                 "hearing range"),
+             optional(
+                 "natural_attacks",
+                 list(melee_type(true)),
+                 JsonValue(JsonValue::Array{}),
+                 "its own attacks: a fist, a bite"),
+             dr_field(),
+             er_field(),
+             optional(
+                 "behaviour",
+                 choice(choices<Behaviour>()),
+                 JsonValue("wander"),
+                 "its hard-coded behaviour, as a creature"),
+             optional(
+                 "behaviour_radius",
+                 integer(16, false, "tile"),
+                 JsonValue(std::int64_t{8}),
+                 "the behaviour's radius or range"),
+             optional(
+                 "prey",
+                 list(choice(choices<Subtype>())),
+                 JsonValue(JsonValue::Array{}),
+                 "what it hunts, or what it flees"),
+             optional(
+                 "flee_below",
+                 integer(16, false, "per-mille", 0, 1000),
+                 JsonValue(std::int64_t{0}),
+                 "HP per-mille under which it flees"),
+             optional(
+                 "stages",
+                 list(structure(
+                     {required("id", text(), "the stage"),
+                      required(
+                          "start_days",
+                          integer(32, false, "day"),
+                          "its first day of age"),
+                      optional(
+                          "stamina_tolerance",
+                          integer(8, true, "depletion"),
+                          JsonValue(std::int64_t{0}),
+                          "shift"),
+                      optional(
+                          "focus_tolerance",
+                          integer(8, true, "depletion"),
+                          JsonValue(std::int64_t{0}),
+                          "shift")})),
+                 JsonValue(JsonValue::Array{}),
+                 "life stages (attributes.md, section "
+                 "8)")}});
+    k.push_back(
+        KindSchema{
+            "item",
+            "one record with roles (items.md)",
+            {name_field(),
+             description_field(),
+             materials_field(),
+             optional(
+                 "mass_g",
+                 integer(32, false, "gram"),
+                 JsonValue(std::int64_t{0}),
+                 "its mass"),
+             optional(
+                 "volume_ml",
+                 integer(32, false, "millilitre"),
+                 JsonValue(std::int64_t{0}),
+                 "its volume"),
+             optional(
+                 "length_mm",
+                 integer(32, false, "millimetre"),
+                 JsonValue(std::int64_t{0}),
+                 "its longest side"),
+             optional(
+                 "thickness_mm",
+                 integer(16, false, "millimetre"),
+                 JsonValue(std::int64_t{1}),
+                 "sets its SDC from its main material"),
+             optional(
+                 "stack_max",
+                 integer(32, false, "item", 1),
+                 JsonValue(std::int64_t{1}),
+                 "how many make one stack"),
+             optional(
+                 "flags",
+                 list(choice({"sensitive", "rigid"})),
+                 JsonValue(JsonValue::Array{}),
+                 "the engine's item flags"),
+             optional(
+                 "melee",
+                 melee_type(false),
+                 JsonValue{},
+                 "as a melee weapon"),
+             optional(
+                 "ranged",
+                 structure(
+                     {optional(
+                          "specialization",
+                          text(),
+                          JsonValue("pistols"),
+                          "marksmanship's specialization"),
+                      required(
+                          "ammo_type",
+                          text(),
+                          "what it fires"),
+                      optional(
+                          "accuracy",
+                          integer(8, true, "term"),
+                          JsonValue(std::int64_t{0}),
+                          "added to the attack total"),
+                      required(
+                          "range_increment",
+                          integer(16, false, "tile", 1),
+                          "one difficulty step of range"),
+                      required(
+                          "range_max",
+                          integer(16, false, "tile", 1),
+                          "how far it reaches"),
+                      optional(
+                          "recoil",
+                          integer(8, false, "term"),
+                          JsonValue(std::int64_t{0}),
+                          "added per shot"),
+                      optional(
+                          "aim_max",
+                          integer(8, false, "term"),
+                          JsonValue(std::int64_t{3}),
+                          "the most aim adds"),
+                      optional(
+                          "ap_cost",
+                          integer(
+                              16,
+                              false,
+                              "action point",
+                              1),
+                          JsonValue(std::int64_t{100}),
+                          "per shot"),
+                      optional(
+                          "burst",
+                          integer(8, false, "shot"),
+                          JsonValue(std::int64_t{0}),
+                          "shots in a burst; 0: none"),
+                      optional(
+                          "magazine",
+                          integer(16, false, "round"),
+                          JsonValue(std::int64_t{0}),
+                          "rounds its own magazine well "
+                          "holds")}),
+                 JsonValue{},
+                 "as a ranged weapon"),
+             optional(
+                 "ammo",
+                 structure(
+                     {required(
+                          "ammo_type",
+                          text(),
+                          "what fires it"),
+                      required(
+                          "damage",
+                          damage_list(),
+                          "a hit")}),
+                 JsonValue{},
+                 "as ammunition"),
+             optional(
+                 "armour",
+                 structure(
+                     {optional(
+                          "layer",
+                          choice(choices<WornLayer>()),
+                          JsonValue("normal"),
+                          "where it is worn"),
+                      required(
+                          "covers",
+                          list(text()),
+                          "body part ids"),
+                      optional(
+                          "coverage",
+                          integer(
+                              16,
+                              false,
+                              "per-mille",
+                              0,
+                              1000),
+                          JsonValue(std::int64_t{1000}),
+                          "of each part"),
+                      optional(
+                          "encumbrance",
+                          integer(16, false, "encumbrance"),
+                          JsonValue(std::int64_t{0}),
+                          "per part"),
+                      dr_field(),
+                      er_field(),
+                      optional(
+                          "sdc",
+                          integer(32, false, "point"),
+                          JsonValue(std::int64_t{0}),
+                          "its SDC; 0: from materials")}),
+                 JsonValue{},
+                 "as armour"),
+             optional(
+                 "pockets",
+                 list(structure(
+                     {optional(
+                          "type",
+                          choice(choices<PocketType>()),
+                          JsonValue("container"),
+                          "what kind"),
+                      optional(
+                          "max_volume_ml",
+                          integer(32, false, "millilitre"),
+                          JsonValue(std::int64_t{0}),
+                          "0: no limit"),
+                      optional(
+                          "max_weight_g",
+                          integer(32, false, "gram"),
+                          JsonValue(std::int64_t{0}),
+                          "0: no limit"),
+                      optional(
+                          "max_length_mm",
+                          integer(32, false, "millimetre"),
+                          JsonValue(std::int64_t{0}),
+                          "0: no limit"),
+                      optional(
+                          "rigid",
+                          boolean(),
+                          JsonValue(false),
+                          "keeps its volume"),
+                      optional(
+                          "ammo_types",
+                          list(text()),
+                          JsonValue(JsonValue::Array{}),
+                          "for magazines"),
+                      optional(
+                          "capacity",
+                          integer(16, false, "round"),
+                          JsonValue(std::int64_t{0}),
+                          "rounds, for magazines")})),
+                 JsonValue(JsonValue::Array{}),
+                 "its pockets"),
+             optional(
+                 "wield",
+                 structure({optional(
+                     "hands",
+                     integer(8, false, "hand", 1, 2),
+                     JsonValue(std::int64_t{1}),
+                     "1 or 2")}),
+                 JsonValue{},
+                 "held in hands"),
+             optional(
+                 "vehicle_part",
+                 structure(
+                     {required(
+                          "role",
+                          choice(choices<PartRole>()),
+                          "what it does in a vehicle"),
+                      optional(
+                          "sides",
+                          list(choice(choices<Side>())),
+                          JsonValue(JsonValue::Array{}),
+                          "the sides a hull, door or "
+                          "window "
+                          "closes"),
+                      optional(
+                          "max_velocity",
+                          integer(
+                              16,
+                              false,
+                              "tile per turn"),
+                          JsonValue(std::int64_t{0}),
+                          "for wheels, tracks, thrusters"),
+                      optional(
+                          "grip",
+                          integer(16, false, "per-mille"),
+                          JsonValue(std::int64_t{1000}),
+                          "for wheels and tracks"),
+                      optional(
+                          "power_w",
+                          integer(32, false, "watt"),
+                          JsonValue(std::int64_t{0}),
+                          "for engines"),
+                      optional(
+                          "seats",
+                          integer(8, false, "rider"),
+                          JsonValue(std::int64_t{0}),
+                          "riders a seat holds"),
+                      optional(
+                          "belt",
+                          boolean(),
+                          JsonValue(false),
+                          "a seat that holds its riders"),
+                      optional(
+                          "skill",
+                          choice({"driving", "piloting"}),
+                          JsonValue("driving"),
+                          "the controls' skill"),
+                      optional(
+                          "specialization",
+                          text(),
+                          JsonValue("ground"),
+                          "the controls' specialization"),
+                      optional(
+                          "capacity",
+                          integer(32, false, "millilitre"),
+                          JsonValue(std::int64_t{0}),
+                          "for tanks and batteries"),
+                      optional(
+                          "terrain",
+                          ref("terrain"),
+                          JsonValue{},
+                          "the terrain it makes its cell"),
+                      optional(
+                          "furniture",
+                          ref("furniture"),
+                          JsonValue{},
+                          "the furniture it puts in its "
+                          "cell")}),
+                 JsonValue{},
+                 "as a vehicle part"),
+             dr_field(),
+             er_field()}});
+    k.push_back(
+        KindSchema{
+            "skill",
+            "a universe's skill, or a core skill's text "
+            "(skills.md, section 2)",
+            {name_field(),
+             description_field(),
+             optional(
+                 "core",
+                 choice(skill_names()),
+                 JsonValue{},
+                 "the core skill whose text this sets"),
+             optional(
+                 "visible",
+                 boolean(),
+                 JsonValue(true),
+                 "false hides it"),
+             optional(
+                 "attribute",
+                 choice(attr_names()),
+                 JsonValue{},
+                 "the attribute a check adds (a universe "
+                 "skill's own)"),
+             optional(
+                 "skill_kind",
+                 choice({"technical", "physical"}),
+                 JsonValue{},
+                 "which pool practice spends"),
+             optional(
+                 "conceals_failure",
+                 boolean(),
+                 JsonValue(false),
+                 "a failure isn't shown as one")}});
+    k.push_back(
+        KindSchema{
+            "trait",
+            "a universe's own trait dimension "
+            "(behaviour.md, "
+            "section 3)",
+            {name_field(), description_field()}});
+    k.push_back(
+        KindSchema{
+            "offer",
+            "an act an agent may be offered, and how it "
+            "scores (behaviour.md, section 3)",
+            {optional(
+                 "name",
+                 text(),
+                 JsonValue(""),
+                 "shown in decision traces"),
+             description_field(),
+             required(
+                 "source",
+                 choice(choices<OfferSource>()),
+                 "where it comes from"),
+             required(
+                 "act",
+                 choice(choices<Verb>()),
+                 "the verb it offers"),
+             optional(
+                 "target",
+                 choice(choices<OfferTarget>()),
+                 JsonValue("source"),
+                 "what the act is aimed at"),
+             required(
+                 "band",
+                 choice(choices<OfferBand>()),
+                 "its priority band"),
+             optional(
+                 "domain",
+                 choice(choices<Domain>()),
+                 JsonValue("combat"),
+                 "the domain it belongs to"),
+             optional(
+                 "base",
+                 integer(32, true, "score"),
+                 JsonValue(std::int64_t{0}),
+                 "its score before considerations"),
+             optional(
+                 "considerations",
+                 list(structure(
+                     {required(
+                          "signal",
+                          text(),
+                          "an engine signal or a trait id"),
+                      required(
+                          "curve",
+                          list(list(
+                              integer(32, true, "point"))),
+                          "integer points [in, per-mille]"),
+                      required(
+                          "weight",
+                          integer(32, true, "score"),
+                          "times the curve, / 1000")})),
+                 JsonValue(JsonValue::Array{}),
+                 "what moves its score")}});
+    k.push_back(
+        KindSchema{
+            "vehicle",
+            "a vehicle's prototype: its cells and their "
+            "parts (vehicles.md, section 2)",
+            {name_field(),
+             description_field(),
+             required(
+                 "cells",
+                 list(structure(
+                     {required(
+                          "x",
+                          integer(16, true, "tile"),
+                          "across, east positive"),
+                      required(
+                          "y",
+                          integer(16, true, "tile"),
+                          "along, south positive (the "
+                          "front is "
+                          "north at heading 0)"),
+                      optional(
+                          "z",
+                          integer(8, true, "level"),
+                          JsonValue(std::int64_t{0}),
+                          "level"),
+                      required(
+                          "parts",
+                          list(ref("item")),
+                          "its stack, frame first")})),
+                 "its cells"),
+             optional(
+                 "handling",
+                 integer(8, false, "step", 0, 8),
+                 JsonValue(std::int64_t{2}),
+                 "45-degree steps a turn at rest"),
+             optional(
+                 "handling_falls",
+                 integer(16, false, "tile per turn", 1),
+                 JsonValue(std::int64_t{5}),
+                 "velocity that costs one step of turning"),
+             optional(
+                 "snap_turn",
+                 boolean(),
+                 JsonValue(false),
+                 "keeps its handling at every speed"),
+             optional(
+                 "space",
+                 boolean(),
+                 JsonValue(false),
+                 "flies in space: no drag")}});
     return k;
 }
 

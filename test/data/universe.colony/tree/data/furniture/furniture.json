@@ -15,5 +15,13 @@
     "symbol": "t",
     "relative": { "move_cost": 100 },
     "extend": { "flags": ["climbable"] }
+  },
+  {
+    "kind": "furniture",
+    "id": "seat.vehicle",
+    "name": "vehicle seat",
+    "symbol": "h",
+    "move_cost": 100,
+    "materials": [{ "material": "polymer", "portion": 1000 }]
   }
 ]

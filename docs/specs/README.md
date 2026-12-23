@@ -25,6 +25,23 @@ corrects.
 All six Sprint 2 specs are accepted (2026-12-23), so Sprint 2's code can
 start.
 
+## Sprint 3
+
+Drafted 2026-12-23 for Jesse to accept one at a time, before Sprint 3's
+code (as he chose for Sprint 2, "Sprint 2 specs first").
+
+| Spec | File | Version | Status |
+| --- | --- | --- | --- |
+| Entity model, with footprints | [entity-model.md](entity-model.md) | 1 | draft |
+| Attributes, derived values and pools | [attributes.md](attributes.md) | 1 | draft |
+| Skills, proficiencies and outcomes | [skills.md](skills.md) | 1 | draft |
+| Resolution functions: checks, attacks and reactions | [resolution.md](resolution.md) | 1 | draft |
+| Damage types and armour | [damage.md](damage.md) | 1 | draft |
+| Items, pockets and wear | [items.md](items.md) | 1 | draft |
+| Verb table and acts | [verbs.md](verbs.md) | 1 | draft |
+| Minds and hand-written behaviour | [behaviour.md](behaviour.md) | 1 | draft |
+| Vehicles, vessels and crossing grids | [vehicles.md](vehicles.md) | 1 | draft |
+
 ## Rules for every spec
 
 - **Versioned.** Each spec has an integer version. A change that an older

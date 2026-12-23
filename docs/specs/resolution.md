@@ -93,7 +93,7 @@ terms):
 | roll with it | dodge level + `mod(Dex)` + conditions | 10 | an outcome of 0 or less still hits, at half damage, as a graze |
 | counter | `mod(Dex)` - 3 | the defender's attack cost | the attack resolves as usual, then the defender attacks back at once |
 | none, aware | `mod(Dex)` - 3 | 0 | |
-| unaware | -6 | 0 | can't react (section 7) |
+| unaware | -6 | 0 | can't react (section 7; roll with it is being asked) |
 | helpless (asleep, restrained) | -10 | 0 | |
 
 Dodge avoids the hit entirely, roll with it always lets it land but
@@ -151,8 +151,26 @@ shot's chance in per-mille, exact from the spread, as CDDA shows a
 chance; this is where Jesse's earlier "ranged may show a chance" now
 applies.
 
-**No dodge against bullets and beams** (ours); thrown things and slow
-projectiles (arrows) may be dodged as in section 4.
+**No dodging bullets and beams, but taking cover** (Jesse, 2026-12-23):
+"a trained (or fast) being can duck in cover or hit the deck. At which
+point your not dodging the bullets or beams but the shooter. Ok course
+this would require a clear line of sight or cover to hide behind. And it
+would have a speed and dex requirement. so someone loaded down with stuff
+is doomed." So a defender that knows of the shooter may react by taking
+cover (ours for the numbers):
+
+- it needs cover it can reach with one step, or to drop prone where that
+  breaks the shooter's line of sight;
+- its `mod(Spd)` + `mod(Dex)` + dodge level, less its encumbrance
+  penalty ([items.md](items.md), section 5), must be at least 0, so a
+  loaded-down being can't;
+- it costs 50 action points, and the defender ends in that cell or
+  prone;
+- the shot is then resolved against the new cover, or doesn't happen if
+  the line of sight is gone.
+
+Thrown things and slow projectiles (arrows) may also be dodged as in
+section 4.
 
 **Aim:** each 25 action points spent aiming adds 1, up to the weapon's
 `aim_max` (ours).
@@ -173,8 +191,8 @@ Hit tiers as in section 4. Ballistic damage goes straight to HP (Jesse).
 ## 6. Stance, reactions and maneuvers
 
 - **Stance:** each actor has a default reaction (dodge, roll with it,
-  counter or none) and a reaction limit per turn (ours: 1 + dodge level /
-  3). The player sets the defaults; in a finer combat mode the player
+  counter or none). There is no count of reactions per turn: "reaction
+  limit is determined by remaining ap" (Jesse, 2026-12-23). The player sets the defaults; in a finer combat mode the player
   chooses each reaction as it comes (Jesse, 2026-12-22, "For finer tuned
   combat sim games"). The engine asks the actor's controller, the HUD
   for the player, whenever a reaction is possible, and the stance answers
@@ -200,7 +218,11 @@ Note 14's awareness, from the defender's side (ours for Sprint 3's
 rules): **can see** if the attacker is in the defender's field of view;
 **knows where** if not seen but heard this turn or the last; otherwise
 **knows it's around** or **unaware**. A reaction needs at least "knows
-where" (note 10). The attacker's own targeting follows note 10: "can see"
+where" (note 10). Jesse (2026-12-23): "if a being is unaware of an attack
+they cannot react. unless they have psychic powers. or a warning sensor."
+So a cybernetic warning sensor (an implant, Energy pool) gives its wearer
+"knows where" of attacks inside its range, and psychic powers will do the
+same when they come (ours for the sensor's shape). The attacker's own targeting follows note 10: "can see"
 allows a direct attack, "knows where" only an indirect one (a grenade).
 Stealth's own check comes with the stealth review, later.
 

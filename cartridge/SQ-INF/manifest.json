@@ -6,8 +6,8 @@
   "version": "0.1.0",
   "tree": "tree/",
   "title": "sqgame",
-  "description": "The game engine from Cataclysm: DDA",
-  "license": "CC-BY-SA-3.0",
+  "description": "A tile and turn-based story engine on squared, in the style of Cataclysm: DDA",
+  "license": "MIT",
   "consumers": {
     "squared_pg": {
       "runtime": {

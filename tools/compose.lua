@@ -3,7 +3,8 @@
 -- and one PNG sheet per sprite size) from a tileset's sources (one PNG per
 -- sprite, and JSON that names them). A Lua rewrite of CDDA's
 -- tools/gfx_tools/compose.py, which needs Python and libvips: this needs
--- only Lua 5.4 and find(1).
+-- only Lua 5.4 and find(1). As a rewrite of CDDA's code it stays under
+-- CC BY-SA 3.0, not sqgame's MIT (LICENSE).
 --
 --   lua5.4 tools/compose.lua [options] SOURCE_DIR [OUTPUT_DIR]
 --

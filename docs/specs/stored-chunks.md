@@ -42,8 +42,8 @@ Section   level z, palette, indexes
 not in chunks; they're in the entity files of the same save region
 ([save-format.md](save-format.md)).
 
-The whole save-region file is then compressed with zstd
-([save-format.md](save-format.md)).
+sqcart then compresses the save-region entry with zstd when it packs the
+save ([save-format.md](save-format.md)).
 
 ## 3. Size
 

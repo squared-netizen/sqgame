@@ -17,7 +17,8 @@ i dont know how that would work with tweening" (Sprint 8 note).
 **CDDA** (about 21,500 lines for rendering and tilesets): tile and ASCII
 modes; tilesets as image sheets with JSON naming each sprite, layered by
 terrain, furniture, items, monsters, overlays; the UltiCa tileset is
-what sqgame's first research measured and kept (`tools/compose.lua`).
+what sqgame's first research measured (the debug build's art, fetched
+by `tools/dev_tiles.lua` and never committed).
 
 **SpriteStudio:** parts on a timeline with keyframes for position,
 rotation, scale, opacity and draw order; values between keys interpolated

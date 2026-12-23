@@ -853,8 +853,10 @@ dialogue acts written as text by grammars that vary with the speaker.
   each sprint measures them.
 - Move sqedit's PEG engine into squared, and change sqedit to use it from
   there (Jesse, 2026-12-22, "Move it"; review entry 26).
-- Keep the first research's tileset work (the composer in Lua, the UltiCa
-  measurements) for Sprint 4.
+- Keep the first research's tileset work (the UltiCa measurements) for
+  Sprint 4. The composer in Lua and the committed CDDA art were removed on
+  2026-12-23 so the repo is all MIT; `tools/dev_tiles.lua` fetches the dev
+  art instead (Sprint 4 decision 49).
 - Find tiles under licences that fit MIT, pack and filter them (Sprint 8;
   Jesse, 2026-12-23). Until then, the CDDA tilesets are for development
   builds only ("CDDA tiles, dev only").

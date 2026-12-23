@@ -2,8 +2,10 @@
 --
 --   sqmake                   build/sqgame.apk, the release build: -O3, no
 --                            console, no debug code, no dev art
+--   sqmake dev-tiles         fetch and make the CDDA dev tiles (CC BY-SA,
+--                            never committed) for the debug build
 --   sqmake --debug install   the debug build on the phone: the Console with
---                            sqgame's commands, and the CDDA dev tiles
+--                            sqgame's commands, and the dev tiles if made
 --   sqmake cartridges        the test universe and campaign packed into
 --                            build/cartridges/, to copy to shared storage
 --                            and Import from the Cartridges screen
@@ -27,17 +29,24 @@ app = {
   flags = mode.debug and {"-g"} or {"-O3"},
 }
 
--- The dev art (tileset.md, section 1; decision 18): CDDA's UltiCa tiles,
--- CC BY-SA 3.0, in the debug build only. Copied from ../dev/tiles/ultica
--- into the assets as the build file runs; sqmake cannot delete, so a
+-- The dev art (tileset.md, section 1; decisions 18 and 49): CDDA's UltiCa
+-- tiles, CC BY-SA 3.0, in the debug build only and never in the repo.
+-- `sqmake dev-tiles` (tools/dev_tiles.lua) fetches and makes them in
+-- ../dev/tiles/ultica; they are copied into the assets as this file runs.
+-- Without them the debug build draws glyphs. sqmake cannot delete, so a
 -- release build that finds them (a debug build's copy left behind)
 -- refuses to build rather than ship them.
 local dev_art = "sq_app/assets/dev/ultica/"
 if mode.debug then
-  for _, f in ipairs(glob("../dev/tiles/ultica/*")) do
+  local found = glob("../dev/tiles/ultica/*")
+  for _, f in ipairs(found) do
     local name = f:match("([^/]+)$")
     local bytes = read_file(f)
     if bytes then write_file(dev_art .. name, bytes) end
+  end
+  if #found == 0 then
+    print("build.lua: no dev art in ../dev/tiles/ultica, so this build draws glyphs; " ..
+          "`sqmake dev-tiles` makes it (needs git and lua5.4)")
   end
 else
   for _, f in ipairs(glob("sq_app/assets/**/LICENSE-CC-BY-SA")) do
@@ -60,6 +69,11 @@ packs[#packs + 1] = {"sh", "-c", "echo 'packed build/cartridges/*.sq: copy them 
                      "(cp build/cartridges/*.sq ~/storage/downloads/) and Import each from the " ..
                      "Cartridges screen'"}
 action{name = "cartridges", desc = "pack the test cartridges", cmds = packs}
+
+-- The dev art: fetched from CDDA-Tilesets and made by tools/dev_tiles.lua
+-- (decision 49). Never committed: the repo is MIT, the art CC BY-SA.
+action{name = "dev-tiles", desc = "fetch and make the CDDA dev art (debug builds only)", cmd = {"sh", "-c",
+  "cd .. && lua5.4 tools/dev_tiles.lua"}}
 
 -- A release build has no console and no debug command: its library's
 -- symbols, read after linking (player-app.md, section 10).

@@ -1,2 +1,5 @@
 /build/
 /dist/
+
+# The CDDA dev art (CC BY-SA): made by tools/dev_tiles.lua, never committed.
+/dev/tiles/

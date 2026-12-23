@@ -70,18 +70,24 @@ cartridges and play. `sqmake test` here drives the same app on the desktop
 
 ## Tilesets
 
-The UltiCa tilesets (UltimateCataclysm, Ultica_iso and Chibi_Ultica) are in
-`dev/tilesets/`, outside the package's tree, because they are CC BY-SA and
-only development builds may use them (docs/specs/tileset.md, section 1).
-`tools/cdda_tileset.lua` turns one into sqgame's tileset format, with only
-the sprites `dev/cdda-map.json` names: `dev/tiles/ultica/` is UltiCa's, for
-the debug player. `tools/compose.lua` builds a CDDA tileset's sheets from
-its sources, in Lua alone (it is CDDA's compose.py, rewritten), and
-`tools/tilesets.lua` refreshes all three: see the README beside them.
+Until sqgame has art of its own (Sprint 8), the debug player draws with
+CDDA's UltimateCataclysm tiles. They are CC BY-SA 3.0, so they are never
+committed here (docs/specs/tileset.md, section 1). Make them on the device:
+
+```sh
+lua5.4 tools/dev_tiles.lua            # from this repo's root; or, in player/,
+                                      # sqmake dev-tiles
+```
+
+It fetches one pinned commit of CDDA-Tilesets (gfx/UltimateCataclysm only,
+with git, about 115 MB) into `build/cdda-tilesets/` and writes `dev/tiles/ultica/` (git
+ignores it) with only the sprites `dev/cdda-map.json` names. Give it a
+CDDA-Tilesets checkout you already have to skip the fetch:
+`lua5.4 tools/dev_tiles.lua ~/CDDA-Tilesets`. Without the art the debug
+build draws glyphs; a release build refuses to carry it.
 
 ## License
 
-MIT: see [LICENSE](LICENSE). The development material in `dev/` (the CDDA
-tilesets) and `tools/compose.lua` (a rewrite of CDDA's compose.py) stay
-under CC BY-SA 3.0, as LICENSE says; neither the package nor a release of
-the player carries them.
+MIT: see [LICENSE](LICENSE). Everything in this repository is MIT. The CDDA
+dev art that `tools/dev_tiles.lua` fetches stays CC BY-SA 3.0, under its own
+notice beside it, and is never committed, packaged or released.

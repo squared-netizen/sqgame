@@ -51,6 +51,16 @@ void
 dev_tileset()
 {
     const std::filesystem::path dir = "dev/tiles/ultica";
+    // The dev art is made on the device, never committed
+    // (decision 49): `lua5.4 tools/dev_tiles.lua`.
+    if (!std::filesystem::exists(dir / "tileset.json"))
+    {
+        std::println(
+            "tileset_test: no dev art in {} (lua5.4 "
+            "tools/dev_tiles.lua makes it): its checks skipped",
+            dir.string());
+        return;
+    }
     auto t = Tileset::parse(slurp(dir / "tileset.json"));
     CHECK(t.has_value());
     if (!t.has_value())

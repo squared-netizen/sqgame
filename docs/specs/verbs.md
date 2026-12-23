@@ -38,12 +38,14 @@ Result   done | failed (reason); both spend the act's action points
 ## 2. Action points
 
 An act costs action points from the actor's budget
-([attributes.md](attributes.md), section 6). An actor with any points
-left may start any act; if the act costs more than it has, its points go
-below zero and the debt comes off its next turn's budget, as CDDA lets
-moves go negative (ours). So a being with 90 points can still swing a
-100-point weapon, and an act longer than a whole turn, like first aid,
-runs on through the next turns. An actor at zero or below acts no more
+([attributes.md](attributes.md), section 6). A short act needs its full
+cost from the points left this turn; with too few, it is refused with
+"not enough action points" and the actor waits for its next turn. Only an
+activity may take its actor below zero, and the debt comes off the next
+turn's budget ("Only activities", Jesse, 2026-12-23). An act that costs
+more than the actor's whole budget counts as an activity, and starts only
+at the top of a turn (ours), so a being with 90 points a turn can still
+swing a 100-point weapon. An actor at zero or below acts no more
 this turn, and has no points left for reactions
 ([resolution.md](resolution.md): "reaction limit is determined by
 remaining ap").
@@ -121,8 +123,11 @@ engine change (note 29).
   character and an NPC with the same sheet: the same check and reason.
 - A failed act spends its action points; a refused one spends none.
 - A cancelled activity keeps its progress and doesn't refund its points.
-- An actor with 30 points left can still take a 71-point step; it starts
-  its next turn 41 points short.
+- An actor with 30 points left can't take a 71-point step; it is refused
+  and costs nothing. A 300-point first aid started at the top of a
+  100-point turn runs three turns.
+- A being with 90 points a turn swings a 100-point weapon from the top of
+  its turn and starts the next turn 10 points short.
 - An average person walks 14 steps in 10 turns on open ground, as their
   walking speed says.
 - `move` into a hostile actor or a seat is refused and costs nothing; it

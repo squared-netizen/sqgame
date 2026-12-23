@@ -1,6 +1,6 @@
 # package.sqgame
 
-The game engine from Cataclysm: DDA
+A tile and turn-based story engine on squared, in the style of Cataclysm: DDA
 
 Made by squared-pg 0.1.0-alpha.9 from template.package 0.1.0.
 
@@ -81,5 +81,7 @@ its sources, in Lua alone (it is CDDA's compose.py, rewritten), and
 
 ## License
 
-CC BY-SA 3.0, as Cataclysm: Dark Days Ahead's code is: see [LICENSE](LICENSE).
-A game built on this package is shared under the same license.
+MIT: see [LICENSE](LICENSE). The development material in `dev/` (the CDDA
+tilesets) and `tools/compose.lua` (a rewrite of CDDA's compose.py) stay
+under CC BY-SA 3.0, as LICENSE says; neither the package nor a release of
+the player carries them.

@@ -1,15 +1,37 @@
-sqgame is licensed under the Creative Commons Attribution-ShareAlike 3.0
-Unported License (CC BY-SA 3.0). To view a copy of this license, visit
-https://creativecommons.org/licenses/by-sa/3.0/
+MIT License
 
-sqgame is adapted from the engine of Cataclysm: Dark Days Ahead
-(https://github.com/CleverRaven/Cataclysm-DDA), by its contributors, which is
-licensed under the same license. Changes: the engine is taken apart from the
-game and rewritten as C++23 modules on the squared framework.
+Copyright (c) 2026 the sqgame contributors
 
-sqgame's tilesets (cartridge/tree/sq_app/assets/sqgame/tilesets) are from
-CDDA-Tilesets (https://github.com/I-am-Erk/CDDA-Tilesets), by its
-contributors, under the same license: their README.md there credits them.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-A work that includes sqgame, such as a game built on package.sqgame, is an
-adaptation and must be shared under the same license.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+Parts under another license
+
+These are development material only: neither the package's tree (cartridge/)
+nor a release build of the player carries them. Each stays under the
+Creative Commons Attribution-ShareAlike 3.0 Unported License (CC BY-SA 3.0,
+https://creativecommons.org/licenses/by-sa/3.0/):
+
+- dev/tilesets/ and dev/tiles/: tilesets from CDDA-Tilesets
+  (https://github.com/I-am-Erk/CDDA-Tilesets), by its contributors; their
+  README.md and LICENSE-CC-BY-SA files there credit them.
+- tools/compose.lua: a Lua rewrite of Cataclysm: Dark Days Ahead's
+  tools/gfx_tools/compose.py (https://github.com/CleverRaven/Cataclysm-DDA),
+  by its contributors.

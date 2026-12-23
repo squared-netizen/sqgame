@@ -43,6 +43,8 @@ specs in [docs/specs/](docs/specs/README.md):
 | `sqgame.kinds` | the record kinds and their schemas | data format, 3 |
 | `sqgame.records` | the loader: inheritance, merging, validation | data format, 5, 6 and 10 |
 | `sqgame.cartridge` | manifests, versions, load order, reading packaged | cartridges |
+| `sqgame.coords` | typed points by scale and origin, conversions, wrapping, distance | coordinate ladder |
+| `sqgame.map` | 8-byte cells, chunks, grids nested in grids, shapes, the bubble | map model |
 
 ```sh
 sqmake test       # the engine's tests (test/*_test.cpp) and the Lua tools'

@@ -226,3 +226,8 @@ be changed in play.
     squared's painter does not draw yet.
 47. **Tweens**: a being that moved a cell or two slides for 100 ms; shots
     and hits flashing wait.
+48. **Motif dark by default**: the player starts in squared's Motif dark
+    look (Settings, `set_default_look`), not squared's purple dark look;
+    the HUD's own panels are dark greys that match it. Settings > Look
+    still offers the others. The app adds squared's Settings screen
+    itself, as squared's Settings registers only its view (PR 191).

@@ -55,9 +55,15 @@ fixed seeds"); the game promises no replay (Jesse, 2026-12-20).
 The outcome is a signed integer with its band of three
 ([skills.md](skills.md), section 7).
 
-**Open for Jesse:** with no chance, two equally matched fighters tie on
-every exchange, and each tie is "nothing happens". What breaks it is the
-question put to him with this draft.
+**Near-equals** (Jesse, 2026-12-23, "tiny swing"): when two opposed
+totals are within 2 of each other, a swing from -1 to +1, all equally
+likely, is added to the outcome, so equal fighters don't deadlock. A
+clear edge (3 or more) is never touched. Jesse added that the real
+decider is still circumstance: "going first will likely result in a win
+anyway", and a being that blocks "a strike more powerful then they
+thought when they should have dodged, or one who should have saved AP for
+a counter but did not determines the outcome". So reactions and action
+points are where fights are won, not the swing.
 
 ## 3. The generic check
 
@@ -215,7 +221,11 @@ piloting, by the vehicle's kind. See [vehicles.md](vehicles.md), section
   hit rate is within 1 per cent of the shown chance.
 - Melee never shows a chance; a ranged shot within effective range shows
   hit or miss, not a chance.
-- A tie in an opposed check is outcome 0 and nothing happens.
+- A tie in an opposed check is outcome 0 and nothing happens, unless
+  the swing moves it; two exactly equal fighters end a long fight, and
+  over many seeded fights each wins about half.
+- A total 3 or more ahead wins every exchange; the swing never touches
+  it.
 - A defender with no action points, or unaware of the attack, can't
   react; one that dodges with outcome 0 or less is not hit.
 - Roll with it halves damage; counter takes the hit and answers it.

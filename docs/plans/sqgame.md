@@ -665,7 +665,8 @@ tile map with z-levels, turns, save and load. No screen; tests only.
   and six specifications written first (Jesse, 2026-12-22, "Sprint 2
   specs first"): data format, cartridge manifest and share pack,
   coordinate ladder, multi-scale map model, save format, stored chunk
-  and difference format (`docs/specs/`).
+  and difference format (`docs/specs/`). All six were accepted on
+  2026-12-23.
 
 ### Sprint 3: Entities at fine detail
 

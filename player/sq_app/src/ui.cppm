@@ -1742,8 +1742,10 @@ PlayView::open_screen(std::string_view s)
     }
     else if (s == "settings")
     {
-        static_cast<void>(
-            stage_.push(*sq::Stage::find("settings")));
+        if (kept().settings)
+        {
+            static_cast<void>(stage_.push<sq::SettingsScreen>());
+        }
     }
     else if (s == "pause")
     {
@@ -3495,6 +3497,9 @@ install(sq::App &app)
         static_cast<void>(
             k.settings->add({"Game", game_entries}));
         k.settings->apply();
+        // The screen itself is the app's to add (squared's
+        // Settings registers only its view): `push settings`.
+        static_cast<void>(stage.add<sq::SettingsScreen>());
     }
 #if defined(ANDROID) && !defined(SQUARED_CONSOLE)
     // The release build keeps a crash log too

@@ -66,6 +66,19 @@ collect(void * /*context*/, std::string_view line) noexcept
     reports.emplace_back(line);
 }
 
+[[nodiscard]] bool
+reported(std::string_view part)
+{
+    for (const std::string &line : reports)
+    {
+        if (line.find(part) != std::string::npos)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 sq::files::PosixFileSystemRoots
 roots_at(const std::string &assets, const std::string &local)
 {
@@ -285,6 +298,19 @@ main()
     platform.open(app);
     pump(platform, app, [&] { return app.stage.top_name() == "title"; });
     const auto title_ms = std::chrono::duration_cast<std::chrono::milliseconds>(Steady::now() - started).count();
+    CHECK(app.stage.top_name() == "title");
+
+    // Settings: squared's screen with the game's section.
+    CHECK(tap(app, "Settings"));
+    pump(platform, app, [&] { return app.stage.top_name() == "settings"; });
+    CHECK(app.stage.top_name() == "settings");
+    CHECK(!reported("no layout or added screen"));
+    {
+        sq::app::Event back;
+        back.type = sq::app::Event::Type::BackRequested;
+        app.handle_event(back);
+    }
+    pump(platform, app, [&] { return app.stage.top_name() == "title"; });
     CHECK(app.stage.top_name() == "title");
 
     // Import from shared storage, export back: the same bytes.

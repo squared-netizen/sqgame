@@ -1,0 +1,5 @@
+These sprites are from CDDA-Tilesets (https://github.com/I-am-Erk/CDDA-Tilesets),
+by its contributors, under CC BY-SA 3.0
+(https://creativecommons.org/licenses/by-sa/3.0/). Repacked by
+tools/cdda_tileset.lua; no sprite is redrawn. Development builds only:
+a release build refuses any folder holding this file.

@@ -49,3 +49,23 @@ I am not entirely set on how this will work. but i know its doable. The situatio
   is chosen by chance as an aggregator, and that sets the repair's
   difficulty, which the skill then meets as a function. To confirm when
   the crafting spec is written.
+
+## Reactions, tiers and cover (2026-12-23)
+
+His notes on the resolution spec, word for word:
+
+```text
+if a being is unaware of an attack they cannot react. unless they have psychic powers. or a warning sensor. Athough maybe it could work. I was thibking beings with ap left can always attempt to roll with. 
+
+HP tiers is where randomness shines.
+
+No dodging bullets but a trained (or fast) being can duck in cover or hit the deck. At which point your not dodging the bullets or beams but the shooter. Ok course this would require a clear line of sight or cover to hide behind. And it would have a speed and dex requirement. so someone loaded down with stuff is doomed.
+
+reaction limit is determined by remaining ap.
+```
+
+Folded into resolution.md: no reaction count, only action points;
+taking cover against ranged attacks; warning sensors and (later)
+psychic powers let an unaware being react. Being asked one at a time:
+whether roll with it works when unaware ("maybe it could work"), and
+whether "HP tiers" means the hit tiers or the injury a hit leaves.

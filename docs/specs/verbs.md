@@ -1,6 +1,7 @@
 # Verb table and acts
 
-Version 1. Status: draft for Jesse (Sprint 3). Design notes 29, 16, 21.
+Version 1. Status: draft for Jesse (Sprint 3), with his notes of
+2026-12-23 folded in ([../research/verbs-notes.md](../research/verbs-notes.md)). Design notes 29, 16, 21.
 Parts marked "ours" are our proposals, including every cost. Step costs and
 action point debt fixed 2026-12-23 to match the accepted attributes spec.
 
@@ -15,8 +16,7 @@ are data (note 29); the verbs are engine code, and data can't add one.
 Act      verb, actor (world id), targets (world ids or points),
          parameters (integers: a direction, a count, a maneuver, a pocket)
 Check    valid | blocked_by_state | blocked_by_need, with a reason id
-Result   done (action points spent) | failed (reason, nothing spent)
-         | alternate (another act to run instead)
+Result   done | failed (reason); both spend the act's action points
 ```
 
 - `can(actor, act) -> Check` is the one precondition check (note 29).
@@ -26,7 +26,10 @@ Result   done (action points spent) | failed (reason, nothing spent)
 - `submit(actor, act)` checks, then runs the verb through the game loop
   (note 16), which charges its action points, applies its effects through
   the owning systems and records practice.
-- A failed act costs nothing (note 16).
+- An act costs its action points whether it succeeds or fails: "An act
+  has an AP cost whether successful or not. the action economy determines
+  what can be done per turn." (Jesse, 2026-12-23). An act whose check
+  refuses it never runs, so it costs nothing (ours).
 - Reasons are an engine list of ids with text a universe can phrase
   (ours): asleep, restrained, no free hand, out of reach, too heavy, no
   ammunition, pocket full, can't see target, not enough action points,
@@ -44,6 +47,14 @@ runs on through the next turns. An actor at zero or below acts no more
 this turn, and has no points left for reactions
 ([resolution.md](resolution.md): "reaction limit is determined by
 remaining ap").
+
+**Activities** are acts that run past the actor's turn (first aid, a
+long reload, later crafting). "An activity can incur the point debit, but
+it should be able to be canceled like cdda." (Jesse, 2026-12-23). Its
+actor can cancel it at the start of any turn, keeping what is done and
+losing the points spent; the game asks the player whether to go on when
+a threat comes into view, as CDDA does (ours). An NPC's mind decides the
+same question.
 
 ## 3. The Sprint 3 verbs
 
@@ -69,6 +80,8 @@ Costs are defaults a universe may tune (ours).
 | `take` | an item from a pocket | 50 | | |
 | `open`, `close` | a door, hatch or container | 100 | reach; not locked (to open) | changes the cell or item's state (3, 8) |
 | `stance` | a default reaction | 0 | | sets the stance (resolution, section 6) |
+| `inspect` ('x') | a cell or anything in sight | 0 (ours) | can see it, or remembers it | describes what it is: a record's description, plus what the actor's skills and knowledge tell (a medic sees wounds, a mechanic a failing part; ours) |
+| `peek` ('X') | a direction past a corner or doorway | 25 (ours) | standing beside the corner | shows what the actor would see from the next cell without moving there; the actor counts as looking out, not stepping out (ours) |
 | `board`, `leave` | a vehicle part (a seat, a station) | 100 | a free seat in reach | in or out of a vehicle (9) |
 | `drive` | throttle (-1, 0, +1), steer (-3 to +3 steps) | 100 | at the controls | sets the vehicle's next move ([vehicles.md](vehicles.md)) |
 | `first_aid` | a target, a body part | 300 | has a kit item, or bare hands at -4 (ours) | treats wounds and bleeding by outcome ([damage.md](damage.md), section 7) |
@@ -78,14 +91,21 @@ Reactions (dodge, roll with it, counter) are not verbs: they are answers
 inside an attack, paid from the points left ([resolution.md](resolution.md),
 section 4).
 
-## 4. Alternates
+## 4. Movement only, no bumping
 
-Nystrom's alternates (note 16): a `move` into a closed door becomes
-`open`; into a hostile actor becomes `attack` with the wielded weapon;
-into a vehicle seat becomes `board`; into a cell that leads off the grid
-through an opening becomes the crossing ([entity-model.md](entity-model.md),
-section 7). Into a neutral actor it is blocked, with the reason "someone
-in the way" (ours).
+"no bumping. I disliked that mechanic in cdda. ir got me in trouble
+serval time. All actions are deliberate with the exception of movement."
+(Jesse, 2026-12-23). A `move` never turns into an attack, boarding or any
+other act. Moving into any being, friend or foe, or into a seat, is
+blocked with the reason "someone in the way" or "can't walk there"; the
+player attacks or boards on purpose.
+
+What a move still does, because it is movement:
+- Onto stairs, a ladder or a ramp: the mover goes up or down ("A move or
+  bump onto a stairwell should move the one up or down a stairwell").
+- Into a cell that leads off the grid through an opening: the crossing
+  ([entity-model.md](entity-model.md), section 7).
+- Into a door: open question for Jesse (his "or door").
 
 ## 5. Later verbs
 
@@ -97,12 +117,16 @@ engine change (note 29).
 
 - For each verb, a valid case and each blocked class, run for the player
   character and an NPC with the same sheet: the same check and reason.
-- A failed act spends no action points.
+- A failed act spends its action points; a refused one spends none.
+- A cancelled activity keeps its progress and doesn't refund its points.
 - An actor with 30 points left can still take a 71-point step; it starts
   its next turn 41 points short.
 - An average person walks 14 steps in 10 turns on open ground, as their
   walking speed says.
-- `move` into a closed door opens it; into a hostile actor attacks it.
+- `move` into a hostile actor or a seat is refused and costs nothing; it
+  never attacks or boards. `move` onto stairs changes storey.
+- `inspect` on a creature gives its description; a mechanic inspecting a
+  damaged vehicle part learns its condition, an unskilled actor doesn't.
 - Loading data that names a verb the engine doesn't have fails with the
   file and line.
 

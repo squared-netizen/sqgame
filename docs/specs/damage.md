@@ -1,6 +1,7 @@
 # Damage types and armour
 
-Version 1. Status: draft for Jesse (Sprint 3). Design notes 10, 7, 8, 3;
+Version 1. Status: accepted 2026-12-23 (Jesse, "accept and fix", with the
+brick example fixed), including the parts marked ours. Sprint 3. Design notes 10, 7, 8, 3;
 Jesse's pointwells (`docs/research/pointwells-notes.md`). Parts marked
 "ours" are our proposals.
 
@@ -50,10 +51,12 @@ Everything that can be hit has a `Resist`
 
 **From materials** (ours, following "Keep 10x"): a material record gains
 `dr` and `er` per type and `sdc_per_10mm`. An object's DR and ER are its
-main material's; its SDC is `sdc_per_10mm * thickness_mm / 10`. So wood
-and brick share a DR, and a brick wall is stronger than a plank by its
-SDC (the pointwells notes' example). A record may set `dr`, `er` and
-`sdc` itself instead.
+main material's; its SDC is `sdc_per_10mm * thickness_mm / 10`. So a
+brick wall takes brick's DR from the brick material, and a 300 mm wall is
+stronger than a 100 mm wall of the same brick by its SDC. Since each DR
+point is a tenfold step ("Keep 10x"), materials between two steps, such as
+wood and brick, may sit on the same DR and differ by `sdc_per_10mm`. A
+record may set `dr`, `er` and `sdc` itself instead.
 
 ## 4. Penetration against one thing
 
@@ -171,8 +174,8 @@ object breaks on a 1-point pass-through; a fist (PV 0) never dents steel
   one.
 - Armour with SDC left takes a hit at effective DR 0 and the wearer takes
   nothing; once its SDC is gone the rest reaches the wearer.
-- A brick wall and a plank have the same DR and different SDC, and break
-  after the hits their SDC predicts.
+- A brick wall takes the brick material's DR; a thicker wall of the same
+  brick has more SDC and breaks after the hits its SDC predicts.
 - A broken hull cell becomes its `broken_into` terrain and opens the
   vessel.
 - An explosion's damage falls with distance by the rule, and a 2 by 2

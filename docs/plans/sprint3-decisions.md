@@ -43,12 +43,12 @@ say.
 
 13. **Changed by Jesse, 2026-12-23:** "No carry over points. only debit.
     otherwise, i forsee issues." Unspent points are lost at the end of a
-    turn; only an activity's debt carries. (We had let leftover points
-    carry, up to one budget.) A consequence to settle: a 71-point walking
-    step fits once in a 100-point turn, so a walker covers 1 m a turn, not
-    the 1.4 m that attributes.md's walking speed gives. The verbs spec's
-    test now says 10 steps in 10 turns. Ways to close the gap later: a
-    walking step of 50 points or less, or a move that covers 1.4 m.
+    turn. (We had let leftover points carry, up to one budget.) That left
+    a walker at 1 m a turn instead of attributes.md's 1.4 m, so the same
+    day he chose step debt ("Yes, step debt"): a step may start with any
+    points left and owes the rest to the next turn, so an average person
+    walks 1.4 m a second over time. Activities and steps are the only
+    debt.
 14. First aid to stop bleeding is a trivial check; with bare hands it is
     at -4. First aid is refused when there is nothing to treat.
 15. Inspect tells a mechanic more at driving or piloting level 3, and a
@@ -80,6 +80,10 @@ say.
     the Mind's budgets of 1 KB and 8 KB. They cost up to 56 KiB an agent,
     so `Game::tracing` turns them off; play can keep them for the agent
     inspector only.
+28. A mind weighs an offer it can't afford until a later turn with the
+    rest, and waits for it rather than spending its last points on a
+    lesser act (added 2026-12-23 with step debt, so a brave agent never
+    steps away with the points an attack left over).
 
 ## Measured (fight_test, release build, the cloud machine)
 

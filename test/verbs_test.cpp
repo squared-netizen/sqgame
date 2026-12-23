@@ -126,13 +126,20 @@ costs_and_debt()
     };
     // A refused act costs nothing; a failed one costs its
     // points.
-    st().points = 30;
+    st().points = 0;
     Act step = a.act(Verb::move, m);
     step.param = 2;
     const Result r = submit(g, step);
     CHECK(r.refused);
     CHECK(r.reason == Reason::not_enough_points);
-    CHECK_EQ(st().points, 30);
+    CHECK_EQ(st().points, 0);
+    // A step starts with any points left and runs into
+    // debt (Jesse, Dec 23: "Yes, step debt").
+    st().points = 30;
+    CHECK(!submit(g, step).refused);
+    CHECK_EQ(st().points, 30 - 71);
+    begin_turn(g, m);
+    CHECK_EQ(st().points, 100 - 41);
     st().points = 100;
     const Handle foe = a.human(6, 5, 2);
     g.store.get<ActorState>(foe)->stance = Reaction::dodge;
@@ -207,30 +214,49 @@ costs_and_debt()
 void
 walking()
 {
-    // An average person takes one 71-point walking step a
-    // turn on open ground; the 29 points left are lost, as
-    // unspent points don't carry (Jesse, Dec 23).
+    // An average person's walking step is 71 points. A step
+    // may start with any points left and run into debt
+    // (Jesse, Dec 23: "Yes, step debt"), so over time the
+    // walker averages its real 1.4 m a turn: 100 turns give
+    // about 141 steps. Unspent points still never carry.
     Arena a;
     Game &g = *a.game;
     const Handle m = a.human(2, 20, 1);
     g.store.get<ActorState>(m)->points = 0;
     int steps = 0;
-    for (int t = 0; t < 10; ++t)
+    int first_turns = 0;
+    for (int t = 0; t < 100; ++t)
     {
         begin_turn(g, m);
+        CHECK(g.store.get<ActorState>(m)->points <= 100);
         for (;;)
         {
             Act s = a.act(Verb::move, m);
             s.param = 2;
+            if (steps % 2 == 1)
+            {
+                s.param = 6;
+            }
             if (submit(g, s).refused)
             {
                 break;
             }
             ++steps;
         }
+        if (t == 4)
+        {
+            first_turns = steps;
+        }
     }
-    CHECK_EQ(steps, 10);
-    CHECK_EQ(g.store.place(m).cell.x, 12);
+    // 2, 1, 2, 1, 2 steps in the first five turns.
+    CHECK_EQ(first_turns, 8);
+    CHECK(steps >= 140 && steps <= 142);
+    // A step needs some points left: none at zero or below.
+    ActorState *st = g.store.get<ActorState>(m);
+    st->points = 0;
+    Act s = a.act(Verb::move, m);
+    s.param = 2;
+    CHECK(can(g, s).reason == Reason::not_enough_points);
 }
 
 void

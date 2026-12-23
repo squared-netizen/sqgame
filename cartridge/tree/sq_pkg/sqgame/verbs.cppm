@@ -151,8 +151,9 @@ Result
 submit(Game &g, const Act &a);
 
 /// The start of an actor's turn: its points renew to the
-/// budget, less any debt; unspent points are lost (Jesse,
-/// Dec 23: "No carry over points. only debit."); recoil
+/// budget, less any debt (an activity's or a step's);
+/// unspent points are lost (Jesse, Dec 23: "No carry over
+/// points. only debit."); recoil
 /// halves; a running activity takes its points.
 void
 begin_turn(Game &g, Handle h);
@@ -530,9 +531,12 @@ namespace
 {
 
 /// The cost and checks every act shares: alive, able,
-/// the points.
+/// the points. A step may start with any points left and
+/// run into debt (Jesse, Dec 23: "Yes, step debt"), so a
+/// walker averages its real speed on whole cells.
 ActCheck
-with_points(const Game &g, Handle actor, std::int32_t cost)
+with_points(const Game &g, Handle actor, std::int32_t cost,
+            bool step = false)
 {
     ActCheck c;
     c.cost = cost;
@@ -542,6 +546,16 @@ with_points(const Game &g, Handle actor, std::int32_t cost)
         return refuse(
             CheckKind::blocked_by_state,
             Reason::incapacitated);
+    }
+    if (step)
+    {
+        if (a->points <= 0)
+        {
+            return refuse(
+                CheckKind::blocked_by_need,
+                Reason::not_enough_points);
+        }
+        return c;
     }
     const std::int32_t budget = g.budget(actor);
     if (cost > budget)
@@ -600,7 +614,7 @@ can(Game &g, const Act &a)
                     CheckKind::blocked_by_need,
                     s.reason);
             }
-            return with_points(g, actor, s.cost);
+            return with_points(g, actor, s.cost, true);
         }
         case Verb::wait:
         {

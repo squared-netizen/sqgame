@@ -591,12 +591,22 @@ think(Game &g, Handle agent)
     }
 
     // An order is an offer in band `order` (section 4).
+    // A candidate it can't afford until a later turn still
+    // competes, so a step it could start with its last
+    // points (steps run into debt) never wins over the
+    // attack it is waiting for (ours, 2026-12-23).
     struct Candidate
     {
         std::int32_t offer = -1;
         Handle target;
         Act act;
         OfferBand band = OfferBand::idle;
+        bool now = true;
+    };
+    const auto later = [](const ActCheck &c)
+    {
+        return c.reason == Reason::not_enough_points
+               || c.reason == Reason::top_of_turn_only;
     };
     std::vector<Candidate> cands;
     if (mind->order)
@@ -671,15 +681,19 @@ think(Game &g, Handle agent)
                    || o.source == OfferSource::idle)
                       ? Handle{}
                       : t;
-            if (auto a = act_for(g, agent, o, aim);
-                a && can(g, *a).ok())
+            if (auto a = act_for(g, agent, o, aim))
             {
-                cands.push_back(
-                    Candidate{
-                        static_cast<std::int32_t>(i),
-                        aim,
-                        *a,
-                        o.band});
+                const ActCheck c = can(g, *a);
+                if (c.ok() || later(c))
+                {
+                    cands.push_back(
+                        Candidate{
+                            static_cast<std::int32_t>(i),
+                            aim,
+                            *a,
+                            o.band,
+                            c.ok()});
+                }
             }
         }
     }
@@ -760,7 +774,10 @@ think(Game &g, Handle agent)
                                       : 0)
                   && l.score == best_score;
         }
-        out.act = w.act;
+        if (w.now)
+        {
+            out.act = w.act;
+        }
         out.offer = w.offer;
         mind->habit_offer = w.offer;
         mind->habit_target

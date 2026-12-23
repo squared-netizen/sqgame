@@ -3,7 +3,8 @@
 Version 1. Status: accepted 2026-12-23 (Jesse, "Accept verbs"), including
 the parts marked ours, with his notes of 2026-12-23 folded in ([../research/verbs-notes.md](../research/verbs-notes.md)). Design notes 29, 16, 21.
 Parts marked "ours" are our proposals, including every cost. Step costs and
-action point debt fixed 2026-12-23 to match the accepted attributes spec.
+action point debt fixed 2026-12-23 to match the accepted attributes spec;
+step debt added 2026-12-23 (Jesse, "Yes, step debt").
 
 The engine's fixed verbs: what each one needs, what it costs and what it
 does, for the player character, NPCs and creatures alike (note 21: one
@@ -41,11 +42,22 @@ An act costs action points from the actor's budget
 ([attributes.md](attributes.md), section 6). A short act needs its full
 cost from the points left this turn; with too few, it is refused with
 "not enough action points" and the actor waits for its next turn. Only an
-activity may take its actor below zero, and the debt comes off the next
-turn's budget ("Only activities", Jesse, 2026-12-23). An act that costs
+activity or a step may take its actor below zero, and the debt comes off
+the next turn's budget ("Only activities", Jesse, 2026-12-23, widened to
+steps the same day: "Yes, step debt").
+
+**Step debt** (Jesse, 2026-12-23): a `move` step may start with any
+points left above zero, and what it still owes comes off the next turn.
+So a walker covers its real speed on whole 1 m cells over time: an
+average person (71 points a step) takes 2, 1, 2, 1, 2 steps in the first
+five turns and about 141 steps in 100 turns, 1.4 m a second. Nothing
+unspent is ever saved, only owed. A step never becomes an activity,
+however costly its cell. A mind weighs an act it can't afford yet
+against the ones it can, and waits for it rather than spending its last
+points on a lesser act (ours). An act that costs
 more than the actor's whole budget counts as an activity, and starts only
 at the top of a turn (ours), so a being with 90 points a turn can still
-swing a 100-point weapon. An actor at zero or below acts no more
+swing a 100-point weapon. Steps are the exception above. An actor at zero or below acts no more
 this turn, and has no points left for reactions
 ([resolution.md](resolution.md): "reaction limit is determined by
 remaining ap").
@@ -123,17 +135,16 @@ engine change (note 29).
   character and an NPC with the same sheet: the same check and reason.
 - A failed act spends its action points; a refused one spends none.
 - A cancelled activity keeps its progress and doesn't refund its points.
-- An actor with 30 points left can't take a 71-point step; it is refused
-  and costs nothing. A 300-point first aid started at the top of a
-  100-point turn runs three turns.
+- An actor with no points left can't take a step; it is refused and
+  costs nothing. With 30 points left it takes a 71-point step and owes
+  41 next turn. A 300-point first aid started at the top of a 100-point
+  turn runs three turns.
 - A being with 90 points a turn swings a 100-point weapon from the top of
   its turn and starts the next turn 10 points short.
-- An average person walks 10 steps in 10 turns on open ground: one
-  71-point step a turn, and the 29 points left are lost. Unspent points
-  never carry to the next turn; only an activity's debt does (Jesse,
-  2026-12-23: "No carry over points. only debit."). Walking 1.4 m a turn,
-  as the walking speed says, waits on the open question in
-  `docs/plans/sprint3-decisions.md`, decision 13.
+- An average person walks 2, 1, 2, 1, 2 steps in the first five turns on
+  open ground and 140 to 142 steps in 100 turns, 1.4 m a second (step
+  debt, Jesse, 2026-12-23). Unspent points never carry to the next turn
+  (Jesse, 2026-12-23: "No carry over points. only debit.").
 - `move` into a hostile actor or a seat is refused and costs nothing; it
   never attacks or boards. `move` onto stairs changes storey.
 - `inspect` on a creature gives its description; a mechanic inspecting a

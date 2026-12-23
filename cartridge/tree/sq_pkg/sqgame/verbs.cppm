@@ -52,12 +52,13 @@ enum class Reason : std::uint8_t
     not_a_squad,
     nothing_to_reload,
     not_beside_corner,
+    nothing_to_treat,
 };
 
 template <>
 struct Names<Reason>
 {
-    static constexpr std::array<std::string_view, 24> all{
+    static constexpr std::array<std::string_view, 25> all{
         "",
         "can't act",
         "not enough action points",
@@ -81,7 +82,8 @@ struct Names<Reason>
         "not in a vehicle",
         "not your squad",
         "nothing to reload",
-        "not beside a corner"};
+        "not beside a corner",
+        "nothing to treat"};
 };
 
 /// One act (verbs.md, section 1).
@@ -1189,6 +1191,30 @@ can(Game &g, const Act &a)
                 return refuse(
                     CheckKind::blocked_by_state,
                     Reason::no_free_hand);
+            }
+            {
+                // Nothing to treat: no bleeding, no
+                // untreated wound.
+                const Conditions *tc
+                    = g.store.get<Conditions>(target);
+                const Body *tb = g.store.get<Body>(target);
+                const bool wounds
+                    = tb
+                      && std::ranges::any_of(
+                          tb->marks,
+                          [](const Mark &m)
+                          {
+                              return m.wound && !m.treated;
+                          });
+                if ((tc == nullptr
+                     || tc->stacks(Condition::bleeding)
+                            == 0)
+                    && !wounds)
+                {
+                    return refuse(
+                        CheckKind::blocked_by_need,
+                        Reason::nothing_to_treat);
+                }
             }
             return with_points(g, actor, 300);
         }

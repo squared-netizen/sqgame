@@ -17,21 +17,26 @@ Jesse's eight (2026-12-22), fixed in the engine: IQ, Will, Affinity,
 Strength, Endurance, Dexterity, Beauty, Speed. Data can't add, remove or
 redefine them (note 29).
 
-- **Scale (ours):** a score is an integer from 1 up. An ordinary adult
-  human has 10; the human range is 3 to 18, as tabletop games roll 3d6
-  (Palladium, Jesse's combat reference, does the same). Other species may
-  go past 18 (a bear's Strength), set by their species' ranges.
+- **Scale:** Jesse (2026-12-23): "0 to 30 for most creatures. above 30
+  being considered extraordinary", and "10 average". So a score is an
+  integer from 0 up; an ordinary adult human has 10; 30 is the top for
+  most creatures, and a score past 30 is extraordinary (a cybernetic
+  arm's Strength, a huge beast's). Most people fall between 3 and 18, as
+  a 3d6 roll gives (ours, for generating people).
+- **Zero (ours):** 0 means the creature has none of it, such as a plant's
+  IQ or a drone's Beauty. A check on an attribute at 0 can't be made.
 - **Modifier:** `mod(s) = floor((s - 10) / 2)`. So 10 and 11 give 0, 12
   gives +1, 8 gives -1, 3 gives -4 and 18 gives +4. This is the
   "modifier, to use a tabletop term" of Jesse's Perception note; every
-  formula below that adds an attribute to a roll adds its modifier.
+  formula below that adds an attribute to a roll adds its modifier (ours).
+  On Jesse's scale it runs from -5 at 0 to +10 at 30.
 - **Potential and current:** the genome holds each potential, the sheet
   each current score (note 29). Current never passes potential except
   through a condition with a duration.
 - **Bands:** each attribute has bands with words a universe phrases
   (Jesse's Affinity: slovenly, grubby, nondescript, charming,
-  intimidating). The engine's bands (ours): 1 to 5, 6 to 8, 9 to 12,
-  13 to 15, 16 and up.
+  intimidating). The engine's bands (ours): 0 none, 1 to 5, 6 to 8, 9 to
+  12, 13 to 15, 16 to 20, 21 to 30, and past 30 extraordinary (Jesse).
 
 ## 2. Size
 
@@ -146,7 +151,7 @@ stages (ours): child (0), adolescent (12 years), adult (18), elder (65).
 
 ## 9. Tests
 
-- `mod` matches the table for every score from 1 to 30.
+- `mod` matches the table for every score from 0 to 40.
 - Each derived formula at each attribute band, and monotonic checks: more
   Strength never lowers carry weight or PDC, more Endurance never lowers
   HP, PDC, Stamina or tolerance.

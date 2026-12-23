@@ -19,7 +19,7 @@ corrects.
 | Cartridge manifest and share pack | [cartridges.md](cartridges.md) | 1 | accepted 2026-12-22, with his corrections |
 | Coordinate ladder | [coordinates.md](coordinates.md) | 1 | accepted 2026-12-23 ("accept coordinates") |
 | Multi-scale map model | [map-model.md](map-model.md) | 1 | accepted 2026-12-23, with his additions and local space |
-| Save format | [save-format.md](save-format.md) | 1 | draft, waiting for Jesse |
+| Save format | [save-format.md](save-format.md) | 1 | accepted 2026-12-23, with his note on threads |
 | Stored chunk and difference format | [stored-chunks.md](stored-chunks.md) | 1 | draft, waiting for Jesse |
 
 ## Rules for every spec

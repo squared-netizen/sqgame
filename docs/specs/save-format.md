@@ -1,6 +1,8 @@
 # Save format
 
-Version 1. Status: draft, waiting for Jesse. Design note 15.
+Version 1. Status: accepted 2026-12-23 (Jesse, "Accept save format"), with
+his note on threads in section 5, and the parts marked ours. Design note
+15.
 
 What a save holds, how its files are laid out and written, and how it
 stays readable across engine and universe versions. Chunks inside it are
@@ -106,13 +108,19 @@ save.
   at the next mount).
 - **Packing at an opportunity:** sqdrive's `commit()` packs the journal
   into the `.sq`. The game commits when play is quiet (a menu, a pause,
-  sleeping or fast-forward), when sqdrive's own budget of changes is
-  reached, and on quit (ours). Commits run on a thread of their own, so
-  the bubble never waits (note 6).
+  sleeping or fast-forward), when a budget of changes is reached, and on
+  quit (ours).
+- **On a background thread, between other work** (Jesse, 2026-12-23:
+  "saves should be on a background thread inbetween other work like
+  dramas."): writing and packing run as World I/O work (note 6), taking
+  their turn on the background thread with dramas and the other
+  background systems, never on the bubble's thread. The game mounts the
+  save with sqdrive's `explicit_only` policy and calls `commit()` itself
+  from that work, so sqdrive starts no thread of its own (ours).
 - The header is written last in each sync; a save whose header names a
   turn some entry doesn't match is reported as incomplete (ours).
-- Autosave runs at a turn boundary on a setting (note 15), on the World
-  I/O thread (note 6).
+- Autosave runs at a turn boundary on a setting (note 15), as the same
+  background work.
 - If packing proves too slow on the phone, packs are optimised then
   (Jesse: "we can optimize packs if needed"), measured in Sprint 2.
 

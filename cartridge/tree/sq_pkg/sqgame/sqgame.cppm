@@ -35,3 +35,6 @@ export import sqgame.vessels;
 export import sqgame.verbs;
 export import sqgame.minds;
 export import sqgame.play;
+export import sqgame.sight;
+export import sqgame.memory;
+export import sqgame.view;

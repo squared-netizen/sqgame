@@ -42,6 +42,12 @@ struct World
     Turns turns;
     std::uint32_t player_grid = 0;
     TileAbs player;
+    /// Entries a system writes as bytes of its own, by path
+    /// under the save's tree/ (entities/store.bin,
+    /// state/memory/...). A write takes them (each is
+    /// written once per time it is set); a load gives every
+    /// one back.
+    std::map<std::string, std::vector<std::byte>> blobs;
 };
 
 /// Why two worlds differ, or nothing when they are the
@@ -886,6 +892,13 @@ struct Save::State
                 "tree/state/" + file + ".bin",
                 writer.entry(EntryKind::state));
         }
+        for (auto &[where, bytes] :
+             std::exchange(w.blobs, {}))
+        {
+            s.states.emplace_back(
+                "tree/" + where,
+                std::move(bytes));
+        }
         JsonValue::Object h;
         h.emplace("format", JsonValue("sqgame-save"));
         h.emplace(
@@ -1270,6 +1283,10 @@ Save::load(const Content &content) const
     }
     for (const auto &e : *states)
     {
+        if (e.path.starts_with("tree/state/memory/"))
+        {
+            continue;
+        }
         auto bytes = s.get(e.path);
         if (!bytes.has_value())
         {
@@ -1381,6 +1398,29 @@ Save::load(const Content &content) const
         return fail(
             "these are not in the loaded cartridges: "
             + all);
+    }
+    // Systems' own bytes.
+    for (const std::string_view prefix :
+         {"tree/entities/", "tree/state/memory/"})
+    {
+        auto listed = s.drive->list(prefix);
+        if (!listed.has_value())
+        {
+            return fail(listed.error().what());
+        }
+        for (const auto &e : *listed)
+        {
+            auto bytes = s.get(e.path);
+            if (!bytes.has_value())
+            {
+                return fail(bytes.error());
+            }
+            if (*bytes)
+            {
+                w.blobs[e.path.substr(5)]
+                    = std::move(**bytes);
+            }
+        }
     }
     w.map.set_next_number(
         std::max(

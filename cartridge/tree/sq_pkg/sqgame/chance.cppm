@@ -47,6 +47,21 @@ public:
         static_cast<void>(next());
     }
 
+    /// Its state and stream, for a save.
+    [[nodiscard]] std::pair<std::uint64_t, std::uint64_t>
+    raw() const noexcept
+    {
+        return {state_, inc_};
+    }
+
+    /// Its state and stream back from a save.
+    void
+    set_raw(std::uint64_t state, std::uint64_t inc) noexcept
+    {
+        state_ = state;
+        inc_ = inc | 1;
+    }
+
     /// 32 random bits.
     [[nodiscard]] std::uint32_t
     next() noexcept

@@ -70,3 +70,47 @@ Also i want all values that can reasonably be represented as such to be integers
 - **Integers wherever they can reasonably be used,** to avoid the
   inaccuracy and oddities of floating point. This is a design constraint
   for every system and the data format.
+
+## The attribute scale and formulas (2026-12-23)
+
+Asked which scale core attributes use (3 to 18, 1 to 10 or 1 to 100), and
+then to accept the attributes spec. His messages, word for word:
+
+```text
+0 to 30 for most creatures. above 30 being considered extraordinary.
+```
+
+```text
+10 average
+```
+
+```text
+0 being incapacitated
+```
+
+```text
+i should have started at 1 since zero is a special case and it would have made the math a little cleaner
+```
+
+```text
+inwas thinking a function like pathfinder. 
+0 - 3 (-8) 
+4 - 7 (-4)
+8 - 9 (- 2)
+10 - 12 (0)
+14+ (+2) 
+16 would be +4 etc.
+
+For formula to derive attribute, its the creatures type as a base, say 12 hp for humans 24 pdc. Plus the appropriate attribute plus thr mod x2. 
+
+Action points can be x10. 
+
+
+ok for the rest. we will tune them in play. I want to note that say a punch from a grown adult male is like 4 points of damage. for reference. Also a average human should move at average human speeds. which we can calculate since the world space is measured in meters.  
+
+Also add jump height and leap distance as derived attributes.
+```
+
+Folded into `docs/specs/attributes.md`. Open: where 13 falls in his
+modifier table and how it continues; whether HP is base + attribute +
+modifier x 2 or base + (attribute + modifier) x 2.

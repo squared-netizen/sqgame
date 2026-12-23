@@ -22,7 +22,11 @@ redefine them (note 29).
   integer from 0 up; an ordinary adult human has 10; 30 is the top for
   most creatures, and a score past 30 is extraordinary (a cybernetic
   arm's Strength, a huge beast's). Most people fall between 3 and 18, as
-  a 3d6 roll gives (ours, for generating people).
+  a 3d6 roll gives (ours, for generating people). Jesse added: "i should
+  have started at 1 since zero is a special case and it would have made
+  the math a little cleaner". We read that as the ordinary range starting
+  at 1, with 0 kept only for the special case below, which is how this
+  spec already works (our reading).
 - **Zero:** Jesse (2026-12-23): "0 being incapacitated". A being whose
   current score falls to 0 is incapacitated in what that attribute
   covers (ours for the reading): Strength 0 can't lift or strike,
@@ -32,11 +36,12 @@ redefine them (note 29).
   a plant's IQ or a drone's Beauty, is marked absent rather than 0, so a
   plant isn't counted as incapacitated. A check on an absent attribute
   can't be made, and formulas read it as 10, its modifier 0.
-- **Modifier:** `mod(s) = floor((s - 10) / 2)`. So 10 and 11 give 0, 12
-  gives +1, 8 gives -1, 3 gives -4 and 18 gives +4. This is the
-  "modifier, to use a tabletop term" of Jesse's Perception note; every
-  formula below that adds an attribute to a roll adds its modifier (ours).
-  On Jesse's scale it runs from -5 at 0 to +10 at 30.
+- **Modifier:** Jesse (2026-12-23): "inwas thinking a function like
+  pathfinder", with this table: 0 to 3 is -8, 4 to 7 is -4, 8 to 9 is -2,
+  10 to 12 is 0, 14 and up is +2, "16 would be +4 etc." Being asked of
+  him: where 13 falls, and whether it goes on +2 for every two points.
+  Until then the draft keeps `mod(s) = floor((s - 10) / 2)`. Every
+  formula that adds an attribute to a roll adds its modifier.
 - **Potential and current:** the genome holds each potential, the sheet
   each current score (note 29). Current never passes potential except
   through a condition with a duration.
@@ -60,19 +65,31 @@ functions; ours to put the constants there).
 
 | Value | Formula (defaults, ours) | Ordinary human | From Jesse |
 | --- | --- | --- | --- |
-| Hit points (HP) | `End * 2 * size / 1000` | 20 | from Endurance and body size |
-| Personal damage capacity (PDC) | `(End + Str) * 2` | 40 | from Endurance and Strength |
+| Hit points (HP) | the creature type's base, plus Endurance and its modifier (being asked: how they combine) | base 12 (Jesse) | from the creature's type, Endurance and body size |
+| Personal damage capacity (PDC) | the type's base, plus the attribute and its modifier, as HP | base 24 (Jesse) | from Endurance and Strength |
 | Wound threshold | `End / 2` | 5 | from Endurance |
-| Action points per turn | `Spd * 10` | 100 | from Speed ("From Speed"); one number with moves |
+| Action points per turn | `Spd * 10` | 100 | "Action points can be x10" (2026-12-23) |
 | Focus maximum | `Will * 10` | 100 | from Will, the mind's stamina |
 | Stamina maximum | `End * 10` | 100 | assumed from Endurance (accepted with group 2) |
 | Perception | `mod(IQ) + focus_mod` | 0 | modifier from IQ, falls as Focus falls |
 | Sight range, tiles | `species sight * (10 + Perception) / 10` | 60 in daylight | from Perception and the body's senses |
 | Hearing range, steps | `species hearing * (10 + Perception) / 10` | | same |
 | Carry weight, grams | `Str * 4000` | 40,000 | |
+| Walking speed, mm per turn | `1400 + mod(Spd) * 100` | 1,400 (1.4 m/s) | "a average human should move at average human speeds" |
+| Running speed, mm per turn | `3500 + mod(Spd) * 250` | 3,500 (3.5 m/s) | same |
+| Jump height, mm | `400 + mod(Str) * 50` | 400 | "add jump height and leap distance as derived attributes" |
+| Leap distance, mm | `2000 + (mod(Str) + mod(Spd)) * 100`, doubled with a run-up | 2,000; 4,000 running | same |
 | Energy maximum | from cybernetics fitted (each part adds its capacity) | 0 | the pool for implants |
 
 - HP and PDC have at least 1.
+- A step of 1 m costs `points per turn * 1000 / speed` action points, so
+  an ordinary person spends 71 of their 100 on a walking step and 28 on a
+  running step (ours, from Jesse's real-speed rule).
+- **Reference** (Jesse, 2026-12-23): "a punch from a grown adult male is
+  like 4 points of damage". The human fist in the first universe is
+  1d4 + 2 bash, PV 0 (ours, about 4.5 on average).
+- Jesse on the numbers here: "ok for the rest. we will tune them in
+  play." So every default above is a starting point.
 - Mana stays switched off until magic comes (Jesse, 2026-12-22); its row
   is left for that review.
 

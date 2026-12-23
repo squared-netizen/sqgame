@@ -68,8 +68,9 @@ melee level (the weapon's specialization) + `stamina_mod` + conditions
 | counter | 10 + `mod(Dex)` (no roll) | the defender's attack cost | the attack resolves as usual, then the defender attacks back at once |
 | none | 10 + `mod(Dex)` (no roll) | 0 | |
 
-Roll with it and counter always let the hit land (Jesse's "roll with the
-damage", "counter attack and eat the damage"); dodge avoids it entirely.
+Dodge avoids the hit entirely, roll with it always lets it land but
+softer (Jesse's "roll with the damage"), and counter doesn't defend at all
+but answers it ("counter attack and eat the damage").
 A defender can react only if it knows of the attack (section 7) and has
 the action points (Jesse).
 

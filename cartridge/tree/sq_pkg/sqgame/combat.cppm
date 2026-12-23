@@ -132,6 +132,50 @@ hit_cell(
     Hit hit,
     WorldId by);
 
+/// A hit on a cell's furniture (a table, a chair): its
+/// SDC, kept beside the cells' with the grid's top bit set
+/// (`furniture_sdc_key`). Broken, it becomes its `broken`
+/// record, or nothing. What carries on.
+Split
+hit_furniture(
+    Game &g,
+    std::uint32_t grid,
+    TileAbs t,
+    Hit hit,
+    WorldId by);
+
+/// The grid key furniture's SDC is kept under.
+[[nodiscard]] constexpr std::uint32_t
+furniture_sdc_key(std::uint32_t grid) noexcept
+{
+    return grid | 0x80000000u;
+}
+
+/// What a smash did.
+struct Smash
+{
+    bool made = false;
+    /// what was hit: "object", "furniture" or "terrain"
+    std::string_view what;
+    std::int32_t taken = 0;
+    bool broke = false;
+};
+
+/// A smash (Jesse, 2026-12-23: "kind of like cdda's smash
+/// but with the weapon or unarmed natural weapons
+/// currently wielded"): the melee attack's damage, at an
+/// ordinary hit's tier (a thing does not dodge), on an
+/// object if one is given, else the cell's furniture, else
+/// its terrain.
+Smash
+smash(
+    Game &g,
+    Handle attacker,
+    Handle weapon,
+    Handle object,
+    std::uint32_t grid,
+    TileAbs t);
+
 /// A body part chosen by size shares among parts that
 /// are still there (chance as an aggregator).
 [[nodiscard]] std::int32_t
@@ -873,6 +917,121 @@ hit_cell(
         gr->set(t, c);
     }
     return s;
+}
+
+Split
+hit_furniture(
+    Game &g,
+    std::uint32_t grid,
+    TileAbs t,
+    Hit hit,
+    WorldId by)
+{
+    Grid *gr = g.map.grid(grid);
+    Split s;
+    if (gr == nullptr)
+    {
+        return s;
+    }
+    const Cell c = gr->at(t);
+    if (c.furniture == 0)
+    {
+        s.carry = hit.amount;
+        s.carry_pv = hit.pv;
+        return s;
+    }
+    const TileResist &fr = g.catalog.furniture(c.furniture);
+    s = penetrate(hit.amount, hit.pv, fr.resist[hit.type]);
+    if (fr.sdc <= 0)
+    {
+        return s;
+    }
+    const std::pair<std::uint32_t, TileAbs> key{
+        furniture_sdc_key(grid),
+        t};
+    auto [it, fresh] = g.cell_sdc.try_emplace(key, fr.sdc);
+    it->second -= s.taken;
+    log_damage(g, by, 0, hit, s.taken, PoolHit::cell, -1);
+    if (it->second <= 0)
+    {
+        g.cell_sdc.erase(it);
+        g.set_cell(grid, t, c.terrain, fr.broken);
+    }
+    return s;
+}
+
+Smash
+smash(
+    Game &g,
+    Handle attacker,
+    Handle weapon,
+    Handle object,
+    std::uint32_t grid,
+    TileAbs t)
+{
+    Smash out;
+    const MeleeSpec *spec = melee_of(g, attacker, weapon);
+    const Sheet *as = g.store.get<Sheet>(attacker);
+    if (spec == nullptr || as == nullptr)
+    {
+        return out;
+    }
+    out.made = true;
+    const WorldId by = g.store.id(attacker);
+    g.spend_pool(attacker, false, g.tuning.melee_stamina);
+    const Grid *gr = g.map.grid(grid);
+    const bool furniture
+        = object == Handle{} && gr != nullptr
+          && gr->at(t).furniture != 0;
+    out.what = object != Handle{} ? "object"
+               : furniture       ? "furniture"
+                                 : "terrain";
+    const std::uint32_t before_terrain
+        = gr != nullptr ? gr->at(t).terrain : 0;
+    for (const DamageSpec &d : spec->damage)
+    {
+        Hit h;
+        h.type = d.type;
+        h.amount = d.amount;
+        if (d.type == DamageType::bash
+            || d.type == DamageType::cut)
+        {
+            h.amount = std::max(
+                0,
+                h.amount
+                    + as->current.modifier(Attr::strength));
+        }
+        h.amount = scaled(h.amount, HitTier::hit);
+        h.pv = d.pv;
+        Split sp;
+        if (object != Handle{})
+        {
+            sp = hit_object(g, object, h, by);
+            if (const Resist *r = g.store.get<Resist>(object))
+            {
+                out.broke = out.broke || r->broken;
+            }
+        }
+        else if (furniture)
+        {
+            sp = hit_furniture(g, grid, t, h, by);
+            const Grid *now = g.map.grid(grid);
+            out.broke = out.broke
+                        || (now != nullptr
+                            && now->at(t).furniture == 0);
+        }
+        else
+        {
+            sp = hit_cell(g, grid, t, h, by);
+            const Grid *now = g.map.grid(grid);
+            out.broke = out.broke
+                        || (now != nullptr
+                            && now->at(t).terrain
+                                   != before_terrain);
+        }
+        out.taken += sp.taken;
+    }
+    return out;
 }
 
 void

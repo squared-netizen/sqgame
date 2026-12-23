@@ -1834,6 +1834,38 @@ PlayView::pointer_event(const PointerEvent &e)
             {
                 t->moved = true;
             }
+            if (t->part == Part::pad)
+            {
+                // A pad as well as a button: the finger's
+                // direction from the pad's centre, wherever
+                // it has slid (inside or past the pad), steps
+                // at once when it changes and then walks on;
+                // back in the centre it stops.
+                const Rectangle r = rect_of(Part::pad);
+                const auto dir = pad_direction(
+                    static_cast<std::int64_t>(r.width),
+                    static_cast<std::int64_t>(
+                        e.x - r.x - r.width * 0.5F),
+                    static_cast<std::int64_t>(
+                        e.y - r.y - r.height * 0.5F));
+                const std::int32_t now_dir = dir ? *dir : -1;
+                if (now_dir != t->pad)
+                {
+                    t->pad = now_dir;
+                    t->held = true; // no wait on release
+                    if (now_dir >= 0)
+                    {
+                        static_cast<void>(
+                            stage_.telegraph().do_(
+                                keys::pad,
+                                std::int64_t{now_dir}));
+                        t->next = Clock::now()
+                                  + std::chrono::milliseconds(
+                                      pad_repeat_ms);
+                        t->view_seq = view_.value.sequence;
+                    }
+                }
+            }
             if (t->part == Part::map
                 && (std::abs(t->x - t->x0) > cell_ * 0.5F
                     || std::abs(t->y - t->y0)
@@ -2411,7 +2443,9 @@ PlayView::draw_map(Painter &p, float ox, float oy) const
             ch[0].size() > 1 ? to_int(ch[0][1]) : 0);
         for (std::size_t i = 1; i < ch.size(); ++i)
         {
-            if (ch[i].size() < 4)
+            // Only the player's own storey: a cell below
+            // at the same x and y is another place.
+            if (ch[i].size() < 4 || to_int(ch[i][2]) != 0)
             {
                 continue;
             }

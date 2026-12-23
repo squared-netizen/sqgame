@@ -262,3 +262,25 @@ be changed in play.
     build's own files through the Console (`push`), where Import opens.
     Android's own picker (the spec's choice) needs squared to support
     it: a squared to-do.
+52. **The pad is a pad as well as a button** (Jesse, 2026-12-23: "The
+    directional pad should work like a button and a pad"): a press steps
+    at once; sliding the finger (inside or past the pad) to a new
+    direction steps that way at once and walks on; back in the centre it
+    stops, with no wait on release.
+53. **Attack and smash** (Jesse, same day: "i shouldnt target opponent
+    outside attack range. and i should be allowed to target arbitrary
+    object or tiles", "kind of like cdda's smash but with the weapon or
+    unarmed natural weapons currently wielded"): attack offers only
+    beings in reach on the player's storey, hostile ones first, then
+    things on the ground and each cell around. One opponent in reach is
+    attacked at once; otherwise the choice opens on the nearest opponent.
+    A smash is the melee attack's damage at an ordinary hit's tier (a
+    thing doesn't dodge) on the object, else the cell's furniture, else
+    its terrain. Furniture's SDC is kept beside the cells' under the grid
+    with its top bit set, so saves need no new section. Under damage.md's
+    rule a pipe's 8 bash against wood's DR 1 does nothing, so wooden
+    furniture holds for now; the test universe's furniture got a
+    thickness so it has SDC at all. Tuned in play.
+54. **Highlights keep to their storey**: a target on another storey at
+    the same x and y is not drawn. The engine closes the doors at (11, 6)
+    on all three storeys (session_test).

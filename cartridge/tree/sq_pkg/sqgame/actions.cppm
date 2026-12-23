@@ -11,6 +11,8 @@
 export module sqgame.actions;
 
 import std;
+import sqgame.catalog;
+import sqgame.combat;
 import sqgame.coords;
 import sqgame.entities;
 import sqgame.game;
@@ -127,7 +129,7 @@ constexpr std::array<ActionInfo, 36> table{{
      ActionKind::verb,
      Verb::attack,
      TargetKind::being,
-     "attack a being in reach"},
+     "attack a being in reach, or smash a thing or a cell"},
     {"fire",
      ActionKind::verb,
      Verb::fire,
@@ -347,6 +349,85 @@ is_door(const Game &g, std::uint32_t grid, TileAbs t)
     return tr.opens_to != 0 || tr.closes_to != 0;
 }
 
+/// Attack's choices (Jesse, 2026-12-23): the opponents in
+/// reach first, hostile ones before the rest; never a being
+/// out of reach; then anything else in reach to smash:
+/// things on the ground, and each cell around (its
+/// furniture, else its terrain), on the actor's storey.
+void
+attack_choices(Session &s, std::vector<TargetChoice> &out)
+{
+    Game &g = s.game();
+    const Handle pc = s.player();
+    const Location here = s.where();
+    const MeleeSpec *m = melee_of(g, pc, g.wielded(pc));
+    const std::int32_t reach = m != nullptr ? m->reach : 1;
+    const Sight &seen = s.views.sight();
+    std::vector<TargetChoice> foes;
+    std::vector<TargetChoice> others;
+    for (const Handle h : g.store.with<ActorState>())
+    {
+        const Location &p = g.store.place(h);
+        if (h == pc || !g.is_living(h)
+            || p.kind != PlaceKind::grid
+            || p.grid != here.grid
+            || p.cell.z != here.cell.z || !seen.sees(p.cell)
+            || g.distance(pc, h) > reach)
+        {
+            continue;
+        }
+        Act act = base(s, Verb::attack);
+        act.target = g.store.id(h);
+        act.point = p.cell;
+        add(s,
+            g.hostile(pc, h) ? foes : others,
+            act,
+            act.target,
+            p.cell);
+    }
+    auto nearest = [](const TargetChoice &x,
+                      const TargetChoice &y)
+    { return x.distance < y.distance; };
+    std::ranges::stable_sort(foes, nearest);
+    std::ranges::stable_sort(others, nearest);
+    std::vector<TargetChoice> things;
+    for (std::int32_t dy = -reach; dy <= reach; ++dy)
+    {
+        for (std::int32_t dx = -reach; dx <= reach; ++dx)
+        {
+            const TileAbs t{
+                here.cell.x + dx,
+                here.cell.y + dy,
+                here.cell.z};
+            if (t == here.cell)
+            {
+                continue;
+            }
+            for (const Handle h : g.store.at(here.grid, t))
+            {
+                if (g.store.get<Item>(h) == nullptr
+                    || g.is_living(h)
+                    || g.store.place(h).kind
+                           != PlaceKind::grid)
+                {
+                    continue;
+                }
+                Act act = base(s, Verb::attack);
+                act.target = g.store.id(h);
+                act.point = t;
+                add(s, things, act, act.target, t);
+            }
+            Act act = base(s, Verb::attack);
+            act.point = t;
+            add(s, things, act, 0, t);
+        }
+    }
+    std::ranges::stable_sort(things, nearest);
+    out.insert(out.end(), foes.begin(), foes.end());
+    out.insert(out.end(), others.begin(), others.end());
+    out.insert(out.end(), things.begin(), things.end());
+}
+
 } // namespace
 
 std::span<const ActionInfo>
@@ -386,6 +467,11 @@ choices(Session &s, const ActionInfo &a)
             break;
         case TargetKind::being:
         {
+            if (a.verb == Verb::attack)
+            {
+                attack_choices(s, out);
+                return out;
+            }
             const Sight &seen = s.views.sight();
             for (const Handle h :
                  g.store.with<ActorState>())
@@ -626,6 +712,16 @@ perform(Session &s, std::string_view name)
     if (!cs.front().valid)
     {
         out.reason = cs.front().reason;
+        return out;
+    }
+    // Attack by name goes at a being only: a smash is
+    // always chosen (Jesse, 2026-12-23).
+    if (a->verb == Verb::attack
+        && (cs.front().what == 0
+            || !s.game().is_living(
+                s.game().store.find(cs.front().what))))
+    {
+        out.reason = Reason::no_target;
         return out;
     }
     return perform(s, *a, cs.front());

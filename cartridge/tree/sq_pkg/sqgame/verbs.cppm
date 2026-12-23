@@ -652,12 +652,6 @@ can(Game &g, const Act &a)
         }
         case Verb::attack:
         {
-            if (!target || !g.is_living(target))
-            {
-                return refuse(
-                    CheckKind::blocked_by_need,
-                    Reason::no_target);
-            }
             const Handle w = g.wielded(actor);
             const MeleeSpec *m = melee_of(g, actor, w);
             if (m == nullptr)
@@ -665,6 +659,43 @@ can(Game &g, const Act &a)
                 return refuse(
                     CheckKind::blocked_by_need,
                     Reason::no_weapon);
+            }
+            if (!target || !g.is_living(target))
+            {
+                // A smash: an object, or a cell's furniture
+                // or terrain, in reach on the actor's own
+                // storey (Jesse, 2026-12-23: "i should be
+                // allowed to target arbitrary object or
+                // tiles").
+                TileAbs at = a.point;
+                if (target)
+                {
+                    const Location &tp = g.store.place(target);
+                    if (tp.kind != PlaceKind::grid
+                        || tp.grid != here.grid)
+                    {
+                        return refuse(
+                            CheckKind::blocked_by_need,
+                            Reason::out_of_reach);
+                    }
+                    at = tp.cell;
+                }
+                else if (a.point == TileAbs{})
+                {
+                    return refuse(
+                        CheckKind::blocked_by_need,
+                        Reason::no_target);
+                }
+                if (here.kind != PlaceKind::grid
+                    || at.z != here.cell.z
+                    || at == here.cell
+                    || Game::steps(at, here.cell) > m->reach)
+                {
+                    return refuse(
+                        CheckKind::blocked_by_need,
+                        Reason::out_of_reach);
+                }
+                return with_points(g, actor, m->ap_cost);
             }
             if (g.awareness(actor, target)
                 < Game::Awareness::knows_where)
@@ -1495,6 +1526,41 @@ submit(Game &g, const Act &a)
         case Verb::wait:
             break;
         case Verb::attack:
+            if (!target || !g.is_living(target))
+            {
+                const TileAbs at
+                    = target ? g.store.place(target).cell
+                             : a.point;
+                const std::string name
+                    = target ? (g.item_of(target)
+                                    ? g.item_of(target)->name
+                                    : std::string("thing"))
+                      : g.cell(here.grid, at).furniture != 0
+                          ? g.catalog
+                                .furniture(
+                                    g.cell(here.grid, at)
+                                        .furniture)
+                                .name
+                          : g.terrain_of(g.cell(here.grid, at))
+                                .name;
+                const Smash sm = smash(
+                    g,
+                    actor,
+                    g.wielded(actor),
+                    target,
+                    here.grid,
+                    at);
+                r.done = sm.made;
+                r.text = !sm.made ? std::string()
+                         : sm.broke
+                             ? std::format("You smash the {}: it breaks.", name)
+                         : sm.taken > 0
+                             ? std::format("You smash the {}.", name)
+                             : std::format(
+                                   "You smash the {}: it holds.",
+                                   name);
+                break;
+            }
             r.attacks.push_back(melee_attack(
                 g,
                 actor,

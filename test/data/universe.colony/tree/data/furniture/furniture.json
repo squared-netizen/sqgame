@@ -5,6 +5,7 @@
     "name": "chair",
     "symbol": "h",
     "move_cost": 100,
+    "thickness_mm": 20,
     "materials": [{ "material": "wood", "portion": 1000 }]
   },
   {
@@ -22,6 +23,7 @@
     "name": "vehicle seat",
     "symbol": "h",
     "move_cost": 100,
+    "thickness_mm": 10,
     "materials": [{ "material": "polymer", "portion": 1000 }]
   }
 ]

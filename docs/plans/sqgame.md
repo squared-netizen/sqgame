@@ -724,6 +724,15 @@ hand, the game loop.
   reloaded game, with RAM and frame time recorded in this plan.
 - Target: Jesse's phone, 2 GB of RAM at most (question 4, answered).
 - From Jesse: The player needs a simple in-game debug console. Use libgdx’s third-party console as inspiration. its one github.
+- Waits on: five specifications written first, as for Sprints 2 and 3:
+  the player program and game loop, the bubble view snapshot (sight, map
+  memory, light, events), the tileset and animation format, the HUD
+  layout and bindings, and the command registry with the player's console
+  (`docs/specs/`). Drafted 2026-12-23 after research
+  (`docs/research/sprint4-console-touch.md`,
+  `docs/research/sprint4-tiles-rendering.md`); squared already has the
+  console (`sq.console`), the model's thread and snapshots, so Sprint 4
+  builds on them.
 
 ### Sprint 5: The editor runs the game
 

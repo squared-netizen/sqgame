@@ -226,16 +226,18 @@ list grows as the notes are written. Written specs are in
 | Event, condition and effect vocabulary | Campaign authors write against it and the editor completes from it; it must stay small and exact (12). |
 | History event schema | Memories, relationships, dramas, sifting and the history browser all refer to events by id and cause (22). |
 | Dialogue act vocabulary and grammar format | The parser, the agent model and every universe's grammars meet at the act (26). |
-| HUD layout and bindings | Universes and campaigns carry the HUD as data and players rebind it; panels, anchors and verb bindings must be exact (18). |
-| Tileset and animation format | The sprite editor writes it, the renderer reads it, and universes share it; pages, layers, keys and cell swaps (17). |
+| [HUD layout and bindings](../specs/hud.md) | Universes and campaigns carry the HUD as data and players rebind it; panels, anchors and verb bindings must be exact (18). |
+| [Tileset and animation format](../specs/tileset.md) | The sprite editor writes it, the renderer reads it, and universes share it; pages, layers, keys and cell swaps (17). |
 | [Multi-scale map model](../specs/map-model.md) | Jesse wants the map system to handle very different scales before anything else is built on it: nested grids (system, planet, station, ships), each with one cell size, placed in a parent with a position and facing; storey cells (1 m by 1 m by one storey, about 3 m, the exact height set here) with cell shapes and integer heights inside a cell (2, 3, 20, 28). |
 | Entity footprint (in [the entity model](../specs/entity-model.md)) | Entities larger than one square, tabletop style, touch movement, pathfinding, sight, combat and saving (7, 13). |
 | [Resolution functions](../specs/resolution.md) | Each core system's invariant functions (ranged attack, melee, defence, craft, design evaluation, piloting, stealth) and their integer parameters are what every universe's content feeds; they must be exact and stable (29, Jesse 2026-12-22). |
-| Command registry | The player's console and sqIDE's Commands search must list the same commands with typed arguments (19). |
+| [Command registry](../specs/commands.md) | The player's console and sqIDE's Commands search must list the same commands with typed arguments (19). |
 | [Entity model](../specs/entity-model.md) | Objects, creatures and agents share one layout that crafting, combat, saving and the editor all walk. |
 | [Skill definition](../specs/skills.md) | Core skills are fixed and only hidable, universes add their own, and each skill states its usable states, specializations, outcome bands and whether failure is concealed (29). |
 | [Attribute and derived-value table](../specs/attributes.md) | Every system that reads Strength, Speed, Focus or Perception must use the same integer formulas and bands (29). |
 | [Verb table](../specs/verbs.md) | The HUD, the agent model and the game loop must agree on each verb's preconditions, time cost and effects, for the player and NPCs alike (29, 21). |
+| [Player program and game loop](../specs/player-app.md) | Screens, threads, saving and the loop on the phone must agree with squared's App and every system's turn (16, 15, 28). |
+| [Bubble view snapshot](../specs/bubble-view.md) | The model and the renderer meet only at this snapshot: sight, memory, light and events as integers (14, 17). |
 | Genome and character card | The genome's layout and its text form are what a character-bible entry carries between games and players (21, 31). |
 | Frame family and relation forms | Designs made in play are content; their relations and budgets must be exact for designs to be valid in any universe that has the family (30). |
 | Material, process, part and component records | The crafting chain is shared by items, vehicles, construction, designs and the macro count of facilities (11). |

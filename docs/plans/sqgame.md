@@ -704,6 +704,15 @@ Jesse's phases 1 and 2) on fixed seeds.
   creatures and agents split; and Sprint 3 also proves a vehicle turning,
   skidding and crashing, and a creature walking out through a hull breach
   into local space.
+- Done 2026-12-23 (PRs 162 to 166): headless tests fight two agents and
+  an agent against a creature with scored-offer minds (each fight ends in
+  a death or a flight), and a gunfight; a vehicle turns, skids the same
+  way from the same state, and crashes; a creature walks out through a
+  hull breach into local space and back. RAM for 100 agents, 100
+  creatures and 1,000 objects: store tables 409 KiB, a Mind 204 bytes, a
+  creature 470 bytes, a turn of 200 beings about 30 ms on the cloud
+  machine. The gaps we filled are in `docs/plans/sprint3-decisions.md`,
+  for Jesse's review.
 
 ### Sprint 4: The player on the phone
 

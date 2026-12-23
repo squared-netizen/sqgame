@@ -45,6 +45,9 @@ specs in [docs/specs/](docs/specs/README.md):
 | `sqgame.cartridge` | manifests, versions, load order, reading packaged | cartridges |
 | `sqgame.coords` | typed points by scale and origin, conversions, wrapping, distance | coordinate ladder |
 | `sqgame.map` | 8-byte cells, chunks, grids nested in grids, shapes, the bubble | map model |
+| `sqgame.payload` | save entries: header, string palette, sections, value trees, text form | save format, 3 and 4 |
+| `sqgame.chunks` | stored chunks: a palette per level, 1 to 8-bit indexes, fields and triggers | stored chunks |
+| `sqgame.save` | saves on sqdrive: background writes, header last, commits, loading, versions | save format |
 | `sqgame.turns` | the clock, the actor queue by speed, timed events, background work landing at turn boundaries | design note 6 |
 
 ```sh

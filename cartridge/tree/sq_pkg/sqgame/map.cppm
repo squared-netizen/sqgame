@@ -334,6 +334,16 @@ public:
     [[nodiscard]] std::vector<const Chunk *>
     chunks() const;
 
+    /// Mark a chunk changed since it was last saved
+    /// (set() and make_chunk() do this themselves).
+    void
+    touch(ChunkAbs c);
+
+    /// The chunks changed since the last call, sorted by
+    /// y then x; they count as saved from now.
+    [[nodiscard]] std::vector<ChunkAbs>
+    take_changed();
+
     Placement placement;
 
     /// Move by whole cells in the parent (section 3).
@@ -377,6 +387,7 @@ private:
     std::
         unordered_map<std::uint64_t, std::unique_ptr<Chunk>>
             chunks_;
+    std::unordered_set<std::uint64_t> changed_;
 };
 
 /// The tile flags of each terrain and furniture record,
@@ -416,9 +427,13 @@ open_volume_ml(const Record &terrain);
 class Map
 {
 public:
-    /// A grid from a world record (kind `world`).
+    /// A grid from a world record (kind `world`): the
+    /// next number, or `number` (a grid read from a save).
     [[nodiscard]] std::expected<Grid *, std::string>
-    make_grid(const Record &world, const Content &content);
+    make_grid(
+        const Record &world,
+        const Content &content,
+        std::optional<std::uint32_t> number = std::nullopt);
 
     /// A grid taken from a save, its number kept.
     Grid &
@@ -701,6 +716,7 @@ Grid::set(TileAbs t, Cell c)
     }
     t = wrapped(t, edges_);
     make_chunk(chunk_of(t)).set(local_of(t), c);
+    changed_.insert(key(chunk_of(t)));
     return true;
 }
 
@@ -766,6 +782,39 @@ Grid::chunks() const
         {
             return std::pair{a->where().y, a->where().x}
                    < std::pair{b->where().y, b->where().x};
+        });
+    return out;
+}
+
+void
+Grid::touch(ChunkAbs c)
+{
+    changed_.insert(key(wrapped(c, edges_)));
+}
+
+std::vector<ChunkAbs>
+Grid::take_changed()
+{
+    std::vector<ChunkAbs> out;
+    out.reserve(changed_.size());
+    for (const std::uint64_t k : changed_)
+    {
+        out.push_back(
+            ChunkAbs{
+                static_cast<std::int32_t>(
+                    static_cast<std::uint32_t>(k >> 32)),
+                static_cast<std::int32_t>(
+                    static_cast<std::uint32_t>(
+                        k & 0xffff'ffffu)),
+                0});
+    }
+    changed_.clear();
+    std::ranges::sort(
+        out,
+        [](ChunkAbs a, ChunkAbs b)
+        {
+            return std::pair{a.y, a.x}
+                   < std::pair{b.y, b.x};
         });
     return out;
 }
@@ -892,7 +941,10 @@ open_volume_ml(const Record &terrain)
 }
 
 std::expected<Grid *, std::string>
-Map::make_grid(const Record &world, const Content &content)
+Map::make_grid(
+    const Record &world,
+    const Content &content,
+    std::optional<std::uint32_t> number)
 {
     const std::string_view k = world.text("grid_kind");
     const GridKind kind
@@ -943,7 +995,15 @@ Map::make_grid(const Record &world, const Content &content)
                            ? above
                            : types.cell(types.terrain(
                                  *below_id->string_if()));
-    const std::uint32_t n = next_++;
+    if (number && grids_.contains(*number))
+    {
+        return std::unexpected(
+            std::format(
+                "grid {} is there already",
+                *number));
+    }
+    const std::uint32_t n = number ? *number : next_;
+    next_ = std::max(next_, n + 1);
     auto grid = std::make_unique<Grid>(
         n,
         world.full_id,

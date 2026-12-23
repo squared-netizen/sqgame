@@ -32,6 +32,7 @@ them. Spec: [../specs/verbs.md](../specs/verbs.md).
 - Every act that runs costs its points, success or failure. An act whose
   check refuses it never runs, so it costs nothing (ours).
 - Activities that run past a turn are cancellable, as in CDDA.
-- Open: whether a single short act (a 100-point swing with 90 points left)
-  may also go into debt, or only activities. To ask.
+- Debt: answered "Only activities" (10:10 PM). A short act needs its full
+  cost now; an act costing more than a whole budget counts as an activity
+  (ours).
 - `inspect` ('x') and `peek` ('X') verbs added.

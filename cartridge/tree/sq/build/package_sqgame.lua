@@ -14,12 +14,16 @@ for _, f in ipairs({"units", "ids", "places", "schema", "kinds", "records",
                     "game", "combat", "vessels",
                     "verbs", "minds", "play",
                     "sight", "memory", "view", "session", "tileset",
-                    "input", "actions",
+                    "input", "actions", "commands",
                     "sqgame"}) do
   srcs[#srcs + 1] = dir .. f .. ".cppm"
 end
+-- The debug build's commands (commands.md, section 4): the module is
+-- empty without SQGAME_CONSOLE, so a release build links none of it.
+local debug = mode ~= nil and mode.debug
 return {
   id = "package.sqgame",
   srcs = srcs,
+  flags = debug and {"-DSQGAME_CONSOLE=1"} or {},
   squared = {"data", "declare", "preferences"},
 }

@@ -143,3 +143,22 @@ be changed in play.
     defaults on key 1 and key 3 (hud.md) and the rest filled from the
     verb table; the Settings key's swipes are save, console, map and log,
     the Action pane key's are the mode switches and the two sheets.
+
+## Commands
+
+28. **Compiled out by a define.** `sqgame.commands` is empty unless
+    `SQGAME_CONSOLE` is defined; the package's build defines it for a debug
+    build (`sqmake --debug`) and the engine's tests, so a release build
+    links no command, registry or console code of sqgame's.
+29. **The sixteen Sprint 4 commands**: spawn, give, teleport, kill, heal,
+    set, time, time_set, time_step, reveal, fov, inspect, mind, god, stats
+    and save. A spawned being is of faction 2 (hostile to the player
+    character). `fov` reports what a being sees as text for now; drawing
+    it on the map is an extension. `inspect` takes a being or a cell.
+    `mind` turns decision tracing on. `god` is a flag on the game that the
+    damage step reads: the player character takes no damage from hits
+    (a bleed already running still drains).
+30. **Ids may be short**: `spawn hound` finds `universe.colony:hound` when
+    only one cartridge has that id; completion offers full ids.
+31. **The declarations for sqIDE** are JSON (`sqgame-commands`, version 1):
+    each command's name, system, help, form and arguments.

@@ -27,8 +27,8 @@ them. Spec: [../specs/verbs.md](../specs/verbs.md).
   blocked; attacks and boarding are their own deliberate acts.
 - Moving onto stairs takes the stairs, and crossing grids through an
   opening is movement.
-- Open: "or door" may mean that moving into a closed door opens it, or
-  only that an open doorway is walked through. Asked.
+- "or door": answered "Only open doorways" (10:09 PM). A move walks
+  through an open doorway; a closed door blocks until opened on purpose.
 - Every act that runs costs its points, success or failure. An act whose
   check refuses it never runs, so it costs nothing (ours).
 - Activities that run past a turn are cancellable, as in CDDA.

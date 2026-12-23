@@ -318,13 +318,22 @@ struct VehicleType
     bool space = false;
 };
 
-/// Resistance of a terrain or furniture record.
+/// What the systems need of a terrain or furniture
+/// record: its resistance, and how it is crossed.
 struct TileResist
 {
     Resistance resist;
     std::int32_t sdc = 0;
     /// the record it becomes when broken (0: none)
     std::uint32_t broken = 0;
+    /// moves to cross it (terrain: 0 can't be crossed;
+    /// furniture: added)
+    std::int32_t move_cost = 100;
+    /// stairs or a ramp: it leads up a level
+    bool climbs = false;
+    /// open shape: nothing to stand on
+    bool open = false;
+    std::string id;
 };
 
 /// Every Sprint 3 record of a load, typed.
@@ -752,6 +761,12 @@ Catalog::of(const Content &content)
         for (const Record &r : content.records(kind))
         {
             TileResist &t = out[r.number];
+            t.id = r.full_id;
+            t.move_cost = static_cast<std::int32_t>(
+                r.integer("move_cost"));
+            const std::string_view shape = r.text("shape");
+            t.climbs = shape.starts_with("stairs");
+            t.open = shape == "open";
             const std::uint32_t mat
                 = main_material(content, &r.fields);
             const std::int64_t thick

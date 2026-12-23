@@ -24,3 +24,6 @@ export import sqgame.chance;
 export import sqgame.rules;
 export import sqgame.lists;
 export import sqgame.catalog;
+export import sqgame.entities;
+export import sqgame.game;
+export import sqgame.combat;

@@ -687,9 +687,21 @@ parts, items with materials and contents, vehicles from parts, combat,
 movement, and hand-written agent behaviour (an HFSM and decision trees,
 Jesse's phases 1 and 2) on fixed seeds.
 
+- Also, from Sprint 2 (they waited for entities): moving between grids,
+  hull breaches and air leaking out, and local space. Note 21's Focus as
+  the thinking budget is tried here.
 - Repos: sqgame.
 - Done when: a test campaign plays out a fight between two creatures in a
   headless run, turn by turn, and the result is checked by tests.
+- Waits on: nine specifications written first, as for Sprint 2: entity
+  model, attributes, skills, resolution functions, damage types and
+  armour, items, verbs, minds and behaviour, vehicles (`docs/specs/`).
+  Drafted 2026-12-23 for Jesse to accept one at a time. Proposed with
+  them (ours): the fight is run twice, two agents and an agent against a
+  creature, since "two creatures" was written before the objects,
+  creatures and agents split; and Sprint 3 also proves a vehicle turning,
+  skidding and crashing, and a creature walking out through a hull breach
+  into local space.
 
 ### Sprint 4: The player on the phone
 

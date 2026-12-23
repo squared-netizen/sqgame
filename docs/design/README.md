@@ -221,24 +221,26 @@ list grows as the notes are written. Written specs are in
 | [Coordinate ladder](../specs/coordinates.md) | Every spatial system converts between tile, chunk, block, region and world; one table of sizes keeps them in step (2). |
 | Map layout format | The tile map editor writes it and map generation reads it; rows, palettes, variants and nested pieces must be exact (5). |
 | [Save format](../specs/save-format.md) | Saves must load across engine and universe versions, with migrations (15). |
-| Item kind and pocket schema | Items, crafting, designs and the HUD's inventory all depend on the same pockets and limits (8). |
-| Damage types and armour | Combat, items, designs and bodies must agree on Jesse's pointwells: HP and PDC for living things, SDC for objects, PV against DR per physical type and ER per energy type, the tenfold step, pass-through splits, the sensitive flag (10, 7, 8, 3; `docs/research/pointwells-notes.md`). |
+| [Item kind and pocket schema](../specs/items.md) | Items, crafting, designs and the HUD's inventory all depend on the same pockets and limits (8). |
+| [Damage types and armour](../specs/damage.md) | Combat, items, designs and bodies must agree on Jesse's pointwells: HP and PDC for living things, SDC for objects, PV against DR per physical type and ER per energy type, the tenfold step, pass-through splits, the sensitive flag (10, 7, 8, 3; `docs/research/pointwells-notes.md`). |
 | Event, condition and effect vocabulary | Campaign authors write against it and the editor completes from it; it must stay small and exact (12). |
 | History event schema | Memories, relationships, dramas, sifting and the history browser all refer to events by id and cause (22). |
 | Dialogue act vocabulary and grammar format | The parser, the agent model and every universe's grammars meet at the act (26). |
 | HUD layout and bindings | Universes and campaigns carry the HUD as data and players rebind it; panels, anchors and verb bindings must be exact (18). |
 | Tileset and animation format | The sprite editor writes it, the renderer reads it, and universes share it; pages, layers, keys and cell swaps (17). |
 | [Multi-scale map model](../specs/map-model.md) | Jesse wants the map system to handle very different scales before anything else is built on it: nested grids (system, planet, station, ships), each with one cell size, placed in a parent with a position and facing; storey cells (1 m by 1 m by one storey, about 3 m, the exact height set here) with cell shapes and integer heights inside a cell (2, 3, 20, 28). |
-| Entity footprint | Entities larger than one square, tabletop style, touch movement, pathfinding, sight, combat and saving (7, 13). |
-| Resolution functions | Each core system's invariant functions (ranged attack, melee, defence, craft, design evaluation, piloting, stealth) and their integer parameters are what every universe's content feeds; they must be exact and stable (29, Jesse 2026-12-22). |
+| Entity footprint (in [the entity model](../specs/entity-model.md)) | Entities larger than one square, tabletop style, touch movement, pathfinding, sight, combat and saving (7, 13). |
+| [Resolution functions](../specs/resolution.md) | Each core system's invariant functions (ranged attack, melee, defence, craft, design evaluation, piloting, stealth) and their integer parameters are what every universe's content feeds; they must be exact and stable (29, Jesse 2026-12-22). |
 | Command registry | The player's console and sqIDE's Commands search must list the same commands with typed arguments (19). |
-| Entity model | Objects, creatures and agents share one layout that crafting, combat, saving and the editor all walk. |
-| Skill definition | Core skills are fixed and only hidable, universes add their own, and each skill states its usable states, specializations, outcome bands and whether failure is concealed (29). |
-| Attribute and derived-value table | Every system that reads Strength, Speed, Focus or Perception must use the same integer formulas and bands (29). |
-| Verb table | The HUD, the agent model and the game loop must agree on each verb's preconditions, time cost and effects, for the player and NPCs alike (29, 21). |
+| [Entity model](../specs/entity-model.md) | Objects, creatures and agents share one layout that crafting, combat, saving and the editor all walk. |
+| [Skill definition](../specs/skills.md) | Core skills are fixed and only hidable, universes add their own, and each skill states its usable states, specializations, outcome bands and whether failure is concealed (29). |
+| [Attribute and derived-value table](../specs/attributes.md) | Every system that reads Strength, Speed, Focus or Perception must use the same integer formulas and bands (29). |
+| [Verb table](../specs/verbs.md) | The HUD, the agent model and the game loop must agree on each verb's preconditions, time cost and effects, for the player and NPCs alike (29, 21). |
 | Genome and character card | The genome's layout and its text form are what a character-bible entry carries between games and players (21, 31). |
 | Frame family and relation forms | Designs made in play are content; their relations and budgets must be exact for designs to be valid in any universe that has the family (30). |
 | Material, process, part and component records | The crafting chain is shared by items, vehicles, construction, designs and the macro count of facilities (11). |
+| [Minds and hand-written behaviour](../specs/behaviour.md) | Creatures' behaviours, the agent controller's domains and decision trees, and thinking budgets are what every universe's people run on (21, Sprint 3). |
+| [Vehicles, vessels and crossing grids](../specs/vehicles.md) | Vehicles are vessel grids built from parts; how they move, turn and crash, and how entities cross between grids through openings and hull breaches, must agree with the map model (9, 20, Sprint 3). |
 | Drama proposal and handover | A drama on another thread changes the world only through these deltas at a turn boundary, so their shape is a contract between threads (31). |
 | Level records and reduce, scale and catch-up rules | Scaling must keep totals equal across levels and between universes' rules (28). |
 | [Stored chunk and difference format](../specs/stored-chunks.md) | Disk use rests on it, and saves must stay readable across versions (28, 15). |

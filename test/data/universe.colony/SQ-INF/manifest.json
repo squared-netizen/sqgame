@@ -1,0 +1,17 @@
+{
+  "format": "squared-cartridge",
+  "format_version": 3,
+  "kind": "universe",
+  "id": "universe.colony",
+  "version": "1.0.0",
+  "tree": "tree/",
+  "title": "The colony",
+  "description": "A test universe: a colony's star system.",
+  "license": "MIT",
+  "consumers": {
+    "sqgame": {
+      "data_format": 1,
+      "requires": { "engine": ">=0.1.0 <0.2.0" }
+    }
+  }
+}

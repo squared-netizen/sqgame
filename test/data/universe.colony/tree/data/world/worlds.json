@@ -1,0 +1,39 @@
+[
+  {
+    "kind": "world",
+    "id": "system",
+    "name": "the colony's star system",
+    "grid_kind": "space",
+    "cell_mm": 1000000000000,
+    "cells_x": 4096,
+    "cells_y": 4096,
+    "z_min": -8,
+    "z_max": 8,
+    "default_cell": { "terrain": "vacuum" }
+  },
+  {
+    "kind": "world",
+    "id": "first-landing",
+    "name": "First Landing's planet",
+    "grid_kind": "surface",
+    "regions_x": 16,
+    "regions_y": 8,
+    "z_min": -10,
+    "z_max": 10,
+    "wraps_x": true,
+    "default_cell": { "terrain": "air", "below": "rock" },
+    "parent": "system"
+  },
+  {
+    "kind": "world",
+    "id": "station",
+    "name": "the orbital station",
+    "grid_kind": "vessel",
+    "cells_x": 64,
+    "cells_y": 64,
+    "z_min": -2,
+    "z_max": 2,
+    "default_cell": { "terrain": "vacuum" },
+    "parent": "system"
+  }
+]

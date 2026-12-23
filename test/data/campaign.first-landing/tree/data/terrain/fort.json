@@ -1,0 +1,16 @@
+[
+  {
+    "//": "A patch: changes one field of the universe's record.",
+    "kind": "terrain",
+    "id": "universe.colony:wall.concrete",
+    "name": "weathered concrete wall"
+  },
+  {
+    "kind": "terrain",
+    "id": "wall.fort",
+    "copy-from": "wall.concrete",
+    "name": "fort wall",
+    "delete": { "flags": ["opaque"] },
+    "extend": { "flags": ["climbable"] }
+  }
+]

@@ -27,6 +27,31 @@ In the new workspace, `import sqgame;`.
 
 A kit bridges something outside squared; a package is squared code itself.
 
+## The engine
+
+The engine is C++23 modules in `cartridge/tree/sq_pkg/sqgame/`, built on
+squared (sq.data, sq.declare, sq.drive and sq.cart). Sprint 2 is its
+headless core ([docs/plans/sqgame.md](docs/plans/sqgame.md)), written to the
+specs in [docs/specs/](docs/specs/README.md):
+
+| Module | What it is | Spec |
+| --- | --- | --- |
+| `sqgame.units` | floor division and modulo, per-mille, integer square root | data format, 7 and 8 |
+| `sqgame.ids` | ids and full ids (`cartridge:id`) | data format, 4 |
+| `sqgame.places` | where each value of a JSON text is, for problems | data format, 10 |
+| `sqgame.schema` | field types, checks, JSON Schema export | data format, 3 and 7 |
+| `sqgame.kinds` | the record kinds and their schemas | data format, 3 |
+| `sqgame.records` | the loader: inheritance, merging, validation | data format, 5, 6 and 10 |
+| `sqgame.cartridge` | manifests, versions, load order, reading packaged | cartridges |
+
+```sh
+sqmake test       # the engine's tests (test/*_test.cpp) and the Lua tools'
+```
+
+The tests need squared: `$SQUARED` (its `squared/` folder), squared's
+repository cloned beside this one (`../squared`), or `pkg install squared`.
+They pack the cartridges in `test/data/` and run headless.
+
 ## Tilesets
 
 The UltiCa tilesets (UltimateCataclysm, Ultica_iso and Chibi_Ultica) are in

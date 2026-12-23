@@ -1,0 +1,23 @@
+{
+  "format": "squared-cartridge",
+  "format_version": 3,
+  "kind": "campaign",
+  "id": "campaign.first-landing",
+  "version": "0.1.0",
+  "tree": "tree/",
+  "title": "First Landing",
+  "description": "A test campaign on the colony.",
+  "license": "MIT",
+  "consumers": {
+    "sqgame": {
+      "data_format": 1,
+      "requires": {
+        "engine": ">=0.1.0 <0.2.0",
+        "cartridges": [
+          { "id": "universe.colony", "version": ">=1.0.0 <2.0.0" }
+        ]
+      },
+      "load_after": []
+    }
+  }
+}

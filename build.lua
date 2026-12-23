@@ -3,10 +3,70 @@
 --
 --   sqmake          pack cartridge/ into dist/package.sqgame.sq (and check it)
 --   sqmake install  install it, exploded, where sqpg and square find it
+--   sqmake test     the engine's tests (test/*_test.cpp, headless) and the
+--                   Lua tools' own tests (tools/compose.lua's PNG and JSON)
+--
+-- The engine is C++23 with `import std;` (clang and libc++ 19 or later),
+-- built on squared. Which squared: $SQUARED (its squared/ folder), else
+-- squared's repository beside this one (../squared, as Jesse's clones
+-- are), else the newest installed ($PREFIX/share/squared: pkg install
+-- squared).
 cartridge = {kind = "package", id = "package.sqgame"}
 include("sq/build/cartridge.lua")
 
--- sqmake test: the Lua tools' own tests (tools/compose.lua's PNG and JSON).
-verb("test", {call = function()
-  return exec{"lua5.4", "tools/test/png_test.lua"}
+local function find_squared()
+  local wanted = os.getenv("SQUARED")
+  if wanted and wanted ~= "" then return wanted end
+  local beside = "../squared/packages/package.squared-core/tree/squared"
+  if #glob(beside .. "/build/squared.lua") > 0 then return beside end
+  local base = (os.getenv("PREFIX") or "") .. "/share/squared"
+  local found = glob(base .. "/*/squared/build/squared.lua")
+  table.sort(found)
+  if #found > 0 then return found[#found]:match("^(.*)/build/squared%.lua$") end
+  return nil
+end
+
+local root = find_squared()
+local engine_tests = {}
+if root then
+  local opt = mode.debug and {"-O0", "-g"} or {"-O2", "-g"}
+  toolchain.cxxflags = {"-std=c++23", "-stdlib=libc++", opt}
+  toolchain.cflags = {opt}
+  toolchain.ldflags = {"-stdlib=libc++", "-pthread"}
+  toolchain.build = mode.debug and "build/debug" or "build/release"
+  squared_settings = {root = root, platform = "host", graphics = "null", debug = mode.debug}
+  local squared = include(root .. "/build/squared.lua")
+
+  -- The engine: the package's own build file names its sources and the
+  -- squared libraries they use.
+  local pkg = include("cartridge/tree/sq/build/package_sqgame.lua")
+  local srcs = {}
+  for _, f in ipairs(pkg.srcs) do srcs[#srcs + 1] = "cartridge/tree/" .. f end
+  local deps = {}
+  for _, name in ipairs(pkg.squared or {}) do
+    deps[#deps + 1] = squared[name] or error("build.lua: squared has no " .. name, 0)
+  end
+  local warn = {"-Wall", "-Wextra", "-Wpedantic", "-Wshadow", "-Wconversion", "-Wsign-conversion"}
+  local engine = library{name = "sqgame", srcs = srcs, deps = deps, flags = warn, default = false}
+
+  -- Each test: one program from test/<name>_test.cpp. They run from the
+  -- repository's root, where test/data/ is.
+  for _, src in ipairs(glob("test/*_test.cpp")) do
+    local t = src:match("([^/]+)%.cpp$")
+    engine_tests[#engine_tests + 1] = exe{name = "test/" .. t, srcs = {src}, deps = {engine},
+                                          flags = warn, default = false}
+  end
+end
+
+verb("test", {needs = engine_tests, call = function()
+  local failed = 0
+  if not root then
+    print("engine tests skipped: no squared (set SQUARED, clone squared beside this, or pkg install squared)")
+  end
+  for _, t in ipairs(engine_tests) do
+    if exec{t} ~= 0 then failed = failed + 1 end
+  end
+  if exec{"lua5.4", "tools/test/png_test.lua"} ~= 0 then failed = failed + 1 end
+  print(failed == 0 and "tests passed" or (failed .. " test(s) failed"))
+  return failed == 0 and 0 or 1
 end})

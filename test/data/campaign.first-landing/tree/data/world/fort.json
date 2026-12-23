@@ -1,0 +1,11 @@
+{
+  "kind": "world",
+  "id": "fort.cellar",
+  "name": "the frontier fort's cellar",
+  "grid_kind": "vessel",
+  "cells_x": 32,
+  "cells_y": 32,
+  "z_min": -3,
+  "z_max": 1,
+  "default_cell": { "terrain": "air", "below": "rock" }
+}

@@ -1,0 +1,5 @@
+[
+  { "kind": "field", "id": "smoke", "name": "smoke", "half_life": 60 },
+  { "kind": "field", "id": "fire", "name": "fire", "half_life": 30 },
+  { "kind": "field", "id": "air.leak", "name": "leaking air", "max_intensity": 1, "half_life": 5 }
+]

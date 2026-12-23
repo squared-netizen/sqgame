@@ -1,0 +1,19 @@
+[
+  {
+    "kind": "furniture",
+    "id": "chair",
+    "name": "chair",
+    "symbol": "h",
+    "move_cost": 100,
+    "materials": [{ "material": "wood", "portion": 1000 }]
+  },
+  {
+    "kind": "furniture",
+    "id": "table",
+    "copy-from": "chair",
+    "name": "table",
+    "symbol": "t",
+    "relative": { "move_cost": 100 },
+    "extend": { "flags": ["climbable"] }
+  }
+]

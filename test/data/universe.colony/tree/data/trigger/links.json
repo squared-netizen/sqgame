@@ -1,0 +1,17 @@
+[
+  {
+    "kind": "trigger",
+    "id": "shuttle.hatch",
+    "name": "shuttle hatch",
+    "causes": ["use"],
+    "effects": [{ "effect": "move" }]
+  },
+  {
+    "kind": "trigger",
+    "id": "trap.spikes",
+    "name": "spike trap",
+    "causes": ["enter"],
+    "effects": [{ "effect": "damage", "amount": 8 }, { "effect": "message" }],
+    "hidden": true
+  }
+]

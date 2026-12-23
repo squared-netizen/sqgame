@@ -1,0 +1,8 @@
+{
+  "kind": "universe",
+  "id": "colony",
+  "name": "The colony",
+  "description": "A colony's star system.",
+  "worlds": ["system", "first-landing", "station"],
+  "coin": "credit"
+}

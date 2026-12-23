@@ -252,3 +252,13 @@ be changed in play.
     (a drawn room joins at every seam). The old converter's dev art had the
     east and west forms swapped (masks 2, 3, 7, 8, 12 and 13); the new art
     is right.
+51. **Dev art and cartridges on the phone** (his first phone run): any
+    build but the debug one empties the debug build's copy of the dev art
+    in `sq_app/assets/dev/` (sqmake can't delete), instead of refusing to
+    build, which had stopped `sqmake dev-tiles` too. The Import picker
+    can't read Download: squared's file dialog reads paths, and an app
+    without a storage permission can't see another app's files there.
+    So `sqmake cartridges` pushes the test cartridges into the debug
+    build's own files through the Console (`push`), where Import opens.
+    Android's own picker (the spec's choice) needs squared to support
+    it: a squared to-do.

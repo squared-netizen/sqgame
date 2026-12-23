@@ -16,24 +16,27 @@ sqmake dev-tiles         # once: fetch and make the CDDA dev tiles (CC
 sqmake --debug install   # the debug build on the phone: the Console with
                          # sqgame's commands (three fingers open it), the
                          # dev tiles if made (glyphs if not), debuggable
-sqmake cartridges        # the test universe and campaign, packed into
-                         # build/cartridges/ for shared storage
+sqmake cartridges        # the test universe and campaign, packed and
+                         # pushed into the debug build (starts the app)
 sqmake                   # the release build: -O3, no console, no debug
                          # code, no dev art
 sqmake check-release     # after `sqmake`: no debug command in its symbols
 sqmake console           # a debug build's Console here in Termux
 ```
 
-A release build refuses to build while the debug build's copy of the dev
-art is in `sq_app/assets/dev/` (CC BY-SA, never shipped): `rm -r
-sq_app/assets/dev` first.
+Any build but the debug one empties the debug build's copy of the dev art
+in `sq_app/assets/dev/` (CC BY-SA, never shipped), so a release carries
+only empty files there.
 
 ## Playing the test game
 
-1. `sqmake cartridges`, then copy them to shared storage:
-   `cp build/cartridges/*.sq ~/storage/downloads/`.
-2. In the app: **Cartridges**, **Import...**, pick each `.sq` (the universe
-   first). They are copied into the app's own storage.
+1. With the debug build installed, `sqmake cartridges`: it packs them,
+   starts the app and pushes them into its files through the Console.
+   (The app can't read another app's files in Download without a storage
+   permission, so copying them there doesn't work yet.)
+2. In the app: **Cartridges**, **Import...**; the picker opens on **App**,
+   where they are. Pick each `.sq` (the universe first). They are copied
+   into the app's library.
 3. **New game**, tap *First Landing*: the test compound outside the
    frontier fort.
 4. The pad (bottom left) walks; its centre waits a turn, held it rests.

@@ -297,6 +297,32 @@ flags_field()
         "set in each cell it fills");
 }
 
+/// Which neighbours a wall, a fence or a pipe joins
+/// (tileset.md, section 4).
+Field
+connect_field()
+{
+    return optional(
+        "connect_group",
+        text(),
+        JsonValue(""),
+        "cells of the same group join their neighbours' "
+        "sprites (walls, fences); empty: none");
+}
+
+/// A glyph's colour when no sprite draws it (tileset.md,
+/// section 5).
+Field
+color_field()
+{
+    return optional(
+        "color",
+        text(),
+        JsonValue("white"),
+        "its glyph's colour in a text view or when its "
+        "sprite is missing");
+}
+
 std::vector<KindSchema>
 make()
 {
@@ -438,7 +464,9 @@ make()
                  ref("terrain"),
                  JsonValue{},
                  "an open door: what it becomes when "
-                 "closed")}});
+                 "closed"),
+             connect_field(),
+             color_field()}});
     k.push_back(
         KindSchema{
             "furniture",
@@ -464,7 +492,9 @@ make()
                  "what it becomes when broken"),
              thickness_field(),
              dr_field(),
-             er_field()}});
+             er_field(),
+             connect_field(),
+             color_field()}});
     k.push_back(
         KindSchema{
             "field",
@@ -1164,6 +1194,239 @@ make()
                  boolean(),
                  JsonValue(false),
                  "flies in space: no drag")}});
+    // Sprint 4: where a new game starts, the art and the
+    // HUD's bindings.
+    const auto xyz = [](std::string about)
+    {
+        return list(integer(32, true, std::move(about)));
+    };
+    k.push_back(
+        KindSchema{
+            "site",
+            "a place built from rows of symbols when a "
+            "game "
+            "starts: rooms, beings and things (ours, "
+            "player-app.md, section 2a)",
+            {name_field(),
+             description_field(),
+             required(
+                 "world",
+                 ref("world"),
+                 "the grid it is built on"),
+             required(
+                 "at",
+                 xyz("tile"),
+                 "its north-west corner: x, y (level 0 is "
+                 "the rows' z 0)"),
+             optional(
+                 "start",
+                 boolean(),
+                 JsonValue(false),
+                 "a new game of its campaign starts here"),
+             required(
+                 "palette",
+                 list(structure(
+                     {required(
+                          "symbol",
+                          text(),
+                          "one character in the rows"),
+                      optional(
+                          "terrain",
+                          ref("terrain"),
+                          JsonValue{},
+                          "the cell's terrain"),
+                      optional(
+                          "furniture",
+                          ref("furniture"),
+                          JsonValue{},
+                          "furniture on it"),
+                      optional(
+                          "light",
+                          integer(
+                              8,
+                              false,
+                              "light",
+                              0,
+                              255),
+                          JsonValue(std::int64_t{0}),
+                          "its light, 0 to 255")})),
+                 "what each symbol builds"),
+             required(
+                 "levels",
+                 list(structure(
+                     {required(
+                          "z",
+                          integer(8, true, "level"),
+                          "the level"),
+                      required(
+                          "rows",
+                          list(text()),
+                          "rows of symbols, north first; a "
+                          "space leaves the cell as it "
+                          "is")})),
+                 "its levels"),
+             optional(
+                 "player",
+                 structure(
+                     {required(
+                          "species",
+                          ref("species"),
+                          "what the player character is"),
+                      required(
+                          "at",
+                          xyz("tile"),
+                          "x, y, z from the corner"),
+                      optional(
+                          "faction",
+                          integer(16, false, "faction"),
+                          JsonValue(std::int64_t{1}),
+                          "its faction"),
+                      optional(
+                          "items",
+                          list(structure(
+                              {required(
+                                   "item",
+                                   ref("item"),
+                                   "what"),
+                               optional(
+                                   "count",
+                                   integer(
+                                       32,
+                                       false,
+                                       "count",
+                                       1),
+                                   JsonValue(
+                                       std::int64_t{1}),
+                                   "how many"),
+                               optional(
+                                   "place",
+                                   choice(
+                                       {"carried",
+                                        "worn",
+                                        "wielded"}),
+                                   JsonValue("carried"),
+                                   "how it holds it")})),
+                          JsonValue(JsonValue::Array{}),
+                          "what it starts with")}),
+                 JsonValue{},
+                 "the campaign's player character, for a "
+                 "starting site"),
+             optional(
+                 "beings",
+                 list(structure(
+                     {required(
+                          "species",
+                          ref("species"),
+                          "what"),
+                      required(
+                          "at",
+                          xyz("tile"),
+                          "x, y, z from the corner"),
+                      optional(
+                          "faction",
+                          integer(16, false, "faction"),
+                          JsonValue(std::int64_t{2}),
+                          "its faction: another than the "
+                          "player's is hostile"),
+                      optional(
+                          "agent",
+                          boolean(),
+                          JsonValue(false),
+                          "an agent with a full mind")})),
+                 JsonValue(JsonValue::Array{}),
+                 "beings placed"),
+             optional(
+                 "items",
+                 list(structure(
+                     {required("item", ref("item"), "what"),
+                      required(
+                          "at",
+                          xyz("tile"),
+                          "x, y, z from the corner"),
+                      optional(
+                          "count",
+                          integer(32, false, "count", 1),
+                          JsonValue(std::int64_t{1}),
+                          "how many")})),
+                 JsonValue(JsonValue::Array{}),
+                 "things on the floor")}});
+    k.push_back(
+        KindSchema{
+            "tileset",
+            "a universe's art: its index is "
+            "tilesets/<id>/tileset.json in the cartridge "
+            "(tileset.md)",
+            {name_field(),
+             description_field(),
+             optional(
+                 "cell",
+                 integer(16, false, "pixel", 1),
+                 JsonValue(std::int64_t{32}),
+                 "a cell's side in pixels"),
+             optional(
+                 "folder",
+                 text(),
+                 JsonValue(""),
+                 "its folder under the tree (empty: "
+                 "tilesets/<id>)"),
+             optional(
+                 "debug_only",
+                 boolean(),
+                 JsonValue(false),
+                 "art a release build must never carry "
+                 "(CC BY-SA: tileset.md, section 1)")}});
+    const std::vector<Field> directions{
+        optional("tap", text(), JsonValue(""), "a tap"),
+        optional(
+            "n",
+            text(),
+            JsonValue(""),
+            "a swipe north"),
+        optional("ne", text(), JsonValue(""), "north-east"),
+        optional("e", text(), JsonValue(""), "east"),
+        optional("se", text(), JsonValue(""), "south-east"),
+        optional("s", text(), JsonValue(""), "south"),
+        optional("sw", text(), JsonValue(""), "south-west"),
+        optional("w", text(), JsonValue(""), "west"),
+        optional(
+            "nw",
+            text(),
+            JsonValue(""),
+            "north-west")};
+    std::vector<Field> key_fields{required(
+        "key",
+        choice({"1", "2", "3", "settings", "action"}),
+        "which swipe key")};
+    key_fields.insert(
+        key_fields.end(),
+        directions.begin(),
+        directions.end());
+    k.push_back(
+        KindSchema{
+            "binding_set",
+            "a mode's bindings: the swipe keys' taps and "
+            "swipes, and keyboard keys (hud.md, section 6)",
+            {name_field(),
+             description_field(),
+             optional(
+                 "order",
+                 integer(8, false, "place", 0),
+                 JsonValue(std::int64_t{0}),
+                 "its place among the modes"),
+             required(
+                 "keys",
+                 list(structure(key_fields)),
+                 "each swipe key's actions"),
+             optional(
+                 "keyboard",
+                 list(structure(
+                     {required("key", text(), "a key"),
+                      required(
+                          "action",
+                          text(),
+                          "what it does")})),
+                 JsonValue(JsonValue::Array{}),
+                 "keyboard keys")}});
     return k;
 }
 

@@ -201,6 +201,13 @@ same_rule_every_kind()
         {"vehicle",
          R"("name": "v",
             "cells": [{"x": 0, "y": 0, "parts": ["item.minimal"]}])"},
+        {"site",
+         R"("name": "s", "world": "world.minimal", "at": [1, 2],
+            "palette": [{"symbol": ".", "terrain": "terrain.minimal"}],
+            "levels": [{"z": 0, "rows": ["..."]}])"},
+        {"tileset", R"("name": "t", "cell": 16)"},
+        {"binding_set",
+         R"("name": "b", "keys": [{"key": "1", "tap": "wait"}])"},
     };
     std::string text = "[";
     for (const auto &s : sqgame::kind_schemas())

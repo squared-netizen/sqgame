@@ -7,7 +7,9 @@
     "symbol": " ",
     "shape": "open",
     "move_cost": 0,
-    "flags": ["transparent"]
+    "flags": [
+      "transparent"
+    ]
   },
   {
     "kind": "terrain",
@@ -20,8 +22,16 @@
     "id": "soil",
     "name": "soil",
     "symbol": ".",
-    "flags": ["diggable"],
-    "materials": [{ "material": "soil", "portion": 1000 }]
+    "flags": [
+      "diggable"
+    ],
+    "materials": [
+      {
+        "material": "soil",
+        "portion": 1000
+      }
+    ],
+    "color": "brown"
   },
   {
     "kind": "terrain",
@@ -30,7 +40,16 @@
     "symbol": "#",
     "move_cost": 0,
     "top": 12,
-    "flags": ["opaque", "diggable"],
-    "materials": [{ "material": "rock", "portion": 1000 }]
+    "flags": [
+      "opaque",
+      "diggable"
+    ],
+    "materials": [
+      {
+        "material": "rock",
+        "portion": 1000
+      }
+    ],
+    "color": "dark_gray"
   }
 ]

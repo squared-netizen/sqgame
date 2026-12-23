@@ -1,0 +1,57 @@
+[
+  {
+    "//": "The sketch's defaults (hud.md, section 6): key 1 acts, key 2 looks and waits, key 3 is the inventory.",
+    "kind": "binding_set",
+    "id": "explore",
+    "name": "explore",
+    "order": 0,
+    "keys": [
+      { "key": "1", "tap": "interact", "n": "attack", "e": "use", "s": "activate",
+        "w": "open", "sw": "close", "se": "pick_up", "ne": "fire" },
+      { "key": "2", "tap": "wait", "n": "inspect", "e": "look", "s": "rest",
+        "w": "toggle_run", "ne": "stance", "se": "first_aid" },
+      { "key": "3", "tap": "inventory", "n": "wield", "e": "wear", "s": "reload",
+        "w": "drop", "ne": "unwield", "nw": "take_off", "se": "unload" },
+      { "key": "settings", "n": "save", "s": "console", "e": "map", "w": "log" },
+      { "key": "action", "n": "mode_next", "s": "mode_previous", "e": "character", "w": "social" }
+    ],
+    "keyboard": [
+      { "key": "x", "action": "inspect" },
+      { "key": "X", "action": "look" },
+      { "key": "w", "action": "wield" },
+      { "key": "i", "action": "inventory" },
+      { "key": "o", "action": "open" },
+      { "key": "c", "action": "close" },
+      { "key": "g", "action": "pick_up" },
+      { "key": "d", "action": "drop" },
+      { "key": "f", "action": "fire" },
+      { "key": "r", "action": "reload" },
+      { "key": "a", "action": "attack" },
+      { "key": ".", "action": "wait" },
+      { "key": "R", "action": "toggle_run" },
+      { "key": "m", "action": "map" },
+      { "key": "S", "action": "save" }
+    ]
+  },
+  {
+    "//": "A second mode, to build and test the switch with: the fight verbs on the keys' taps (ours).",
+    "kind": "binding_set",
+    "id": "fight",
+    "name": "fight",
+    "order": 1,
+    "keys": [
+      { "key": "1", "tap": "attack", "n": "fire", "e": "aim", "s": "reload", "w": "stance" },
+      { "key": "2", "tap": "wait", "n": "inspect", "e": "look", "s": "first_aid", "w": "toggle_run" },
+      { "key": "3", "tap": "inventory", "n": "wield", "e": "unwield", "s": "unload" },
+      { "key": "settings", "n": "save", "s": "console", "e": "map", "w": "log" },
+      { "key": "action", "n": "mode_next", "s": "mode_previous", "e": "character", "w": "social" }
+    ],
+    "keyboard": [
+      { "key": "a", "action": "attack" },
+      { "key": "f", "action": "fire" },
+      { "key": "r", "action": "reload" },
+      { "key": ".", "action": "wait" },
+      { "key": "x", "action": "inspect" }
+    ]
+  }
+]

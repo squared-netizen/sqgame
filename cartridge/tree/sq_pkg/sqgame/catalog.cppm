@@ -336,8 +336,13 @@ struct TileResist
     /// a door's other state (0: none)
     std::uint32_t opens_to = 0;
     std::uint32_t closes_to = 0;
+    /// its connect group (0: joins nothing)
+    std::uint8_t connect = 0;
     std::string id;
+    std::string name;
     std::string description;
+    std::string symbol;
+    std::string color;
 };
 
 /// Every Sprint 3 record of a load, typed.
@@ -758,6 +763,7 @@ Catalog::of(const Content &content)
 
     // Terrain and furniture: their resistance and SDC,
     // from their own fields or their main material.
+    std::map<std::string, std::uint8_t> groups;
     auto tiles = [&](std::string_view kind,
                      std::vector<TileResist> &out)
     {
@@ -794,6 +800,19 @@ Catalog::of(const Content &content)
             }
             t.description
                 = std::string(r.text("description"));
+            t.name = std::string(r.text("name"));
+            t.symbol = std::string(r.text("symbol"));
+            t.color = std::string(r.text("color"));
+            if (const std::string group(
+                    r.text("connect_group"));
+                !group.empty())
+            {
+                auto [it, made] = groups.try_emplace(
+                    group,
+                    static_cast<std::uint8_t>(
+                        groups.size() + 1));
+                t.connect = it->second;
+            }
             if (kind == "terrain")
             {
                 t.opens_to = content.number(

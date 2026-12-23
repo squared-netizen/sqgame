@@ -1,0 +1,296 @@
+[
+  {
+    "kind": "site",
+    "id": "compound.test",
+    "name": "a small compound outside the frontier fort",
+    "description": "Sprint 4's test game: a walled yard and a three-storey building with a two-level cellar, outside the frontier fortress town.",
+    "world": "universe.colony:first-landing",
+    "at": [
+      2000,
+      1500
+    ],
+    "start": true,
+    "palette": [
+      {
+        "symbol": "F",
+        "terrain": "wall.fort"
+      },
+      {
+        "symbol": ".",
+        "terrain": "universe.colony:soil"
+      },
+      {
+        "symbol": "#",
+        "terrain": "universe.colony:wall.concrete",
+        "light": 120
+      },
+      {
+        "symbol": "_",
+        "terrain": "universe.colony:floor.concrete",
+        "light": 120
+      },
+      {
+        "symbol": "h",
+        "terrain": "universe.colony:floor.concrete",
+        "furniture": "universe.colony:chair",
+        "light": 120
+      },
+      {
+        "symbol": "t",
+        "terrain": "universe.colony:floor.concrete",
+        "furniture": "universe.colony:table",
+        "light": 120
+      },
+      {
+        "symbol": "+",
+        "terrain": "universe.colony:door.wood",
+        "light": 120
+      },
+      {
+        "symbol": "'",
+        "terrain": "universe.colony:door.wood.open",
+        "light": 120
+      },
+      {
+        "symbol": "<",
+        "terrain": "universe.colony:stairs.up",
+        "light": 120
+      },
+      {
+        "symbol": ">",
+        "terrain": "universe.colony:stairs.top",
+        "light": 120
+      },
+      {
+        "symbol": "c",
+        "terrain": "universe.colony:floor.concrete",
+        "light": 48
+      },
+      {
+        "symbol": "%",
+        "terrain": "universe.colony:rock"
+      }
+    ],
+    "levels": [
+      {
+        "z": 2,
+        "rows": [
+          "",
+          "",
+          "",
+          "    ############",
+          "    #______#___#",
+          "    #______#___#",
+          "    #______'___#",
+          "    #______#_>_#",
+          "    #__t___#___#",
+          "    ############",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "z": 1,
+        "rows": [
+          "",
+          "",
+          "",
+          "    ############",
+          "    #___h__#___#",
+          "    #______#_>_#",
+          "    #______'___#",
+          "    #_t____#_<_#",
+          "    #______#___#",
+          "    ############",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "z": 0,
+        "rows": [
+          "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+          "F..............................F",
+          "F..............................F",
+          "F...############...............F",
+          "F...#______#___#...............F",
+          "F...#_h_t__#_<_#...............F",
+          "F...#______'___#...............F",
+          "F...#______#___#...............F",
+          "F...#______#_>_#...............F",
+          "F...####+#######...............F",
+          "F..............................F",
+          "F..............................F",
+          "F..............................F",
+          "F..............................F",
+          "F..............................F",
+          "F..............................F",
+          "F..............................F",
+          "F..............................F",
+          "F..............................F",
+          "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+        ]
+      },
+      {
+        "z": -1,
+        "rows": [
+          "",
+          "",
+          "",
+          "",
+          "     cccccc%ccc",
+          "     c>cccc%ccc",
+          "     cccccc+ccc",
+          "     cccccc%ccc",
+          "     cccccc%c<c",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "z": -2,
+        "rows": [
+          "",
+          "",
+          "",
+          "",
+          "     cccc",
+          "     c<cc",
+          "     cccc",
+          "     cccc",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      }
+    ],
+    "player": {
+      "species": "universe.colony:human",
+      "at": [
+        8,
+        7,
+        0
+      ],
+      "faction": 1,
+      "items": [
+        {
+          "item": "universe.colony:jacket.padded",
+          "place": "worn"
+        },
+        {
+          "item": "universe.colony:pipe",
+          "place": "wielded"
+        },
+        {
+          "item": "universe.colony:bag.small",
+          "place": "worn"
+        }
+      ]
+    },
+    "beings": [
+      {
+        "species": "universe.colony:hound",
+        "at": [
+          24,
+          14,
+          0
+        ],
+        "faction": 2
+      }
+    ],
+    "items": [
+      {
+        "item": "universe.colony:knife.combat",
+        "at": [
+          9,
+          7,
+          0
+        ]
+      },
+      {
+        "item": "universe.colony:kit.first_aid",
+        "at": [
+          12,
+          4,
+          0
+        ]
+      },
+      {
+        "item": "universe.colony:pistol.9mm",
+        "at": [
+          7,
+          5,
+          1
+        ]
+      },
+      {
+        "item": "universe.colony:magazine.9mm",
+        "at": [
+          8,
+          5,
+          1
+        ]
+      },
+      {
+        "item": "universe.colony:ammo.9mm",
+        "at": [
+          9,
+          5,
+          1
+        ],
+        "count": 15
+      },
+      {
+        "item": "universe.colony:vest.kevlar",
+        "at": [
+          8,
+          7,
+          -1
+        ]
+      },
+      {
+        "item": "universe.colony:brick",
+        "at": [
+          7,
+          6,
+          -2
+        ],
+        "count": 3
+      }
+    ]
+  }
+]

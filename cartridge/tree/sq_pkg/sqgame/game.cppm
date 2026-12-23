@@ -139,7 +139,8 @@ public:
     /// A debug command's: this being takes no damage (0:
     /// none; the debug build's `god`).
     WorldId god = 0;
-    /// SDC left of damaged cells: grid, cell
+    /// SDC left of damaged cells: grid, cell (the grid with
+    /// its top bit set: the cell's furniture)
     std::
         map<std::pair<std::uint32_t, TileAbs>, std::int32_t>
             cell_sdc;
@@ -970,6 +971,8 @@ Game::set_cell(
                 static_cast<std::uint16_t>(furniture)));
     }
     cell_sdc.erase({grid, t});
+    // The furniture's, kept with the grid's top bit (combat).
+    cell_sdc.erase({grid | 0x80000000u, t});
     if (auto it = vessels.find(grid); it != vessels.end())
     {
         it->second.dirty = true;

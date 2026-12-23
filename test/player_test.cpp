@@ -409,6 +409,24 @@ main()
             event_at(app, x, y, sq::app::Event::Type::PointerUp);
             pump(platform, app, [&] { return seen_play().view.sequence != seq; });
         }
+        // A pad as well as a button: press east, slide to
+        // north without lifting: a step each way.
+        {
+            const auto before = self_of(seen_play().view);
+            const auto [ex, ey] = centre(pad, 0.9F, 0.5F);
+            const auto [nx, ny] = centre(pad, 0.5F, 0.1F);
+            auto seq = seen_play().view.sequence;
+            event_at(app, ex, ey, sq::app::Event::Type::PointerDown);
+            pump(platform, app, [&] { return seen_play().view.sequence != seq; });
+            const auto east = self_of(seen_play().view);
+            seq = seen_play().view.sequence;
+            event_at(app, nx, ny, sq::app::Event::Type::PointerMove);
+            pump(platform, app, [&] { return seen_play().view.sequence != seq; });
+            event_at(app, nx, ny, sq::app::Event::Type::PointerUp);
+            const auto north = self_of(seen_play().view);
+            CHECK(east.first == before.first + 1);
+            CHECK(north.second < east.second);
+        }
         const auto now_at = self_of(seen_play().view);
         CHECK(now_at != start_at);
         // A tap at the centre waits a turn: time passes.

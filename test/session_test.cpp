@@ -194,6 +194,115 @@ stairs()
 }
 
 void
+doors_on_every_storey()
+{
+    // The open doors at (11, 6) stand one above another on
+    // the three storeys: each closes from beside it, and only
+    // its own storey's door is offered.
+    auto s = fresh();
+    Game &g = s->game();
+    const Handle pc = s->player();
+    const std::uint32_t grid = s->where().grid;
+    const auto closed = std::uint16_t(
+        num("terrain", "universe.colony:door.wood"));
+    const ActionInfo *close = action("close");
+    CHECK(close != nullptr);
+    for (const std::int8_t z : {std::int8_t{0}, std::int8_t{1}, std::int8_t{2}})
+    {
+        CHECK(g.store.move(pc, on_grid(grid, at(10, 6, z)))
+              == MoveError::none);
+        s->run();
+        const auto cs = choices(*s, *close);
+        CHECK_EQ(cs.size(), std::size_t{1});
+        if (cs.empty())
+        {
+            continue;
+        }
+        CHECK(cs[0].cell == at(11, 6, z));
+        CHECK(cs[0].valid);
+        const Answer a = perform(*s, *close, cs[0]);
+        CHECK(a.done);
+        s->run();
+        CHECK_EQ(g.cell(grid, at(11, 6, z)).terrain, closed);
+    }
+}
+
+void
+attack_and_smash()
+{
+    // Attack offers no being out of reach (the hound is out
+    // in the yard), and offers the cells around to smash.
+    auto s = fresh();
+    Game &g = s->game();
+    const Handle pc = s->player();
+    const std::uint32_t grid = s->where().grid;
+    const ActionInfo *attack = action("attack");
+    CHECK(attack != nullptr);
+    const auto cs = choices(*s, *attack);
+    CHECK(cs.size() >= 8);
+    for (const TargetChoice &c : cs)
+    {
+        CHECK(c.cell.z == s->where().cell.z);
+        CHECK(Game::steps(c.cell, s->where().cell) <= 1);
+        if (c.what != 0)
+        {
+            CHECK(!g.is_living(g.store.find(c.what)));
+        }
+    }
+    // Smash a glass jar on the floor beside: it breaks. And
+    // smash the wooden table: under damage.md's rule a pipe's
+    // 8 bash against wood's DR 1 does a tenth, nothing, so it
+    // holds (tuned in play).
+    CHECK(g.store.move(pc, on_grid(grid, at(8, 6, 0)))
+          == MoveError::none);
+    s->run();
+    const Handle jar = g.spawn_item(
+        num("item", "universe.colony:jar"),
+        on_grid(grid, at(9, 6, 0)));
+    CHECK(g.store.alive(jar));
+    auto ready = [&]
+    {
+        std::int32_t guard = 0;
+        while ((!s->waiting() || s->doing() != Doing::nothing)
+               && guard++ < 100)
+        {
+            s->run(1);
+        }
+        if (g.store.get<ActorState>(pc)->points
+            < g.budget(pc))
+        {
+            Act w;
+            w.verb = Verb::wait;
+            CHECK(s->act(w).done);
+            s->run();
+        }
+    };
+    ready();
+    Act hit_jar;
+    hit_jar.verb = Verb::attack;
+    hit_jar.target = g.store.id(jar);
+    const Answer j = s->act(hit_jar);
+    CHECK(j.done);
+    CHECK(g.store.get<Resist>(jar)->broken);
+    ready();
+    Act hit_table;
+    hit_table.verb = Verb::attack;
+    hit_table.point = at(8, 5, 0);
+    const Answer t = s->act(hit_table);
+    CHECK(t.done);
+    CHECK(g.cell(grid, at(8, 5, 0)).furniture != 0);
+    // Out of reach, or on another storey: refused.
+    Act far;
+    far.verb = Verb::attack;
+    far.point = at(8, 3, 0);
+    CHECK(!s->act(far).done);
+    Act up;
+    up.verb = Verb::attack;
+    up.point = at(8, 5, 1);
+    CHECK(!s->act(up).done);
+}
+
+void
 walks_and_interruptions()
 {
     // A route through known cells walks there as an
@@ -496,6 +605,8 @@ main()
     compound();
     acts_and_turns();
     stairs();
+    doors_on_every_storey();
+    attack_and_smash();
     walks_and_interruptions();
     save_and_load();
     timing();

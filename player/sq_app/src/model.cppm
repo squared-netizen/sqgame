@@ -1047,7 +1047,23 @@ GameModel::do_action(
             publish(t);
             return;
         }
-        if (c.size() > 1 || !c.front().valid)
+        // Attack with one opponent in reach: at it at once;
+        // otherwise choose, the nearest opponent first.
+        bool one_foe = false;
+        if (a->verb == Verb::attack && c.front().valid
+            && c.front().what != 0)
+        {
+            Game &g = p.session->game();
+            const auto is_foe = [&](const TargetChoice &x)
+            {
+                const Handle h = g.store.find(x.what);
+                return x.what != 0 && g.is_living(h)
+                       && g.hostile(p.session->player(), h);
+            };
+            one_foe = is_foe(c.front())
+                      && (c.size() == 1 || !is_foe(c[1]));
+        }
+        if (!one_foe && (c.size() > 1 || !c.front().valid))
         {
             // Choosing a target: the nearest valid first;
             // the same key's tap confirms (hud.md, 6).

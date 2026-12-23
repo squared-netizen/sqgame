@@ -1,6 +1,7 @@
 # HUD layout, gestures and bindings
 
-Version 1. Status: draft for Jesse (Sprint 4). Design notes 18, 16, 29,
+Version 1. Status: accepted 2026-12-23 (Jesse, "Accept HUD"), including
+the parts marked ours. Design notes 18, 16, 29,
 13; Jesse's HUD sketch ([../research/hud-sketch/README.md](../research/hud-sketch/README.md));
 [verbs.md](verbs.md). Parts marked "ours" are our proposals. Research:
 [../research/sprint4-console-touch.md](../research/sprint4-console-touch.md).

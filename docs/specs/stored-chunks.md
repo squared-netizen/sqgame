@@ -1,6 +1,7 @@
 # Stored chunk and difference format
 
-Version 1. Status: draft, waiting for Jesse. Design notes 3, 15 and 28.
+Version 1. Status: accepted 2026-12-23 (Jesse, "Accept chunk format"),
+including the parts marked ours. Design notes 3, 15 and 28.
 
 How a chunk of tiles is kept on disk once it is made, and how the
 player's lasting changes are kept when a place scales up. Disk use rests

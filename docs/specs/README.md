@@ -20,7 +20,10 @@ corrects.
 | Coordinate ladder | [coordinates.md](coordinates.md) | 1 | accepted 2026-12-23 ("accept coordinates") |
 | Multi-scale map model | [map-model.md](map-model.md) | 1 | accepted 2026-12-23, with his additions and local space |
 | Save format | [save-format.md](save-format.md) | 1 | accepted 2026-12-23, with his note on threads |
-| Stored chunk and difference format | [stored-chunks.md](stored-chunks.md) | 1 | draft, waiting for Jesse |
+| Stored chunk and difference format | [stored-chunks.md](stored-chunks.md) | 1 | accepted 2026-12-23 ("Accept chunk format") |
+
+All six Sprint 2 specs are accepted (2026-12-23), so Sprint 2's code can
+start.
 
 ## Rules for every spec
 

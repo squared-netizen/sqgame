@@ -109,8 +109,11 @@ of its damage.
 
 ## 6. What a hit does to tissue
 
-Ours, for Sprint 3; the injury kinds are note 10's (bruised, cut,
-broken, severed):
+The injury kinds are note 10's (bruised, cut, broken, severed). The rules
+below say which injuries a hit can leave; when more than one fits, chance
+picks among them, weighted toward the worse ones as the hit's tier rises
+(Jesse, 2026-12-23: chance picks "The injury"; ours for the weights). For
+Sprint 3 (ours):
 
 - **bash** that reaches HP bruises the part; one hit of more than twice
   the wound threshold to HP breaks its bone layer.

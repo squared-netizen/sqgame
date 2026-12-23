@@ -23,8 +23,15 @@ redefine them (note 29).
   most creatures, and a score past 30 is extraordinary (a cybernetic
   arm's Strength, a huge beast's). Most people fall between 3 and 18, as
   a 3d6 roll gives (ours, for generating people).
-- **Zero (ours):** 0 means the creature has none of it, such as a plant's
-  IQ or a drone's Beauty. A check on an attribute at 0 can't be made.
+- **Zero:** Jesse (2026-12-23): "0 being incapacitated". A being whose
+  current score falls to 0 is incapacitated in what that attribute
+  covers (ours for the reading): Strength 0 can't lift or strike,
+  Endurance 0 collapses, Speed 0 can't move or react, IQ or Will 0 is
+  unconscious, Dexterity 0 can't use its hands.
+- **Absent (ours):** an attribute a species doesn't have at all, such as
+  a plant's IQ or a drone's Beauty, is marked absent rather than 0, so a
+  plant isn't counted as incapacitated. A check on an absent attribute
+  can't be made, and formulas read it as 10, its modifier 0.
 - **Modifier:** `mod(s) = floor((s - 10) / 2)`. So 10 and 11 give 0, 12
   gives +1, 8 gives -1, 3 gives -4 and 18 gives +4. This is the
   "modifier, to use a tabletop term" of Jesse's Perception note; every
@@ -152,6 +159,8 @@ stages (ours): child (0), adolescent (12 years), adult (18), elder (65).
 ## 9. Tests
 
 - `mod` matches the table for every score from 0 to 40.
+- A being whose Speed falls to 0 can't act or react; a species with an
+  absent IQ isn't incapacitated.
 - Each derived formula at each attribute band, and monotonic checks: more
   Strength never lowers carry weight or PDC, more Endurance never lowers
   HP, PDC, Stamina or tolerance.

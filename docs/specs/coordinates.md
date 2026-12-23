@@ -1,6 +1,7 @@
 # Coordinate ladder
 
-Version 1. Status: draft, waiting for Jesse. Design note 2.
+Version 1. Status: accepted 2026-12-23 (Jesse, "accept coordinates"),
+including the parts marked ours. Design note 2.
 
 The one table of sizes every spatial system uses, the point types, and the
 exact conversions between scales. Which grid a point belongs to is in

@@ -810,6 +810,24 @@ Jesse's go-ahead.
 - Done when: from sqIDE, Run here starts the game on a chosen tile and a
   debug command run from sqIDE (spawning an item) shows in the game.
 
+### Proposed: Inventory, equipment and the character sheet
+
+Jesse (2026-12-24): "As to the interface, yes we need to schedule them,
+some will require engine work. Pockets and switching equipment around and
+wielding weapons in one two or primary and offhand. cdda does a good job,
+but i think we can do better." and "Some will have to wait till the
+appropriate sprint." Plan and tasks: docs/plans/inventory-and-sheets.md
+(research: docs/research/inventory-and-equipment.md). Our pick for its
+place is right after Sprint 5 and before the proposed martial practice
+sprint; that is his to decide (the plan's question 1). Parts that wait go
+to Sprints 7, 8 and 9 and the martial practice sprint, as the plan lists.
+
+- Repos: sqgame, squared (widgets that fall short).
+- Done when: on the phone, the player character moves a pistol from a
+  backpack to a holster, draws it into the off hand with a knife in the
+  primary, sees each move's AP before doing it, and the inventory, body
+  view and conditions sheet show where everything is.
+
 ### Sprint 6: The tile map editor screen
 
 The Dec 16 screen over sqgame's own map format, with z-levels.

@@ -8,7 +8,8 @@
 // pause menu; a save, a quit to the title and Continue give
 // the same world; background saves and no turn passes; the
 // model ends its turns with the UI stopped; a tap inspects,
-// a second walks; the crash log exports.
+// a second walks; the crash log exports; the look pane stays
+// sound while a hound it shows fights the player character.
 #include "check.hpp"
 
 import std;
@@ -688,6 +689,64 @@ main()
         pump(platform, app, [&] { return app.telegraph().value(keys::console_seq).value_or(0) > seq; });
         CHECK(app.telegraph().value(keys::console_seq).value_or(0) > seq);
         CHECK(!std::string(app.telegraph().value(keys::console).value_or("")).empty());
+    }
+
+    // The hound comes; inspected while it bites, and
+    // fought back with taps on it (Jesse's crash, Dec 24):
+    // the look pane's cards are made again each turn and
+    // nothing points at the old ones.
+    {
+        const auto hostile = [](const View &v) -> std::optional<std::pair<std::int32_t, std::int32_t>>
+        {
+            for (const ViewEntity &e : v.entities)
+            {
+                if (e.relation == Relation::hostile)
+                {
+                    return std::make_pair(e.x, e.y);
+                }
+            }
+            return std::nullopt;
+        };
+        const auto beside = [&](const View &v)
+        {
+            const auto h = hostile(v);
+            const auto [sx, sy] = self_of(v);
+            return h && std::abs(v.corner.x + h->first - sx) <= 1
+                   && std::abs(v.corner.y + h->second - sy) <= 1;
+        };
+        // One brought beside the player (the console's spawn),
+        // then a turn for it to be seen.
+        static_cast<void>(app.telegraph().do_(keys::command, std::string_view("spawn universe.colony:hound")));
+        {
+            const auto turn = seen_play().view.turn;
+            static_cast<void>(app.telegraph().do_(keys::pad, std::int64_t{-1}));
+            pump(platform, app, [&] { return seen_play().view.turn > turn && beside(seen_play().view); });
+        }
+        CHECK(beside(seen_play().view));
+        int looked = 0;
+        for (int round = 0; round < 12 && hostile(seen_play().view); ++round)
+        {
+            const auto h = *hostile(seen_play().view);
+            const auto [hx, hy] = seen_play().cell_at(h.first, h.second);
+            const float c = seen_play().cell;
+            tap_point(app, hx + c * 0.5F, hy + c * 0.5F);
+            if (pump(platform, app, [&] { return !seen_play().inspect_cards.empty(); }, 1000))
+            {
+                ++looked;
+            }
+            for (int f = 0; f < 4; ++f)
+            {
+                platform.frame(app);
+            }
+            const auto turn = seen_play().view.turn;
+            tap_point(app, hx + c * 0.5F, hy + c * 0.5F);
+            pump(platform, app, [&] { return seen_play().view.turn > turn; }, 1000);
+            for (int f = 0; f < 4; ++f)
+            {
+                platform.frame(app);
+            }
+        }
+        CHECK(looked > 0);
     }
 
     // Quit to title, then quit.

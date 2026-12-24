@@ -82,3 +82,16 @@ sqIDE"). Research: [../research/sprint5-test-play.md](../research/sprint5-test-p
 
 All three Sprint 5 specs are accepted (2026-12-24); Sprint 5's code waits
 on Jesse's go-ahead.
+
+## Inventory, equipment and the character sheet (after Sprint 5)
+
+Drafted 2026-12-24 after Jesse's answers to the plan's questions
+([../plans/inventory-and-sheets.md](../plans/inventory-and-sheets.md)),
+for him to accept one at a time. He said items will be tuned in the
+sprint ("the way items work will need to be tuned as we get to the
+appropriate sprint"), so their numbers are placeholders.
+
+| Spec | File | Version | Status |
+| --- | --- | --- | --- |
+| Items, pockets, hands and wear | [items.md](items.md) | 2 | draft 2026-12-24 (version 1 accepted 2026-12-23) |
+| The inventory and the character sheets | [sheets.md](sheets.md) | 1 | draft 2026-12-24 |

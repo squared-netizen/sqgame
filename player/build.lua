@@ -33,7 +33,7 @@ app = {
   -- squared's modules beyond `import squared;`: Settings (with the file
   -- dialog and the preferences) and sq.declare, which the engine reads
   -- records with.
-  uses = {"sq.settings", "sq.dialogs", "sq.preferences", "sq.declare"},
+  uses = {"sq.settings", "sq.dialogs", "sq.preferences", "sq.declare", "sq.code"},
   console = true,
   -- The release build is -O3 (player-app.md, section 1); the template's
   -- -O2 comes first, so this one wins. The debug build keeps -O2 and adds
@@ -58,6 +58,14 @@ for _, f in ipairs(glob("sq_app/assets/**/*")) do
   if rel ~= "SQ-INF/index" and not rel:match("^dev/") then
     local bytes = read_file(f)
     if bytes then write_file(staged .. rel, bytes) end
+  end
+end
+-- The debug console's font (JetBrains Mono NL, SIL OFL 1.1, as sqterm
+-- ships it): in the debug build only, as the console is.
+if mode.debug then
+  for _, f in ipairs(glob("console-fonts/*")) do
+    local bytes = read_file(f)
+    if bytes then write_file(staged .. "fonts/" .. f:match("([^/]+)$"), bytes) end
   end
 end
 local found = mode.debug and glob("../dev/tiles/ultica/*") or {}

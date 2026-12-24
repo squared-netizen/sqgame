@@ -13,6 +13,7 @@
 
 import std;
 import sq.app;
+import sq.console;
 import sq.assets;
 import sq.drive;
 import sq.files;
@@ -554,6 +555,58 @@ main()
         CHECK(tap(app, "Close"));
         pump(platform, app, [&] { return seen_play().drawer == 0; });
         CHECK(seen_play().drawer == 0);
+    }
+
+    // The console on squared's tui (decision 63): its lines in
+    // a tui Screen shown by a CellView; a command typed and
+    // run prints its answer there; Close goes back to play.
+    {
+        static sq::console::Console console;
+        connect_console(console);
+        console.print("console up");
+        static_cast<void>(app.stage.push<ConsoleScreen>());
+        pump(platform, app, [&] { return console_text().find("console up") != std::string::npos; });
+        CHECK(console_text().find("console up") != std::string::npos);
+        CHECK(console_columns() > 10);
+        sq::gui::Ui *ui = sq::detail::StageProbe::ui(app.stage);
+        sq::gui::TextField *field = nullptr;
+        const std::function<void(sq::gui::Widget &)> find = [&](sq::gui::Widget &w)
+        {
+            if (auto *f = sq::gui::actor_cast<sq::gui::TextField>(&w))
+            {
+                field = f;
+            }
+            for (std::size_t i = 0; i < w.child_count(); ++i)
+            {
+                find(*static_cast<sq::gui::Widget *>(w.child_at(i)));
+            }
+        };
+        find(*ui->content());
+        CHECK(field != nullptr);
+        if (field != nullptr)
+        {
+            field->set_text("help");
+            CHECK(tap(app, "Run"));
+            pump(platform, app, [&] { return console_text().find("> help") != std::string::npos; });
+            CHECK(console_text().find("> help") != std::string::npos);
+        }
+        // The screen's Close (the drawer's, hidden under Play,
+        // has the same text).
+        sq::gui::Button *close = button_in(*ui->content(), "Close");
+        CHECK(close != nullptr);
+        if (close != nullptr)
+        {
+            float cx = close->width() * 0.5F;
+            float cy = close->height() * 0.5F;
+            for (const sq::gui::Actor *a = close; a != nullptr; a = a->parent())
+            {
+                cx += a->x();
+                cy += a->y();
+            }
+            tap_point(app, cx, cy);
+        }
+        pump(platform, app, [&] { return app.stage.top_name() == "play"; });
+        CHECK(app.stage.top_name() == "play");
     }
 
     // Back on Play opens the pause menu, never leaves the

@@ -130,7 +130,44 @@ public:
     Random rng;
     Tuning tuning;
     std::int64_t turn = 0;
+    /// The newest events. A play session runs for hours, so
+    /// the oldest are dropped at the end of a turn once there
+    /// are twice log_keep (trim_log); readers keep their
+    /// place as a count from the first event ever noted
+    /// (log_end), not an index into this.
     std::vector<Event> log;
+    /// Events dropped from the front of `log`.
+    std::uint64_t log_dropped = 0;
+    static constexpr std::size_t log_keep = 16384;
+
+    /// How many events were ever noted: where a reader's
+    /// place goes when it has read them all.
+    [[nodiscard]] std::uint64_t
+    log_end() const noexcept
+    {
+        return log_dropped + log.size();
+    }
+
+    /// Where a reader at `place` starts: at the oldest kept
+    /// event when the ones it had not read were dropped.
+    [[nodiscard]] std::uint64_t
+    log_from(std::uint64_t place) const noexcept
+    {
+        return std::max(place, log_dropped);
+    }
+
+    /// The event at `place` (log_from(place) <= place <
+    /// log_end()).
+    [[nodiscard]] const Event &
+    log_at(std::uint64_t place) const noexcept
+    {
+        return log[static_cast<std::size_t>(place - log_dropped)];
+    }
+
+    /// Keep the newest `keep` events once the log holds
+    /// twice as many (so the copy is rare).
+    void
+    trim_log(std::size_t keep = log_keep);
     /// Keep each agent's last 8 decision traces
     /// (behaviour.md, section 6). On for tests and the
     /// agent inspector; a crowd's traces cost far more than
@@ -342,6 +379,18 @@ Game::note(Event e)
 {
     e.turn = turn;
     log.push_back(std::move(e));
+}
+
+void
+Game::trim_log(std::size_t keep)
+{
+    if (log.size() < keep * 2)
+    {
+        return;
+    }
+    const std::size_t drop = log.size() - keep;
+    log.erase(log.begin(), log.begin() + static_cast<std::ptrdiff_t>(drop));
+    log_dropped += drop;
 }
 
 const Species *

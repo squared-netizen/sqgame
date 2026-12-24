@@ -297,7 +297,7 @@ public:
 private:
     Sight sight_;
     std::uint32_t sequence_ = 0;
-    std::size_t log_seen_ = 0;
+    std::uint64_t log_seen_ = 0;
     std::map<WorldId, std::pair<std::uint32_t, TileAbs>>
         last_;
 };
@@ -743,7 +743,7 @@ connections(
 void
 ViewBuilder::reset(const Game &g)
 {
-    log_seen_ = g.log.size();
+    log_seen_ = g.log_end();
     last_.clear();
 }
 
@@ -1124,13 +1124,13 @@ ViewBuilder::build(
         }
         return p.cell;
     };
-    if (log_seen_ > g.log.size())
+    if (log_seen_ > g.log_end())
     {
         log_seen_ = 0;
     }
-    for (std::size_t n = log_seen_; n < g.log.size(); ++n)
+    for (std::uint64_t n = g.log_from(log_seen_); n < g.log_end(); ++n)
     {
-        const Event &e = g.log[n];
+        const Event &e = g.log_at(n);
         if (!concerns(e.who, e.whom))
         {
             continue;
@@ -1193,7 +1193,7 @@ ViewBuilder::build(
         }
         v.events.push_back(ev);
     }
-    log_seen_ = g.log.size();
+    log_seen_ = g.log_end();
     // The HUD.
     if (const Pools *p = g.store.get<Pools>(pc))
     {

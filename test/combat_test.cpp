@@ -282,6 +282,42 @@ pools_and_marks()
     CHECK_EQ(l.hp, std::int64_t{p.hp.max - p.hp.cur});
 }
 
+/// The event log keeps its newest events: a session of hours
+/// would otherwise hold every event since the start. Readers
+/// keep their place as a count from the first event.
+void
+log_is_bounded()
+{
+    Arena a;
+    Game &g = *a.game;
+    const Handle m = a.human(5, 5, 1);
+    const WorldId me = g.store.id(m);
+    const std::uint64_t first = g.log_end();
+    const auto noted = [&](std::size_t n)
+    {
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            g.note(Event{0, EventKind::damage, 0, me,
+                         static_cast<std::int32_t>(DamageType::bash),
+                         static_cast<std::int32_t>(i), PoolHit::hp, -1, {}});
+        }
+    };
+    noted(Game::log_keep);
+    end_turn(g);
+    // Short of twice log_keep: nothing dropped.
+    CHECK_EQ(g.log_dropped, std::uint64_t{0});
+    noted(Game::log_keep * 2);
+    end_turn(g);
+    CHECK_EQ(g.log.size(), Game::log_keep);
+    CHECK_EQ(g.log_end(), first + Game::log_keep * 3);
+    // A reader whose events were dropped starts at the oldest
+    // kept; the newest is the last noted.
+    CHECK_EQ(g.log_from(first), g.log_dropped);
+    CHECK_EQ(g.log_at(g.log_end() - 1).amount,
+             static_cast<std::int32_t>(Game::log_keep * 2 - 1));
+    CHECK_EQ(g.log_at(g.log_from(first)).whom, me);
+}
+
 void
 armour()
 {
@@ -591,6 +627,7 @@ main()
     penetration();
     objects_and_cells();
     pools_and_marks();
+    log_is_bounded();
     armour();
     melee();
     ranged();

@@ -100,6 +100,8 @@ struct PlaySeen
     sq::gui::Rectangle drawer_close{};
     /// the open drawer's tab titles
     std::vector<std::string> drawer_tabs;
+    /// the look pane's cards: each thing's name
+    std::vector<std::string> inspect_cards;
     /// where window cells are drawn: (x, y) to the top
     /// left of the cell, on the stage
     std::function<
@@ -1296,6 +1298,104 @@ private:
     std::vector<std::pair<std::string, sq::gui::SelectableText *>> texts_;
 };
 
+/// The look pane (hud.md, section 5; CDDA's look list): a
+/// tapped cell's things, each a squared Card, its name over
+/// its description, wrapped whole; Close at the top right.
+class InspectView final : public sq::gui::Widget
+{
+public:
+    using Closed = void (*)(void *context) noexcept;
+
+    InspectView(void *context, Closed closed)
+        : context_(context)
+        , closed_(closed)
+    {
+        title_ = &static_cast<sq::gui::Label &>(
+            add_actor(std::make_unique<sq::gui::Label>("Look")));
+        close_ = &static_cast<sq::gui::Button &>(add_actor(
+            std::make_unique<sq::gui::Button>("Close", [this] { closed_(context_); })));
+        auto scroll = std::make_unique<sq::gui::ScrollPane>();
+        auto list = std::make_unique<sq::gui::LinearLayout>();
+        list_ = list.get();
+        scroll->set_content(std::move(list));
+        scroll_ = &static_cast<sq::gui::ScrollPane &>(add_actor(std::move(scroll)));
+    }
+
+    /// The things of the inspect rows (the cell, then each
+    /// thing: kind, name, description, id), made again only
+    /// when they change.
+    void
+    show(const std::vector<std::vector<std::string>> &rows)
+    {
+        if (rows == shown_)
+        {
+            return;
+        }
+        shown_ = rows;
+        while (list_->child_count() > 0)
+        {
+            static_cast<void>(list_->remove_actor(*list_->child_at(list_->child_count() - 1)));
+        }
+        cards_.clear();
+        for (std::size_t i = 1; i < rows.size(); ++i)
+        {
+            const auto &f = rows[i];
+            if (f.size() < 2)
+            {
+                continue;
+            }
+            auto card = std::make_unique<sq::gui::Card>(f[1]);
+            if (f.size() > 2 && !f[2].empty())
+            {
+                card->set_lines({f[2]});
+            }
+            cards_.push_back(card.get());
+            list_->add(std::move(card));
+        }
+        invalidate_layout();
+    }
+
+    [[nodiscard]] const std::vector<sq::gui::Card *> &
+    cards() const
+    {
+        return cards_;
+    }
+
+    void
+    layout(Painter &painter, const Skin &skin) override
+    {
+        const Size c = close_->preferred_size(painter, skin);
+        const float head = std::max(c.height, 48.0F);
+        const float cw = std::max(c.width + 24.0F, 112.0F);
+        title_->set_bounds(12.0F, 0.0F, width() - cw - 12.0F, head);
+        close_->set_bounds(width() - cw, 0.0F, cw, head);
+        scroll_->set_bounds(0.0F, head, width(), std::max(0.0F, height() - head));
+        for (sq::gui::Widget *w : {static_cast<sq::gui::Widget *>(title_),
+                                   static_cast<sq::gui::Widget *>(close_),
+                                   static_cast<sq::gui::Widget *>(scroll_)})
+        {
+            w->validate_layout(painter, skin);
+        }
+    }
+
+    void
+    paint(Painter &p, const Skin &s, float x, float y) const override
+    {
+        p.fill_rectangle(Rectangle{x, y, width(), height()}, s.surface);
+        p.stroke_rectangle(Rectangle{x, y, width(), height()}, s.border, 2.0F);
+    }
+
+private:
+    void *context_;
+    Closed closed_;
+    sq::gui::Label *title_ = nullptr;
+    sq::gui::Button *close_ = nullptr;
+    sq::gui::ScrollPane *scroll_ = nullptr;
+    sq::gui::LinearLayout *list_ = nullptr;
+    std::vector<sq::gui::Card *> cards_;
+    std::vector<std::vector<std::string>> shown_;
+};
+
 class PlayView;
 /// The play view on the stage now (tests read it).
 PlayView *live_play = nullptr;
@@ -1420,6 +1520,11 @@ public:
     {
         return *drawer_view_;
     }
+    [[nodiscard]] const InspectView &
+    inspect_view() const
+    {
+        return *inspect_;
+    }
     /// Where a window cell is drawn (its top left),
     /// locally.
     [[nodiscard]] std::pair<float, float>
@@ -1471,8 +1576,6 @@ private:
     void
     tap_map(float x, float y);
     void
-    tap_pane(float x, float y);
-    void
     draw_map(Painter &p, float ox, float oy) const;
     void
     draw_cell_thing(
@@ -1485,8 +1588,6 @@ private:
         std::uint32_t hash) const;
     void
     draw_hud(Painter &p, float ox, float oy) const;
-    void
-    draw_pane(Painter &p, float ox, float oy) const;
     void
     draw_window_map(Painter &p, Rectangle r) const;
     [[nodiscard]] std::string
@@ -1517,6 +1618,7 @@ private:
     std::array<KeyHook, 5> key_hooks_{};
     sq::gui::SelectableText *log_ = nullptr;
     DrawerView *drawer_view_ = nullptr;
+    InspectView *inspect_ = nullptr;
     /// the view a held pad's last step was sent from
     std::uint64_t step_view_ = 0;
     bool pad_running_ = false;
@@ -1531,7 +1633,6 @@ private:
     // Overlays.
     Drawer drawer_ = Drawer::closed;
     std::int32_t tab_ = 0;
-    std::int32_t pane_open_line_ = -1;
     // Tweens: a moved being slides 100 ms (bubble-view.md
     // 6).
     std::map<
@@ -1744,6 +1845,14 @@ PlayView::make_controls()
         [this](Painter &p, Rectangle r) { draw_window_map(p, r); });
     drawer_view_ = &static_cast<DrawerView &>(add_actor(std::move(drawer)));
     drawer_view_->set_visible(false);
+    inspect_ = &static_cast<InspectView &>(add_actor(std::make_unique<InspectView>(
+        this,
+        [](void *self) noexcept
+        {
+            static_cast<void>(
+                static_cast<PlayView *>(self)->stage_.telegraph().do_(keys::cancel));
+        })));
+    inspect_->set_visible(false);
     label_controls();
 }
 
@@ -1773,6 +1882,8 @@ PlayView::place_controls()
     put(*log_, Part::log);
     drawer_view_->set_bounds(0.0F, 0.0F, width(), height());
     drawer_view_->set_visible(drawer_ != Drawer::closed);
+    put(*inspect_, Part::pane);
+    inspect_->set_visible(drawer_ == Drawer::closed && info_.value.has("inspect"));
     // An open drawer covers the HUD: its controls with it.
     const bool shown = drawer_ == Drawer::closed;
     pad_->set_visible(shown);
@@ -2085,11 +2196,8 @@ PlayView::act(double delta)
                     reinterpret_cast<const char *>(
                         shot->bytes.data()),
                     shot->bytes.size()));
-            if (!info_.value.has("inspect"))
-            {
-                pane_open_line_ = -1;
-            }
             label_controls();
+            inspect_->show(info_.value.rows("inspect"));
             if (drawer_ != Drawer::closed)
             {
                 drawer_view_->refresh(info_.value);
@@ -2355,9 +2463,6 @@ PlayView::released(Touch &t)
         case Part::social_tab:
             open_screen("social");
             return;
-        case Part::pane:
-            tap_pane(t.x, t.y);
-            return;
         case Part::banner:
             static_cast<void>(tg.do_(keys::cancel));
             return;
@@ -2388,28 +2493,6 @@ PlayView::tap_map(float x, float y)
     static_cast<void>(stage_.telegraph().do_(
         keys::tap,
         std::int64_t{wx} * 65536 + wy));
-}
-
-void
-PlayView::tap_pane(float x, float y)
-{
-    const Rectangle r = rect_of(Part::pane);
-    // The close box, top right.
-    if (x > r.x + r.width - 44.0F && y < r.y + 44.0F)
-    {
-        static_cast<void>(
-            stage_.telegraph().do_(keys::cancel));
-        return;
-    }
-    const auto &rows = info_.value.rows("inspect");
-    const auto line = static_cast<std::int32_t>(
-        (y - r.y - 48.0F) / 44.0F);
-    if (line >= 0
-        && static_cast<std::size_t>(line) + 1 < rows.size())
-    {
-        pane_open_line_
-            = pane_open_line_ == line ? -1 : line;
-    }
 }
 
 bool
@@ -3029,116 +3112,6 @@ PlayView::draw_hud(Painter &p, float ox, float oy) const
 }
 
 void
-PlayView::draw_pane(Painter &p, float ox, float oy) const
-{
-    const auto &rows = info_.value.rows("inspect");
-    if (rows.empty())
-    {
-        return;
-    }
-    Rectangle r = rect_of(Part::pane);
-    r.x += ox;
-    r.y += oy;
-    panel(p, r, 235);
-    p.draw_text(
-        "Look",
-        r.x + 12.0F,
-        r.y + 12.0F,
-        grey(240));
-    centred(
-        p,
-        "x",
-        Rectangle{r.x + r.width - 44.0F, r.y, 44.0F, 44.0F},
-        grey(220));
-    float y = r.y + 48.0F;
-    for (std::size_t i = 1; i < rows.size(); ++i)
-    {
-        const auto &f = rows[i];
-        if (f.size() < 2 || y > r.y + r.height - 40.0F)
-        {
-            continue;
-        }
-        // Its small picture: the map sprite drawn larger,
-        // else the glyph (hud.md, section 5).
-        const Rectangle pic{r.x + 10.0F, y, 36.0F, 36.0F};
-        if (f.size() > 3 && !f[3].empty())
-        {
-            const auto colon = f[3].find(':');
-            const std::string kind = f[3].substr(0, colon);
-            const std::string id
-                = colon == std::string::npos
-                      ? ""
-                      : f[3].substr(colon + 1);
-            const auto it = names_.value.by_kind.find(kind);
-            if (it != names_.value.by_kind.end())
-            {
-                for (std::uint32_t n = 0;
-                     n < it->second.size();
-                     ++n)
-                {
-                    if (it->second[n].full_id == id)
-                    {
-                        draw_cell_thing(
-                            p,
-                            kind,
-                            n,
-                            pic,
-                            Color::white(),
-                            0,
-                            0);
-                        break;
-                    }
-                }
-            }
-        }
-        p.draw_text(
-            fit(p, f[1], r.width - 70.0F),
-            r.x + 56.0F,
-            y + 8.0F,
-            grey(235));
-        y += 44.0F;
-        if (static_cast<std::int32_t>(i) - 1
-                == pane_open_line_
-            && f.size() > 2)
-        {
-            // Its description, wrapped by words.
-            std::string line;
-            for (const auto &word : split(f[2], ' '))
-            {
-                const std::string next
-                    = line.empty() ? word
-                                   : line + " " + word;
-                if (p.measure_text(next).width
-                        > r.width - 30.0F
-                    && !line.empty())
-                {
-                    p.draw_text(
-                        line,
-                        r.x + 20.0F,
-                        y,
-                        grey(180));
-                    y += 28.0F;
-                    line = word;
-                }
-                else
-                {
-                    line = next;
-                }
-            }
-            if (!line.empty())
-            {
-                p.draw_text(
-                    line,
-                    r.x + 20.0F,
-                    y,
-                    grey(180));
-                y += 28.0F;
-            }
-        }
-    }
-}
-
-void
 PlayView::draw_window_map(Painter &p, Rectangle r) const
 {
     // The window, larger: the full map from memory comes
@@ -3199,7 +3172,6 @@ PlayView::paint(
     if (drawer_ == Drawer::closed)
     {
         draw_hud(p, x, y);
-        draw_pane(p, x, y);
     }
     p.pop_clip();
 }
@@ -3444,6 +3416,13 @@ seen_play()
     out.info = v->info();
     out.drawer = static_cast<std::int32_t>(v->drawer());
     out.log_text = v->log_text();
+    if (v->inspect_view().visible())
+    {
+        for (const sq::gui::Card *c : v->inspect_view().cards())
+        {
+            out.inspect_cards.push_back(c->title());
+        }
+    }
     {
         const DrawerView &d = v->drawer_view();
         const sq::gui::Button &c = d.close_button();

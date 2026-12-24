@@ -334,4 +334,10 @@ be changed in play.
     inventory) are `SelectableText`s in scroll panes, so every line is
     whole and can be copied; the Actions page is a button per binding; the
     Map page is still the game's own picture.
+62. **The look pane on squared's Cards**: a tapped cell's things are a
+    column of squared `Card`s in a scroll pane, each its name over its
+    description, wrapped whole (no "..."), with Close at the top right.
+    The small picture beside each thing (hud.md section 5, "light art")
+    waits on squared: `Card` has no picture yet, a squared change to make
+    (an optional drawable beside the title).
 

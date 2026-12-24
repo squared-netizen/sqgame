@@ -96,6 +96,50 @@ struct Answer
     std::int32_t cost = 0;
 };
 
+/// The player character's life in numbers, for the death
+/// screen and its export (death.md, section 2): tallied from
+/// the event log as it is read, and kept in the save
+/// (entities/life.bin) so a loaded game goes on counting.
+struct LifeStats
+{
+    /// the turn the life's play began (a new game's start)
+    std::int64_t born_turn = 0;
+    /// the turn it died; -1 while it lives
+    std::int64_t died_turn = -1;
+    std::uint32_t attacks = 0;
+    std::uint32_t hits = 0;
+    std::uint32_t misses = 0;
+    /// blows that landed on it
+    std::uint32_t hit_by = 0;
+    std::int64_t damage_dealt = 0;
+    std::int64_t damage_taken = 0;
+    std::uint32_t steps = 0;
+    /// beings it killed, by species number
+    std::map<std::uint32_t, std::uint32_t> kills;
+    /// what killed it: its species (0: nothing living), and
+    /// the last damage's type and note ("bleed")
+    std::uint32_t killer_species = 0;
+    std::int32_t last_damage_type = -1;
+    std::string last_damage_note;
+
+    [[nodiscard]] std::uint32_t
+    total_kills() const noexcept
+    {
+        std::uint32_t n = 0;
+        for (const auto &[species, count] : kills)
+        {
+            n += count;
+        }
+        return n;
+    }
+
+    [[nodiscard]] std::vector<std::byte>
+    write() const;
+    /// A save's; nothing (all zero) when it is not one.
+    [[nodiscard]] static LifeStats
+    read(std::span<const std::byte> bytes);
+};
+
 /// A game in play. It holds the map the Game points at,
 /// so it is never moved: made and kept by pointer.
 class Session
@@ -174,6 +218,11 @@ public:
 
     [[nodiscard]] bool
     dead() const;
+
+    /// The player character's life so far (the log read up
+    /// to now first).
+    [[nodiscard]] const LifeStats &
+    life();
 
     [[nodiscard]] Doing
     doing() const noexcept
@@ -293,6 +342,12 @@ private:
     std::int32_t rest_left_ = 0;
     std::set<WorldId> hostiles_at_start_;
     std::uint64_t log_at_start_ = 0;
+
+    // The life's numbers, and how far the log is read.
+    LifeStats life_;
+    std::uint64_t life_seen_ = 0;
+    void
+    tally();
 };
 
 /// Build a site's rows, beings and items on `g`'s map
@@ -473,6 +528,8 @@ get_u64(
 
 constexpr std::uint64_t game_magic
     = 0x31454d4147515351ULL; // "QSQGAME1"
+constexpr std::uint64_t life_magic
+    = 0x3146494c47515351ULL; // "QSQGLIF1"
 
 /// The bytes of the session's own state
 /// (entities/game.bin): the clock, the random stream, the
@@ -787,6 +844,8 @@ Session::start(
     s->game_->turn = 8 * 3600;
     s->saved_turn_ = s->game_->turn;
     s->views.reset(*s->game_);
+    s->life_.born_turn = s->game_->turn;
+    s->life_seen_ = s->game_->log_end();
     return s;
 }
 
@@ -875,6 +934,16 @@ Session::load(const Catalog &catalog, const Save &save)
         }
     }
     (void)s->memory_.take_changed();
+    if (const auto life = s->world_.blobs.find("entities/life.bin");
+        life != s->world_.blobs.end())
+    {
+        s->life_ = LifeStats::read(life->second);
+    }
+    else
+    {
+        // A save from before the life was counted: from now.
+        s->life_.born_turn = g.turn;
+    }
     s->world_.blobs.clear();
     if (!g.store.alive(g.store.find(s->player_)))
     {
@@ -883,6 +952,7 @@ Session::load(const Catalog &catalog, const Save &save)
     }
     s->saved_turn_ = g.turn;
     s->views.reset(g);
+    s->life_seen_ = g.log_end();
     return s;
 }
 
@@ -891,6 +961,8 @@ Session::prepare_write()
 {
     Game &g = *game_;
     world_.blobs["entities/store.bin"] = g.store.write();
+    tally();
+    world_.blobs["entities/life.bin"] = life_.write();
     world_.blobs["entities/game.bin"]
         = game_bytes(g, player_);
     for (const auto &[grid, rx, ry] :
@@ -937,6 +1009,162 @@ bool
 Session::dead() const
 {
     return !game_->is_living(player());
+}
+
+const LifeStats &
+Session::life()
+{
+    tally();
+    return life_;
+}
+
+void
+Session::tally()
+{
+    const Game &g = *game_;
+    const WorldId me = player_;
+    const auto species = [&g](WorldId id) -> std::uint32_t
+    {
+        const Sheet *s = g.store.get<Sheet>(g.store.find(id));
+        return s != nullptr ? s->species : 0;
+    };
+    for (std::uint64_t n = g.log_from(life_seen_); n < g.log_end(); ++n)
+    {
+        const Event &e = g.log_at(n);
+        switch (e.kind)
+        {
+            case EventKind::act:
+                if (e.who == me
+                    && e.what == static_cast<std::int32_t>(Verb::move))
+                {
+                    ++life_.steps;
+                }
+                break;
+            case EventKind::attack:
+                life_.attacks += e.who == me ? 1U : 0U;
+                break;
+            case EventKind::hit:
+                life_.hits += e.who == me ? 1U : 0U;
+                life_.hit_by += e.whom == me ? 1U : 0U;
+                break;
+            case EventKind::miss:
+                life_.misses += e.who == me ? 1U : 0U;
+                break;
+            case EventKind::damage:
+                if (e.who == me && e.whom != me)
+                {
+                    life_.damage_dealt += e.amount;
+                }
+                if (e.whom == me)
+                {
+                    life_.damage_taken += e.amount;
+                    life_.last_damage_type = e.what;
+                    life_.last_damage_note = e.note;
+                    life_.killer_species = e.who != 0 && e.who != me ? species(e.who) : 0;
+                }
+                break;
+            case EventKind::death:
+                // who died, whom killed it
+                if (e.whom == me && e.who != me)
+                {
+                    ++life_.kills[species(e.who)];
+                }
+                if (e.who == me && life_.died_turn < 0)
+                {
+                    life_.died_turn = e.turn;
+                    if (e.whom != 0 && e.whom != me)
+                    {
+                        life_.killer_species = species(e.whom);
+                    }
+                }
+                break;
+            default:
+                break;
+        }
+    }
+    life_seen_ = g.log_end();
+}
+
+std::vector<std::byte>
+LifeStats::write() const
+{
+    std::vector<std::byte> b;
+    put_u64(b, life_magic);
+    for (const std::int64_t v :
+         {born_turn,
+          died_turn,
+          std::int64_t{attacks},
+          std::int64_t{hits},
+          std::int64_t{misses},
+          std::int64_t{hit_by},
+          damage_dealt,
+          damage_taken,
+          std::int64_t{steps},
+          std::int64_t{killer_species},
+          std::int64_t{last_damage_type}})
+    {
+        put_u64(b, static_cast<std::uint64_t>(v));
+    }
+    put_u64(b, kills.size());
+    for (const auto &[s, n] : kills)
+    {
+        put_u64(b, s);
+        put_u64(b, n);
+    }
+    put_u64(b, last_damage_note.size());
+    for (const char c : last_damage_note)
+    {
+        b.push_back(static_cast<std::byte>(c));
+    }
+    return b;
+}
+
+LifeStats
+LifeStats::read(std::span<const std::byte> bytes)
+{
+    std::size_t at = 0;
+    bool ok = true;
+    if (get_u64(bytes, at, ok) != life_magic || !ok)
+    {
+        return {};
+    }
+    LifeStats l;
+    std::array<std::int64_t, 11> v{};
+    for (std::int64_t &x : v)
+    {
+        x = static_cast<std::int64_t>(get_u64(bytes, at, ok));
+    }
+    l.born_turn = v[0];
+    l.died_turn = v[1];
+    l.attacks = static_cast<std::uint32_t>(v[2]);
+    l.hits = static_cast<std::uint32_t>(v[3]);
+    l.misses = static_cast<std::uint32_t>(v[4]);
+    l.hit_by = static_cast<std::uint32_t>(v[5]);
+    l.damage_dealt = v[6];
+    l.damage_taken = v[7];
+    l.steps = static_cast<std::uint32_t>(v[8]);
+    l.killer_species = static_cast<std::uint32_t>(v[9]);
+    l.last_damage_type = static_cast<std::int32_t>(v[10]);
+    const std::uint64_t kinds = get_u64(bytes, at, ok);
+    for (std::uint64_t i = 0; ok && i < kinds && i < 4096; ++i)
+    {
+        const auto s = static_cast<std::uint32_t>(get_u64(bytes, at, ok));
+        const auto n = static_cast<std::uint32_t>(get_u64(bytes, at, ok));
+        if (ok)
+        {
+            l.kills[s] = n;
+        }
+    }
+    const std::uint64_t note = get_u64(bytes, at, ok);
+    if (ok && note <= 256 && at + note <= bytes.size())
+    {
+        for (std::uint64_t i = 0; i < note; ++i)
+        {
+            l.last_damage_note.push_back(
+                static_cast<char>(std::to_integer<std::uint8_t>(bytes[at++])));
+        }
+    }
+    return ok ? l : LifeStats{};
 }
 
 bool

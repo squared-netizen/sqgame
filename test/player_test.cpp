@@ -11,7 +11,8 @@
 // a second walks; the crash log exports; the look pane stays
 // sound while a hound it shows fights the player character;
 // idle frames allocate nothing; a soak of random play with a
-// pack of hounds stays sound.
+// pack of hounds stays sound; death shows the life and its
+// stats, which export.
 #include "check.hpp"
 
 import std;
@@ -880,6 +881,53 @@ main()
                     inspected, away);
         CHECK(seen_play().view.turn > start_turn);
         CHECK(inspected > 0);
+    }
+
+    // Death (death.md, section 2): god mode off, a pack bites
+    // until the player character dies. The death pane shows
+    // the life, the stats and the world; Export stats writes
+    // them to the folder picked; Title goes back to the title,
+    // the save kept.
+    {
+        for (const std::string_view c : {"god", "spawn universe.colony:hound 6"})
+        {
+            static_cast<void>(app.telegraph().do_(keys::command, c));
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            for (int f = 0; f < 5; ++f)
+            {
+                platform.frame(app);
+            }
+        }
+        for (int i = 0; i < 3000 && seen_play().death_text.empty(); ++i)
+        {
+            const auto turn = seen_play().view.turn;
+            static_cast<void>(app.telegraph().do_(keys::pad, std::int64_t{-1}));
+            pump(platform, app, [&] { return seen_play().view.turn > turn || !seen_play().death_text.empty(); }, 500);
+        }
+        const std::string record = seen_play().death_text;
+        std::printf("player_test: the death pane reads:\n%s", record.c_str());
+        CHECK(record.starts_with("You died on day "));
+        CHECK(record.find("Kills: ") != std::string::npos);
+        CHECK(record.find("Damage taken: ") != std::string::npos);
+        CHECK(record.find("The world: ") != std::string::npos);
+        const auto to = shared / "stats";
+        std::filesystem::create_directories(to);
+        // Waits queued before the death are answered first
+        // ("You are dead"): the export's own line comes after.
+        static_cast<void>(app.telegraph().do_(keys::export_life, std::string_view(to.string())));
+        pump(platform, app, [&] { return message(app).starts_with("Exported sqgame-"); }, 20000);
+        CHECK(message(app).starts_with("Exported sqgame-"));
+        std::string exported;
+        for (const auto &e : std::filesystem::directory_iterator(to))
+        {
+            exported = bytes_of(e.path());
+        }
+        CHECK(exported.starts_with("You died on day "));
+        CHECK(exported.find("The last of the log:") != std::string::npos);
+        CHECK(tap(app, "Title"));
+        pump(platform, app, [&] { return app.stage.top_name() == "title"; });
+        CHECK(app.stage.top_name() == "title");
+        CHECK(seen_play().death_text.empty());
     }
 
     // Quit to title, then quit.

@@ -532,6 +532,10 @@ save_and_load()
     CHECK(b.memory() == memory);
     CHECK(b.where().cell == where.cell);
     CHECK(!difference(s->world(), b.world()));
+    // The life's numbers too (entities/life.bin).
+    CHECK_EQ(b.life().born_turn, s->life().born_turn);
+    CHECK_EQ(b.life().steps, s->life().steps);
+    CHECK(b.life().steps >= 8);
     // It plays on from where it was.
     b.set_window(41, 25);
     b.run();
@@ -570,6 +574,81 @@ save_and_load()
             refused.error().find("campaign.first-landing")
             != std::string::npos);
     }
+}
+
+void
+life_is_counted()
+{
+    // The player character's life in numbers (death.md,
+    // section 2): a hound killed, then one that kills it.
+    auto s = fresh();
+    Game &g = s->game();
+    const Handle pc = s->player();
+    const std::uint32_t grid = s->where().grid;
+    CHECK(g.store.move(pc, on_grid(grid, at(8, 6, 0)))
+          == MoveError::none);
+    s->run();
+    CHECK_EQ(s->life().born_turn, g.turn);
+    CHECK_EQ(s->life().died_turn, std::int64_t{-1});
+    const Handle weak = g.spawn(
+        num("species", "universe.colony:hound"),
+        on_grid(grid, at(9, 6, 0)),
+        2);
+    g.store.get<Pools>(weak)->hp.cur = 1;
+    g.store.get<Pools>(weak)->pdc.cur = 0;
+    for (int i = 0; i < 40 && g.is_living(weak); ++i)
+    {
+        std::int32_t guard = 0;
+        while (!s->waiting() && guard++ < 100)
+        {
+            s->run(1);
+        }
+        Act hit;
+        hit.verb = Verb::attack;
+        hit.target = g.store.id(weak);
+        if (!s->act(hit).done)
+        {
+            Act w;
+            w.verb = Verb::wait;
+            static_cast<void>(s->act(w));
+        }
+        s->run();
+    }
+    CHECK(!g.is_living(weak));
+    const auto hound = static_cast<std::uint32_t>(
+        num("species", "universe.colony:hound"));
+    CHECK_EQ(s->life().total_kills(), 1u);
+    CHECK_EQ(s->life().kills.at(hound), 1u);
+    CHECK(s->life().attacks >= 1 && s->life().hits >= 1);
+    CHECK(s->life().damage_dealt > 0);
+    // A pack: it waits until it dies.
+    for (std::int32_t i = 0; i < 4; ++i)
+    {
+        static_cast<void>(g.spawn(
+            num("species", "universe.colony:hound"),
+            on_grid(grid, at(7 + (i % 2) * 2, 5 + (i / 2) * 2, 0)),
+            2));
+    }
+    for (int i = 0; i < 3000 && !s->dead(); ++i)
+    {
+        Act w;
+        w.verb = Verb::wait;
+        static_cast<void>(s->act(w));
+        s->run();
+    }
+    CHECK(s->dead());
+    const LifeStats &l = s->life();
+    CHECK(l.died_turn >= l.born_turn);
+    CHECK(l.hit_by > 0 && l.damage_taken > 0);
+    // A hound's blow or the bleed it left.
+    CHECK(l.killer_species == hound || l.last_damage_note == "bleed");
+    // The record goes into the save and comes back.
+    const LifeStats back = LifeStats::read(l.write());
+    CHECK_EQ(back.died_turn, l.died_turn);
+    CHECK_EQ(back.damage_taken, l.damage_taken);
+    CHECK_EQ(back.total_kills(), 1u);
+    CHECK_EQ(back.last_damage_note, l.last_damage_note);
+    CHECK_EQ(LifeStats::read({}).died_turn, std::int64_t{-1});
 }
 
 void
@@ -645,6 +724,7 @@ main()
     attack_and_smash();
     walks_and_interruptions();
     save_and_load();
+    life_is_counted();
     timing();
     return checks_done("session_test");
 }

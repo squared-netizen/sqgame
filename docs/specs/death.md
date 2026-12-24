@@ -34,7 +34,9 @@ What it shows (Jesse: "game stats, world data"):
 - **Stats (ours):** kills by species, damage dealt and taken, the longest
   fight, distance walked, skills gained, items made, the last 20 log
   lines.
-- **World data (open, question 3):** what "world data" covers.
+- **World data (ours, built 2026-12-24):** the campaign's title and the
+  date, the beings alive in the world, and the cells the player character
+  remembered. Jesse can widen it (more in Sprint 9: factions, the Cast).
 - **Export (Jesse: "a chance to export their play stats"):** a button
   that writes the whole record as text, the morgue file, to the folder the
   player picks, as the crash log's export does (decision 46). File name
@@ -47,11 +49,21 @@ What it shows (Jesse: "game stats, world data"):
 1. Who the successor is (open, question 1).
 2. What the successor inherits: items, property, relations, quests, the
    map's memory (open, question 2).
-3. What "world data" covers on the death screen (open, question 3).
+3. What "world data" covers on the death screen: ours for now (section 2).
 4. Whether a player can load an earlier save after a death, or the death
    stands (open, question 4).
 
-## 4. Build order (ours)
+## 4. Built (2026-12-24)
+
+- `LifeStats` (session.cppm), tallied from the event log as it is read
+  and saved as `entities/life.bin` beside the store (a save without it
+  counts from its load).
+- The model's `#death` info rows and `life_record()`; the death pane
+  (`DeathPane`, `DeathView`): the record as selectable text, Export stats
+  (a folder picker, then `sqgame-<campaign>-day<N>.txt` with the last
+  log lines) and Title.
+
+## 5. Build order (ours)
 
 1. The death screen with the life, stats and export, and Title: play
    stops cleanly and says what happened.

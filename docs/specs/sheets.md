@@ -1,7 +1,8 @@
 # The inventory and the character sheets
 
-Version 1. Status: draft 2026-12-24, for the inventory, equipment and
-character sheet sprint (after Sprint 5), waiting on Jesse's acceptance.
+Version 1. Status: accepted 2026-12-24 (Jesse, "Accept"), including the
+parts marked "ours", for the inventory, equipment and character sheet
+sprint (after Sprint 5).
 Plan: [../plans/inventory-and-sheets.md](../plans/inventory-and-sheets.md);
 research:
 [../research/inventory-and-equipment.md](../research/inventory-and-equipment.md);

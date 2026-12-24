@@ -94,4 +94,7 @@ appropriate sprint"), so their numbers are placeholders.
 | Spec | File | Version | Status |
 | --- | --- | --- | --- |
 | Items, pockets, hands and wear | [items.md](items.md) | 2 | accepted 2026-12-24 ("Accept") |
-| The inventory and the character sheets | [sheets.md](sheets.md) | 1 | draft 2026-12-24 |
+| The inventory and the character sheets | [sheets.md](sheets.md) | 1 | accepted 2026-12-24 ("Accept") |
+
+Both specs for the inventory sprint are accepted (2026-12-24); its code
+waits for the sprint (after Sprint 5) and Jesse's go-ahead.

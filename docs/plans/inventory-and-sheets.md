@@ -1,10 +1,10 @@
 # Plan: inventory, equipment and the character sheets
 
-Status: placed and answered, 2026-12-24 (section 6). Specs drafted:
+Status: planned, 2026-12-24. Placed right after Sprint 5, all questions
+answered (section 6), both specs accepted:
 [../specs/items.md](../specs/items.md) version 2 and
-[../specs/sheets.md](../specs/sheets.md), waiting on Jesse's acceptance.
-No code until they are accepted and the sprint comes, as for every
-sprint.
+[../specs/sheets.md](../specs/sheets.md) version 1. The code waits for the
+sprint and Jesse's go-ahead.
 
 Research: [../research/inventory-and-equipment.md](../research/inventory-and-equipment.md).
 
@@ -269,4 +269,4 @@ proposed martial practice sprint sits after Sprint 5.
 
 All five answered. The two specs of section 5 are drafted (items.md
 version 2, sheets.md version 1). items.md version 2 accepted 2026-12-24
-20:02 ("Accept"); sheets.md waits on his acceptance.
+20:02 ("Accept"); sheets.md version 1 accepted 20:03 ("Accept").

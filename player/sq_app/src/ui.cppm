@@ -102,6 +102,8 @@ struct PlaySeen
     std::vector<std::string> drawer_tabs;
     /// the look pane's cards: each thing's name
     std::vector<std::string> inspect_cards;
+    /// how many of them have a picture
+    std::size_t inspect_pictures = 0;
     /// where window cells are drawn: (x, y) to the top
     /// left of the cell, on the stage
     std::function<
@@ -1298,6 +1300,36 @@ private:
     std::vector<std::pair<std::string, sq::gui::SelectableText *>> texts_;
 };
 
+/// A thing's small picture: its map sprite drawn larger,
+/// else its glyph (hud.md, section 5), by the play view.
+class ThingPicture final : public sq::gui::Drawable
+{
+public:
+    using Draw = std::function<void(Painter &, Rectangle)>;
+    explicit ThingPicture(Draw draw)
+        : draw_(std::move(draw))
+    {
+    }
+    [[nodiscard]] Size
+    minimum_size() const noexcept override
+    {
+        return {};
+    }
+    [[nodiscard]] sq::gui::Insets
+    content_insets() const noexcept override
+    {
+        return {};
+    }
+    void
+    draw(Painter &p, const Rectangle &r, Color /*tint*/) const override
+    {
+        draw_(p, r);
+    }
+
+private:
+    Draw draw_;
+};
+
 /// The look pane (hud.md, section 5; CDDA's look list): a
 /// tapped cell's things, each a squared Card, its name over
 /// its description, wrapped whole; Close at the top right.
@@ -1305,10 +1337,13 @@ class InspectView final : public sq::gui::Widget
 {
 public:
     using Closed = void (*)(void *context) noexcept;
+    /// A thing's picture from its "kind:id"; empty for none.
+    using Picture = std::function<sq::gui::DrawablePtr(std::string_view)>;
 
-    InspectView(void *context, Closed closed)
+    InspectView(void *context, Closed closed, Picture picture)
         : context_(context)
         , closed_(closed)
+        , picture_(std::move(picture))
     {
         title_ = &static_cast<sq::gui::Label &>(
             add_actor(std::make_unique<sq::gui::Label>("Look")));
@@ -1349,6 +1384,13 @@ public:
             {
                 card->set_lines({f[2]});
             }
+            if (f.size() > 3 && !f[3].empty())
+            {
+                if (sq::gui::DrawablePtr pic = picture_(f[3]))
+                {
+                    card->set_picture(std::move(pic));
+                }
+            }
             cards_.push_back(card.get());
             list_->add(std::move(card));
         }
@@ -1388,6 +1430,7 @@ public:
 private:
     void *context_;
     Closed closed_;
+    Picture picture_;
     sq::gui::Label *title_ = nullptr;
     sq::gui::Button *close_ = nullptr;
     sq::gui::ScrollPane *scroll_ = nullptr;
@@ -1590,6 +1633,8 @@ private:
     draw_hud(Painter &p, float ox, float oy) const;
     void
     draw_window_map(Painter &p, Rectangle r) const;
+    [[nodiscard]] sq::gui::DrawablePtr
+    picture_of(std::string_view kind_id) const;
     [[nodiscard]] std::string
     label(std::int32_t key, std::int32_t slot) const;
     [[nodiscard]] std::pair<std::int32_t, std::int32_t>
@@ -1851,7 +1896,8 @@ PlayView::make_controls()
         {
             static_cast<void>(
                 static_cast<PlayView *>(self)->stage_.telegraph().do_(keys::cancel));
-        })));
+        },
+        [this](std::string_view kind_id) { return picture_of(kind_id); })));
     inspect_->set_visible(false);
     label_controls();
 }
@@ -3111,6 +3157,33 @@ PlayView::draw_hud(Painter &p, float ox, float oy) const
     }
 }
 
+sq::gui::DrawablePtr
+PlayView::picture_of(std::string_view kind_id) const
+{
+    const auto colon = kind_id.find(':');
+    if (colon == std::string_view::npos)
+    {
+        return nullptr;
+    }
+    const std::string kind(kind_id.substr(0, colon));
+    const std::string_view id = kind_id.substr(colon + 1);
+    const auto it = names_.value.by_kind.find(kind);
+    if (it == names_.value.by_kind.end())
+    {
+        return nullptr;
+    }
+    for (std::uint32_t n = 0; n < it->second.size(); ++n)
+    {
+        if (it->second[n].full_id == id)
+        {
+            return std::make_shared<ThingPicture>(
+                [this, kind, n](Painter &p, Rectangle r)
+                { draw_cell_thing(p, kind, n, r, Color::white(), 0, 0); });
+        }
+    }
+    return nullptr;
+}
+
 void
 PlayView::draw_window_map(Painter &p, Rectangle r) const
 {
@@ -3421,6 +3494,7 @@ seen_play()
         for (const sq::gui::Card *c : v->inspect_view().cards())
         {
             out.inspect_cards.push_back(c->title());
+            out.inspect_pictures += c->picture() ? 1 : 0;
         }
     }
     {

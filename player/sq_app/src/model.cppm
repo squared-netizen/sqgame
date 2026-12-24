@@ -296,7 +296,7 @@ struct GameModel::Play
     std::int32_t choosing_key = -1;
     std::vector<TargetChoice> choices;
     std::size_t chosen = 0;
-    std::size_t log_at = 0;
+    std::uint64_t log_at = 0;
 #if defined(SQGAME_CONSOLE)
     Registry commands = debug_commands();
 #endif
@@ -724,7 +724,7 @@ GameModel::begin(
         p->session = std::move(*s);
     }
     p->session->set_window(window_w_, window_h_);
-    p->log_at = p->session->game().log.size();
+    p->log_at = p->session->game().log_end();
     play_ = std::move(p);
     log_lines_.clear();
     run_until_waiting();
@@ -1216,11 +1216,11 @@ GameModel::note_log()
 {
     Play &p = *play_;
     const Game &g = p.session->game();
-    for (; p.log_at < g.log.size(); ++p.log_at)
+    for (p.log_at = g.log_from(p.log_at); p.log_at < g.log_end(); ++p.log_at)
     {
         if (auto line = log_text(
                 g,
-                g.log[p.log_at],
+                g.log_at(p.log_at),
                 p.session->player_id()))
         {
             log_lines_.push_back(std::move(*line));

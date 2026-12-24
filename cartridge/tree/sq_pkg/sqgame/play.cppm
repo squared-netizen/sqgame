@@ -183,6 +183,7 @@ end_turn(Game &g)
         }
     }
     ++g.turn;
+    g.trim_log();
 }
 
 TurnReport

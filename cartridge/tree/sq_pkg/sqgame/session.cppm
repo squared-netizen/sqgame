@@ -292,7 +292,7 @@ private:
     std::optional<Act> pending_act_;
     std::int32_t rest_left_ = 0;
     std::set<WorldId> hostiles_at_start_;
-    std::size_t log_at_start_ = 0;
+    std::uint64_t log_at_start_ = 0;
 };
 
 /// Build a site's rows, beings and items on `g`'s map
@@ -1085,7 +1085,7 @@ Session::begin_activity(Doing d)
             }
         }
     }
-    log_at_start_ = g.log.size();
+    log_at_start_ = g.log_end();
 }
 
 void
@@ -1137,10 +1137,11 @@ Session::check_interrupts()
     }
     // Hurt: damage to it since the activity started, other
     // than a condition's own ticking.
-    for (std::size_t i = log_at_start_; i < g.log.size();
+    for (std::uint64_t i = g.log_from(log_at_start_);
+         i < g.log_end();
          ++i)
     {
-        const Event &e = g.log[i];
+        const Event &e = g.log_at(i);
         if (e.whom == player_
             && (e.kind == EventKind::damage
                 || e.kind == EventKind::hit))
@@ -1149,7 +1150,7 @@ Session::check_interrupts()
             return true;
         }
     }
-    log_at_start_ = g.log.size();
+    log_at_start_ = g.log_end();
     return false;
 }
 

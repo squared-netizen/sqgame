@@ -781,6 +781,10 @@ play; the debug console's commands show in sqIDE's Commands search; the
 game screen launches (Jesse, 2026-12-16: "another screen the game screen
 should launch"; whether that is its own window or a tab in sqIDE is
 question 1 of Sprint 5's research, docs/research/sprint5-test-play.md).
+Decided 2026-12-24 (Jesse, "Play window in sqIDE"): the game opens in a
+play window of sqIDE's own app, in a process of its own, as Godot's
+Android editor does. Specs: docs/specs/test-play.md, editor-link.md and
+sqgame-plugin.md (drafts).
 
 - Repos: sqIDE, sqgame (the plugin cartridge), squared (the extension
   plan's sprints).

@@ -57,6 +57,10 @@ constexpr Key<std::string_view, do_> export_file{
 /// a folder in shared storage for the crash log
 constexpr Key<std::string_view, do_> export_crash{
     "library.export_crash"};
+/// a folder in shared storage for the dead player
+/// character's record (death.md, section 2)
+constexpr Key<std::string_view, do_> export_life{
+    "game.export_life"};
 constexpr Key<void, do_> rescan{"library.scan"};
 
 // What the model says.
@@ -183,6 +187,10 @@ private:
     note_log();
     [[nodiscard]] std::string
     name_of_entity(Handle h) const;
+    /// The player character's life, a line each: the death
+    /// screen's and its export's (death.md, section 2).
+    [[nodiscard]] std::vector<std::string>
+    life_record();
 
     Library library_;
     std::unique_ptr<Play> play_;
@@ -297,6 +305,8 @@ struct GameModel::Play
     std::vector<TargetChoice> choices;
     std::size_t chosen = 0;
     std::uint64_t log_at = 0;
+    /// the death screen was asked for (once a game)
+    bool death_shown = false;
 #if defined(SQGAME_CONSOLE)
     Registry commands = debug_commands();
 #endif
@@ -597,6 +607,38 @@ GameModel::receive(Telegraph &t, const Received &r)
     if (to == keys::to_title.name())
     {
         end(t);
+        return;
+    }
+    if (to == keys::export_life.name())
+    {
+        // The record as text, with the last log lines: the
+        // file a player keeps or shares (death.md, section
+        // 2; a roguelike's morgue file).
+        const std::filesystem::path folder(
+            std::string(text_of(r)));
+        const std::vector<std::string> lines = life_record();
+        const Game &g = play_->session->game();
+        const std::filesystem::path file
+            = folder
+              / std::format(
+                  "sqgame-{}-day{}.txt",
+                  play_->campaign.empty() ? std::string("life")
+                                          : play_->campaign,
+                  g.turn / 86400 + 1);
+        std::ofstream out(file, std::ios::binary | std::ios::trunc);
+        for (const std::string &line : lines)
+        {
+            out << line << '\n';
+        }
+        out << "\nThe last of the log:\n";
+        for (const std::string &line : log_lines_)
+        {
+            out << "  " << line << '\n';
+        }
+        out.close();
+        say(t,
+            out ? "Exported " + file.filename().string()
+                : "Could not write " + file.string());
         return;
     }
     if (to == keys::command.name())
@@ -1234,6 +1276,108 @@ GameModel::note_log()
     }
 }
 
+std::vector<std::string>
+GameModel::life_record()
+{
+    Play &p = *play_;
+    Session &s = *p.session;
+    const Game &g = s.game();
+    const LifeStats &l = s.life();
+    const Handle pc = s.player();
+    std::vector<std::string> out;
+    const std::string who = species_name(g, pc);
+    const std::int64_t end = l.died_turn >= 0 ? l.died_turn : g.turn;
+    const std::int64_t lived = std::max<std::int64_t>(0, end - l.born_turn);
+    // The life (death.md, section 2; ours).
+    out.push_back(l.died_turn >= 0
+                      ? std::format("You died on {}.", game_date(l.died_turn))
+                      : std::format("You live, on {}.", game_date(g.turn)));
+    std::string cause;
+    if (l.died_turn >= 0)
+    {
+        if (l.killer_species != 0)
+        {
+            const Species &k = g.catalog.species(l.killer_species);
+            cause = "Killed by a " + (k.name.empty() ? k.id : k.name) + ".";
+        }
+        else if (l.last_damage_note == "bleed")
+        {
+            cause = "Bled to death.";
+        }
+        else
+        {
+            cause = "Died of your wounds.";
+        }
+        out.push_back(cause);
+    }
+    const auto count = [](std::int64_t n, std::string_view one)
+    {
+        return std::format("{} {}{}", n, one, n == 1 ? "" : "s");
+    };
+    out.push_back(std::format(
+        "A {}, alive {}, {} and {} of play.",
+        who,
+        count(lived / 86400, "day"),
+        count(lived / 3600 % 24, "hour"),
+        count(lived / 60 % 60, "minute")));
+    const Location at = s.where();
+    out.push_back(std::format(
+        "Last seen at {}, {} on storey {}.",
+        at.cell.x,
+        at.cell.y,
+        at.cell.z));
+    // The stats (ours).
+    out.push_back("");
+    std::string kills = std::format("Kills: {}", l.total_kills());
+    if (!l.kills.empty())
+    {
+        kills += " (";
+        bool first = true;
+        for (const auto &[species, n] : l.kills)
+        {
+            std::string name = "something";
+            if (species != 0)
+            {
+                const Species &k = g.catalog.species(species);
+                name = k.name.empty() ? k.id : k.name;
+            }
+            kills += std::format("{}{} {}", first ? "" : ", ", n, name);
+            first = false;
+        }
+        kills += ")";
+    }
+    out.push_back(kills + ".");
+    out.push_back(std::format(
+        "Attacks: {}, {} hit and {} missed.", l.attacks, l.hits, l.misses));
+    out.push_back(std::format(
+        "Damage dealt: {}. Damage taken: {}, from {} blows that landed.",
+        l.damage_dealt,
+        l.damage_taken,
+        l.hit_by));
+    out.push_back(std::format("Steps walked: {}.", l.steps));
+    // The world (Jesse: "world data"; what it holds is ours).
+    out.push_back("");
+    std::string campaign = p.campaign.empty() ? std::string("this campaign") : p.campaign;
+    for (const Installed &i : library_.cartridges())
+    {
+        if (i.manifest.id == p.campaign && !i.manifest.title.empty())
+        {
+            campaign = i.manifest.title;
+        }
+    }
+    out.push_back(std::format("The world: {}, {}.", campaign, game_date(g.turn)));
+    std::size_t living = 0;
+    for (const Handle h : g.store.with<Sheet>())
+    {
+        living += g.is_living(h) ? 1 : 0;
+    }
+    out.push_back(std::format(
+        "Beings alive in the world: {}. Cells you remembered: {}.",
+        living,
+        s.memory().count()));
+    return out;
+}
+
 std::string
 GameModel::name_of_entity(Handle h) const
 {
@@ -1252,7 +1396,15 @@ GameModel::publish(Telegraph &t)
     const auto bytes = write_view(v);
     put(t, view_snapshot, bytes);
     note_log();
+    // Counted as the log is read, so a long game's dropped
+    // events are counted first.
+    static_cast<void>(s.life());
     publish_info(t);
+    if (s.dead() && !play_->death_shown)
+    {
+        play_->death_shown = true;
+        open_screen(t, "death");
+    }
 }
 
 void
@@ -1369,6 +1521,14 @@ GameModel::publish_info(Telegraph &t)
             out += field(log_lines_[i]) + "\n";
         }
         out += "#date\n" + game_date(g.turn) + "\n";
+        if (s.dead())
+        {
+            out += "#death\n";
+            for (const std::string &line : life_record())
+            {
+                out += field(line) + "\n";
+            }
+        }
         if (!p.modes.empty())
         {
             const BindingSet &b = p.modes.current();

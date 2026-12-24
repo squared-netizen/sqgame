@@ -126,6 +126,8 @@ struct PlaySeen
     std::vector<std::string> inspect_cards;
     /// how many of them have a picture
     std::size_t inspect_pictures = 0;
+    /// the death pane's text, while it is open
+    std::string death_text;
     /// where window cells are drawn: (x, y) to the top
     /// left of the cell, on the stage
     std::function<
@@ -183,6 +185,21 @@ struct ConsoleScreen
     build(sq::gui::LayoutWriter &root);
 };
 #endif
+
+/// The death screen (death.md, section 2): the player
+/// character's life, stats and the world, an export, and the
+/// title. A pane over the play screen, which still follows the
+/// model, so going to the title closes it as the pause menu's
+/// Quit does.
+struct DeathPane
+{
+    static constexpr std::string_view name = "death";
+    static constexpr sq::gui::PanePlace place
+        = sq::gui::PanePlace::center;
+    static constexpr std::string_view title = "You died";
+    static void
+    build(sq::gui::LayoutWriter &root);
+};
 
 struct PausePane
 {
@@ -1370,6 +1387,148 @@ private:
 /// The look pane (hud.md, section 5; CDDA's look list): a
 /// tapped cell's things, each a squared Card, its name over
 /// its description, wrapped whole; Close at the top right.
+class DeathView;
+/// The death view on the stage now (tests read it); null once
+/// its pane closes.
+DeathView *live_death = nullptr;
+
+/// The death pane's body: the record (the model's "death"
+/// rows) as selectable text in a scroll, then Export stats and
+/// Title along the bottom, squared's widgets all.
+class DeathView final : public sq::gui::Widget
+{
+public:
+    explicit DeathView(sq::Stage &stage)
+        : stage_(stage)
+    {
+        auto scroll = std::make_unique<sq::gui::ScrollPane>();
+        auto text = std::make_unique<sq::gui::SelectableText>();
+        text_ = text.get();
+        scroll->set_content(std::move(text));
+        scroll_ = &static_cast<sq::gui::ScrollPane &>(
+            add_actor(std::move(scroll)));
+        export_ = &static_cast<sq::gui::Button &>(add_actor(
+            std::make_unique<sq::gui::Button>(
+                "Export stats", [this] { choose_folder(); })));
+        title_ = &static_cast<sq::gui::Button &>(add_actor(
+            std::make_unique<sq::gui::Button>(
+                "Title",
+                [this]
+                {
+                    static_cast<void>(
+                        stage_.telegraph().do_(keys::to_title));
+                })));
+    }
+
+    [[nodiscard]] Size
+    preferred_size(Painter & /*p*/, const Skin & /*s*/)
+        const override
+    {
+        return {600.0F, 400.0F};
+    }
+
+    DeathView(const DeathView &) = delete;
+    DeathView &
+    operator=(const DeathView &)
+        = delete;
+    ~DeathView() override
+    {
+        if (live_death == this)
+        {
+            live_death = nullptr;
+        }
+    }
+
+    [[nodiscard]] const std::string &
+    text() const
+    {
+        return text_->text();
+    }
+
+    void
+    act(double delta) override
+    {
+        Widget::act(delta);
+        if (const auto shot
+            = stage_.telegraph().snapshot(info_snapshot))
+        {
+            if (shot->sequence != info_.sequence)
+            {
+                info_.sequence = shot->sequence;
+                parse_info_into(
+                    info_.value,
+                    std::string_view(
+                        reinterpret_cast<const char *>(
+                            shot->bytes.data()),
+                        shot->bytes.size()));
+                std::string all;
+                for (const auto &row : info_.value.rows("death"))
+                {
+                    all += row.empty() ? std::string() : row[0];
+                    all += '\n';
+                }
+                if (all != text_->text())
+                {
+                    text_->set_text(std::move(all));
+                    invalidate_layout();
+                }
+            }
+        }
+    }
+
+    void
+    layout(Painter &painter, const Skin &skin) override
+    {
+        const Size e = export_->preferred_size(painter, skin);
+        const float row = std::max(e.height, 48.0F);
+        const float half = width() / 2.0F;
+        scroll_->set_bounds(0.0F, 0.0F, width(), std::max(0.0F, height() - row));
+        export_->set_bounds(0.0F, height() - row, half - 4.0F, row);
+        title_->set_bounds(half + 4.0F, height() - row, half - 4.0F, row);
+        for (sq::gui::Widget *w : {static_cast<sq::gui::Widget *>(scroll_),
+                                   static_cast<sq::gui::Widget *>(export_),
+                                   static_cast<sq::gui::Widget *>(title_)})
+        {
+            w->validate_layout(painter, skin);
+        }
+    }
+
+private:
+    void
+    choose_folder()
+    {
+        sq::FileDialogOptions o;
+        o.mode = sq::FileDialogMode::folder;
+        o.title = "Export your stats to";
+        o.chosen = [](void *c, std::string_view path) noexcept
+        {
+            if (!path.empty() && c != nullptr)
+            {
+                static_cast<void>(
+                    static_cast<sq::Stage *>(c)->telegraph().do_(
+                        keys::export_life, path));
+            }
+        };
+        o.context = &stage_;
+        static_cast<void>(sq::FileDialog::show(stage_, std::move(o)));
+    }
+
+    sq::Stage &stage_;
+    Follow<Info> info_;
+    sq::gui::ScrollPane *scroll_ = nullptr;
+    sq::gui::SelectableText *text_ = nullptr;
+    sq::gui::Button *export_ = nullptr;
+    sq::gui::Button *title_ = nullptr;
+};
+
+std::unique_ptr<sq::gui::Widget>
+make_death(sq::Stage &stage)
+{
+    auto view = std::make_unique<DeathView>(stage);
+    live_death = view.get();
+    return view;
+}
+
 class InspectView final : public sq::gui::Widget
 {
 public:
@@ -2649,6 +2808,10 @@ PlayView::open_screen(std::string_view s)
     {
         static_cast<void>(stage_.open<PausePane>());
     }
+    else if (s == "death")
+    {
+        static_cast<void>(stage_.open<DeathPane>());
+    }
     else if (s == "console")
     {
 #if defined(SQGAME_CONSOLE)
@@ -3705,6 +3868,12 @@ ConsoleScreen::build(sq::gui::LayoutWriter &root)
 #endif
 
 void
+DeathPane::build(sq::gui::LayoutWriter &root)
+{
+    root.add_custom("death_view").grow();
+}
+
+void
 PausePane::build(sq::gui::LayoutWriter &root)
 {
     root.add<sq::gui::Button>("Resume").fill_x().tap(
@@ -3811,6 +3980,10 @@ seen_play()
     out.info = v->info();
     out.drawer = static_cast<std::int32_t>(v->drawer());
     out.log_text = v->log_text();
+    if (live_death != nullptr)
+    {
+        out.death_text = live_death->text();
+    }
     if (v->inspect_view().visible())
     {
         for (const sq::gui::Card *c : v->inspect_view().cards())
@@ -3881,6 +4054,8 @@ install(sq::App &app)
     static_cast<void>(stage.add<CartridgesScreen>());
     static_cast<void>(stage.add<PlayScreen>());
     static_cast<void>(stage.add<PausePane>());
+    static_cast<void>(stage.add<DeathPane>());
+    static_cast<void>(stage.custom("death_view", make_death));
     static_cast<void>(stage.custom("play", make_play));
 #if defined(SQGAME_CONSOLE)
     static_cast<void>(stage.add<ConsoleScreen>());

@@ -341,4 +341,15 @@ be changed in play.
     squared's `Card::set_picture` (squared PR 281): the thing's map tile,
     or its glyph, for whatever the map draws (terrain, furniture and the
     rest the names table holds).
+63. **The console on squared's tui** (Jesse, 2026-12-23: "roll our own in
+    app console out of squared tui"): the debug build's console is a screen
+    of its own: the Console's lines drawn into a `sq::tui::Screen` as large
+    as the view holds (newest at the foot, long lines wrapped, warnings
+    amber, errors red), shown by squared's new `sq::code::CellView` (squared
+    PR 282) in JetBrains Mono NL (SIL OFL 1.1, as sqterm ships it, in the
+    debug build's assets only), so its text follows the UI's zoom and a
+    pinch, which is kept. A text field and Run take a command; Close at the
+    foot goes back to play. The same commands run, and the bridge (`sqmake
+    console`) is unchanged. sq.tui's sources come from the squared clone the
+    build uses (`player/sq/build/package_squared_tui.lua`).
 

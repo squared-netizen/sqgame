@@ -118,7 +118,8 @@ allocation counter, idle and walking.
    squared's widgets: messages,
    drawers with bottom tabs, inspect cards, bars; bigger default zoom
    (cells of 48 logical units, pinch from 24 to 96).
-3. sqgame: the console on tui through `ScreenView`.
+3. sqgame: the console on tui through squared's `CellView` (the plan's
+   `ScreenView`; decision 63, done).
 4. sqgame: the allocation test, and frame, load and save times in the log
    for the measurements.
 5. Jesse plays it on the phone and measures.

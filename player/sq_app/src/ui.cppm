@@ -23,6 +23,11 @@ import sq.stage;
 #if defined(SQGAME_CONSOLE) || defined(ANDROID)
 import sq.console;
 #endif
+#if defined(SQGAME_CONSOLE)
+import sq.code;
+import sq.term;
+import sq.tui;
+#endif
 import sqgame;
 import sqgame.player.library;
 import sqgame.player.model;
@@ -47,6 +52,13 @@ paths_of(sq::Stage &stage);
 /// the model, their answers printed back (commands.md).
 void
 connect_console(sq::console::Console &console);
+
+/// The console screen's text as shown, a row a line, and
+/// its CellView's columns; empty when it is not up (tests).
+[[nodiscard]] std::string
+console_text();
+[[nodiscard]] std::uint16_t
+console_columns();
 #endif
 
 /// The model's info snapshot, read: sections of rows of
@@ -150,6 +162,18 @@ struct PlayScreen
     build(sq::gui::LayoutWriter &root);
 };
 
+#if defined(SQGAME_CONSOLE)
+/// The debug build's console (player-ui-on-squared.md): the
+/// Console's lines drawn into a tui Screen, shown in squared's
+/// CellView so its text zooms; typed in a text field.
+struct ConsoleScreen
+{
+    static constexpr std::string_view name = "console";
+    static void
+    build(sq::gui::LayoutWriter &root);
+};
+#endif
+
 struct PausePane
 {
     static constexpr std::string_view name = "pause";
@@ -206,6 +230,8 @@ struct Kept
 #if defined(SQGAME_CONSOLE)
     sq::console::Console *console = nullptr;
     std::int64_t console_seq = 0;
+    /// the console's text size, kept as a pinch leaves it
+    float console_font = 18.0F;
 #endif
     /// what an export dialog is exporting
     std::string exporting;
@@ -1439,6 +1465,222 @@ private:
     std::vector<std::vector<std::string>> shown_;
 };
 
+#if defined(SQGAME_CONSOLE)
+class ConsoleView;
+/// The console view on the stage now (tests read it).
+ConsoleView *live_console = nullptr;
+
+/// The console's view: its lines in a tui Screen as large as
+/// the CellView holds, newest at the foot, long lines
+/// wrapped; a text field and Run below (the screen's Close
+/// under them).
+class ConsoleView final : public sq::gui::Widget
+{
+public:
+    explicit ConsoleView(sq::Stage &stage)
+        : stage_(stage)
+    {
+        // The process's glyphs, made the first time (on the UI
+        // thread), kept while screens come and go.
+        static std::unique_ptr<sq::code::FontGlyphs> glyphs;
+        if (glyphs == nullptr && stage.files() != nullptr)
+        {
+            glyphs = std::make_unique<sq::code::FontGlyphs>(
+                *stage.files(),
+                sq::code::FontFiles{
+                    .regular = "fonts/JetBrainsMonoNL-Regular.ttf",
+                    .bold = "fonts/JetBrainsMonoNL-Bold.ttf",
+                    .symbols = {}});
+        }
+        auto cells = std::make_unique<sq::code::CellView>();
+        cells->set_glyphs(glyphs.get(), std::max(1.0F, stage.pixels_per_unit()));
+        cells->set_font_size(kept().console_font);
+        cells->set_on_zoom(
+            [](void *, float size) noexcept { kept().console_font = size; },
+            nullptr);
+        cells_ = &static_cast<sq::code::CellView &>(add_actor(std::move(cells)));
+        auto field = std::make_unique<sq::gui::TextField>();
+        field->set_on_commit(
+            [](void *self, sq::gui::TextField &) noexcept { static_cast<ConsoleView *>(self)->run(); },
+            this);
+        field_ = &static_cast<sq::gui::TextField &>(add_actor(std::move(field)));
+        run_ = &static_cast<sq::gui::Button &>(add_actor(
+            std::make_unique<sq::gui::Button>("Run", [this] { run(); })));
+    }
+
+    /// What it shows now, a line a row (tests read it).
+    [[nodiscard]] std::string
+    shown() const
+    {
+        std::string out;
+        for (std::uint16_t r = 0; r < screen_.rows(); ++r)
+        {
+            for (const sq::term::Cell &c : screen_.row(r))
+            {
+                if (c.code != 0 && !c.flags.wide_tail)
+                {
+                    char buf[4];
+                    const char32_t u = c.code;
+                    std::size_t n = 0;
+                    if (u < 0x80)
+                    {
+                        buf[n++] = static_cast<char>(u);
+                    }
+                    else
+                    {
+                        buf[n++] = '?';
+                    }
+                    out.append(buf, n);
+                }
+            }
+            out += '\n';
+        }
+        return out;
+    }
+    [[nodiscard]] sq::gui::TextField &
+    field()
+    {
+        return *field_;
+    }
+    [[nodiscard]] std::uint16_t
+    columns() const
+    {
+        return screen_.columns();
+    }
+    ~ConsoleView() override
+    {
+        if (live_console == this)
+        {
+            live_console = nullptr;
+        }
+    }
+
+    void
+    layout(Painter &painter, const Skin &skin) override
+    {
+        const Size b = run_->preferred_size(painter, skin);
+        const float row = std::max(b.height, 48.0F);
+        const float bw = std::max(b.width + 24.0F, 96.0F);
+        cells_->set_bounds(0.0F, 0.0F, width(), std::max(0.0F, height() - row));
+        field_->set_bounds(0.0F, height() - row, std::max(0.0F, width() - bw), row);
+        run_->set_bounds(width() - bw, height() - row, bw, row);
+        for (sq::gui::Widget *w : {static_cast<sq::gui::Widget *>(cells_),
+                                   static_cast<sq::gui::Widget *>(field_),
+                                   static_cast<sq::gui::Widget *>(run_)})
+        {
+            w->validate_layout(painter, skin);
+        }
+        redraw();
+    }
+
+    void
+    act(double delta) override
+    {
+        Widget::act(delta);
+        const sq::console::Console *c = kept().console;
+        const std::size_t lines = c != nullptr ? c->lines().size() : 0;
+        const std::uint64_t dropped = c != nullptr ? c->lines().dropped() : 0;
+        if (lines != seen_lines_ || dropped != seen_dropped_
+            || cells_->columns_that_fit() != screen_.columns()
+            || cells_->rows_that_fit() != screen_.rows())
+        {
+            redraw();
+        }
+    }
+
+    void
+    paint(Painter &p, const Skin &s, float x, float y) const override
+    {
+        p.fill_rectangle(Rectangle{x, y, width(), height()}, s.surface);
+    }
+
+private:
+    void
+    run()
+    {
+        sq::console::Console *c = kept().console;
+        const std::string line = field_->text();
+        if (c == nullptr || line.empty())
+        {
+            return;
+        }
+        c->print("> " + line);
+        c->run(line);
+        field_->set_text("");
+        redraw();
+    }
+
+    /// The Screen made again: as many columns and rows as fit,
+    /// the newest lines at the foot.
+    void
+    redraw()
+    {
+        const std::uint16_t cols = cells_->columns_that_fit();
+        const std::uint16_t rows = cells_->rows_that_fit();
+        if (cols != screen_.columns() || rows != screen_.rows())
+        {
+            screen_.resize(cols, rows);
+        }
+        screen_.clear();
+        const sq::console::Console *c = kept().console;
+        seen_lines_ = c != nullptr ? c->lines().size() : 0;
+        seen_dropped_ = c != nullptr ? c->lines().dropped() : 0;
+        if (c != nullptr)
+        {
+            // Every line split into rows of `cols`, the last
+            // `rows` of them drawn.
+            std::vector<std::pair<std::string_view, sq::console::Level>> wrapped;
+            for (const sq::console::Line line : c->lines())
+            {
+                std::string_view rest = line.text;
+                do
+                {
+                    const std::size_t n = std::min<std::size_t>(rest.size(), cols);
+                    wrapped.emplace_back(rest.substr(0, n), line.level);
+                    rest.remove_prefix(n);
+                } while (!rest.empty());
+            }
+            const std::size_t from = wrapped.size() > rows ? wrapped.size() - rows : 0;
+            for (std::size_t i = from; i < wrapped.size(); ++i)
+            {
+                sq::tui::Style style;
+                if (wrapped[i].second == sq::console::Level::error)
+                {
+                    style.foreground = sq::tui::rgb(0xE65050);
+                }
+                else if (wrapped[i].second == sq::console::Level::warning)
+                {
+                    style.foreground = sq::tui::rgb(0xFFB02E);
+                }
+                screen_.put(0, static_cast<std::uint16_t>(i - from), wrapped[i].first, style);
+            }
+        }
+        cells_->set_rows(
+            {screen_.columns(),
+             screen_.rows(),
+             &screen_,
+             [](const void *self, std::uint16_t r)
+             { return static_cast<const sq::tui::Screen *>(self)->row(r); }});
+    }
+
+    sq::Stage &stage_;
+    sq::code::CellView *cells_ = nullptr;
+    sq::gui::TextField *field_ = nullptr;
+    sq::gui::Button *run_ = nullptr;
+    sq::tui::Screen screen_{1, 1};
+    std::size_t seen_lines_ = 0;
+    std::uint64_t seen_dropped_ = 0;
+};
+
+std::unique_ptr<sq::gui::Widget>
+make_console(sq::Stage &stage)
+{
+    auto view = std::make_unique<ConsoleView>(stage);
+    live_console = view.get();
+    return view;
+}
+#endif
+
 class PlayView;
 /// The play view on the stage now (tests read it).
 PlayView *live_play = nullptr;
@@ -2398,10 +2640,9 @@ PlayView::open_screen(std::string_view s)
     else if (s == "console")
     {
 #if defined(SQGAME_CONSOLE)
-        if (kept().console != nullptr)
-        {
-            kept().console->show();
-        }
+        // Its own screen, on squared's tui and CellView, so
+        // its text zooms (player-ui-on-squared.md).
+        static_cast<void>(stage_.push<ConsoleScreen>());
 #endif
     }
 }
@@ -3382,6 +3623,17 @@ PlayScreen::build(sq::gui::LayoutWriter &root)
     root.add_custom("play").grow();
 }
 
+#if defined(SQGAME_CONSOLE)
+void
+ConsoleScreen::build(sq::gui::LayoutWriter &root)
+{
+    root.add_custom("console_view").grow();
+    root.row();
+    root.add<sq::gui::Button>("Close").fill_x().tap(
+        sq::gui::Navigate::back);
+}
+#endif
+
 void
 PausePane::build(sq::gui::LayoutWriter &root)
 {
@@ -3560,6 +3812,10 @@ install(sq::App &app)
     static_cast<void>(stage.add<PlayScreen>());
     static_cast<void>(stage.add<PausePane>());
     static_cast<void>(stage.custom("play", make_play));
+#if defined(SQGAME_CONSOLE)
+    static_cast<void>(stage.add<ConsoleScreen>());
+    static_cast<void>(stage.custom("console_view", make_console));
+#endif
     static_cast<void>(stage.custom("watch", make_watch));
     static_cast<void>(
         stage.custom("watch_title", make_watch_title));
@@ -3662,6 +3918,18 @@ forward(
 }
 
 } // namespace
+
+std::string
+console_text()
+{
+    return live_console != nullptr ? live_console->shown() : std::string();
+}
+
+std::uint16_t
+console_columns()
+{
+    return live_console != nullptr ? live_console->columns() : 0;
+}
 
 void
 connect_console(sq::console::Console &console)

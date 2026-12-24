@@ -66,8 +66,15 @@ if root then
   -- squared's null graphics: the app driven by its tests as the phone
   -- would (player-app.md, section 10). main.cpp, the Android entry, stays
   -- out; the test gives squared_main.
-  local player = library{name = "sqgame_player", srcs = glob("player/sq_app/src/*.cppm"),
-                         deps = {engine, squared.all, squared.settings, squared.dialogs},
+  -- The debug console is a tui program (sq.tui, squared's package beside
+  -- its core) shown in sq.code's CellView (player-ui-on-squared.md).
+  local tui = root .. "/../../../package.squared-tui/tree/sq_pkg/squared_tui"
+  local player_srcs = glob("player/sq_app/src/*.cppm")
+  for _, f in ipairs(glob(tui .. "/*.cppm")) do player_srcs[#player_srcs + 1] = f end
+  for _, f in ipairs(glob(tui .. "/src/*.cpp")) do player_srcs[#player_srcs + 1] = f end
+  local player = library{name = "sqgame_player", srcs = player_srcs,
+                         deps = {engine, squared.all, squared.settings, squared.dialogs, squared.code,
+                                 squared.term},
                          flags = engine_flags, default = false}
   engine_tests[#engine_tests + 1] = exe{name = "test/player_test", srcs = {"test/player_test.cpp"},
                                         deps = {player}, flags = engine_flags, default = false}

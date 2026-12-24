@@ -80,10 +80,20 @@ struct Info
     {
         return sections.contains(name);
     }
+
+    /// The sections filled by the parse under way, and how
+    /// many rows of each; kept so a parse allocates nothing.
+    std::vector<std::pair<std::vector<std::vector<std::string>> *, std::size_t>> filling;
 };
 
 [[nodiscard]] Info
 parse_info(std::string_view text);
+
+/// parse_info into `out`, reusing its storage: once a turn's
+/// info has been seen in this shape (the same sections, rows
+/// and fields), parsing it again allocates nothing.
+void
+parse_info_into(Info &out, std::string_view text);
 
 /// What the play view shows now, for tests: where it is
 /// on the stage, its parts by name, the cell size, the
@@ -751,7 +761,8 @@ public:
             if (shot->sequence != info_.sequence)
             {
                 info_.sequence = shot->sequence;
-                info_.value = parse_info(
+                parse_info_into(
+                    info_.value,
                     std::string_view(
                         reinterpret_cast<const char *>(
                             shot->bytes.data()),
@@ -2479,7 +2490,8 @@ PlayView::act(double delta)
         if (shot->sequence != info_.sequence)
         {
             info_.sequence = shot->sequence;
-            info_.value = parse_info(
+            parse_info_into(
+                info_.value,
                 std::string_view(
                     reinterpret_cast<const char *>(
                         shot->bytes.data()),
@@ -3529,21 +3541,79 @@ Info
 parse_info(std::string_view text)
 {
     Info out;
-    std::vector<std::vector<std::string>> *at = nullptr;
-    for (const auto &line : split(text, '\n'))
+    parse_info_into(out, text);
+    return out;
+}
+
+void
+parse_info_into(Info &out, std::string_view text)
+{
+    out.filling.clear();
+    std::pair<std::vector<std::vector<std::string>> *, std::size_t> *at = nullptr;
+    std::size_t start = 0;
+    while (start <= text.size())
     {
+        const std::size_t end = std::min(text.find('\n', start), text.size());
+        const std::string_view line = text.substr(start, end - start);
+        start = end + 1;
         if (line.starts_with('#'))
         {
-            at = &out.sections[line.substr(1)];
+            const std::string_view name = line.substr(1);
+            auto it = out.sections.find(name);
+            if (it == out.sections.end())
+            {
+                it = out.sections.emplace(std::string(name), std::vector<std::vector<std::string>>{})
+                         .first;
+            }
+            auto *rows = &it->second;
+            at = nullptr;
+            for (auto &f : out.filling)
+            {
+                at = f.first == rows ? &f : at;
+            }
+            if (at == nullptr)
+            {
+                at = &out.filling.emplace_back(rows, std::size_t{0});
+            }
             continue;
         }
         if (at == nullptr || line.empty())
         {
             continue;
         }
-        at->push_back(split(line, '\t'));
+        auto &rows = *at->first;
+        if (at->second == rows.size())
+        {
+            rows.emplace_back();
+        }
+        std::vector<std::string> &fields = rows[at->second++];
+        const auto count = static_cast<std::size_t>(std::count(line.begin(), line.end(), '\t')) + 1;
+        if (fields.size() != count)
+        {
+            fields.resize(count);
+        }
+        std::size_t from = 0;
+        for (std::string &field : fields)
+        {
+            const std::size_t to = std::min(line.find('\t', from), line.size());
+            field.assign(line.substr(from, to - from));
+            from = to + 1;
+        }
     }
-    return out;
+    // A section not sent this time is gone (has() says so);
+    // the others keep only this parse's rows.
+    std::erase_if(out.sections, [&out](auto &section)
+    {
+        for (const auto &f : out.filling)
+        {
+            if (f.first == &section.second)
+            {
+                section.second.resize(f.second);
+                return false;
+            }
+        }
+        return true;
+    });
 }
 
 void

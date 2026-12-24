@@ -759,7 +759,10 @@ hand, the game loop.
   9.9 MB), 21.7 MB swapped out. Allocations over 4,795 frames: 603,111
   (49.6 MB in all), at most 16,206 in one frame; operator new holds
   2.2 MB (peak 8.2 MB). Release APK: 4.6 MB, nearly all of it the
-  library. Still to measure: frame and turn time, start, load and save
+  library. Death (Jesse, 2026-12-24): a death screen with the life's
+  stats, world data and an export of the play stats, then the title with
+  the save kept (`docs/specs/death.md`); successor play is Sprint 9.
+  Still to measure: frame and turn time, start, load and save
   times (the HUD rebuild on squared widgets logs them,
   `docs/plans/player-ui-on-squared.md`), and GL memory.
 
@@ -823,6 +826,11 @@ inspector and history browser in the debug console.
   suspects another, as in the notes) runs, tests check that each agent's
   trust changes for the right reasons, and the inspector shows why.
 - from Jesse: use Dwarf fortress as inspiration.
+- Successor play (Jesse, 2026-12-24: "Play on as a successor", then
+  "Successor in Sprint 9"): when the player character dies, play goes on
+  as a successor tied to them, the relationships here deciding who; what
+  passes to them and the other open questions are in
+  `docs/specs/death.md`, section 3. Sprint 4 has the death screen only.
 
 ### Sprint 10: The behaviour VM and training
 

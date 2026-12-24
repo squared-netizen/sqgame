@@ -559,6 +559,48 @@ items()
     CHECK(
         can(g, a.act(Verb::wear, n, vest3)).reason
         == Reason::layer_taken);
+
+    // Costs by the item (Jesse, 2026-12-24, CDDA's way):
+    // picking up a pipe takes less than a turn; a jacket put
+    // on is an activity over turns, worn when it ends.
+    {
+        const Handle p = a.human(20, 20, 1);
+        const Handle floor_pipe = g.spawn_item(
+            num("item", "pipe"),
+            on_grid(a.grid, TileAbs{20, 20, 0}));
+        const ActCheck up = can(g, a.act(Verb::pick_up, p, floor_pipe));
+        CHECK(up.ok());
+        CHECK_EQ(up.cost, 67);
+        CHECK(up.cost < g.budget(p));
+        const Handle jacket = g.spawn_item(
+            num("item", "jacket.padded"),
+            held(PlaceKind::carried, g.store.id(p)));
+        const ActCheck on = can(g, a.act(Verb::wear, p, jacket));
+        CHECK(on.ok() && on.activity);
+        CHECK(on.cost > g.budget(p));
+        const Result started = submit(g, a.act(Verb::wear, p, jacket));
+        CHECK(!started.refused && !started.done);
+        const auto worn = [&]
+        {
+            for (const Held &x : g.store.held_by(p))
+            {
+                if (x.what == jacket)
+                {
+                    return x.how == PlaceKind::worn;
+                }
+            }
+            return false;
+        };
+        CHECK(!worn());
+        for (int turn = 0; turn < 5 && !worn(); ++turn)
+        {
+            begin_turn(g, p);
+        }
+        CHECK(worn());
+        // Off again, at the top of a turn: half as long.
+        begin_turn(g, p);
+        CHECK(can(g, a.act(Verb::take_off, p, jacket)).cost == on.cost / 2);
+    }
 }
 
 void

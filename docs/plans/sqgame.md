@@ -773,6 +773,14 @@ hand, the game loop.
   the snapshot out, and each 600 frames' mean and worst interval with
   the count over 33 ms. On the host test, a new game takes 10 ms, a
   load 5 ms, a save 2 to 4 ms and an act 155 to 261 us on average.
+- Interface suggestions (Jesse, 2026-12-24): one attack button with
+  options over it, targeting on the move pad, numbers for HP, PDC, SDC
+  and DR, AP under the clock (a tap opens a calendar), a wielded item
+  window, inspect cards with action buttons. Tasks and questions:
+  `docs/plans/interface-suggestions.md`. The interface parts finish
+  Sprint 4; trained maneuvers, combos and injury from untrained blows go
+  to a proposed new sprint, "Martial training and combos", after
+  Sprint 5.
 
 ### Sprint 5: The editor runs the game
 

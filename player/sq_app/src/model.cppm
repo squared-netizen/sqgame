@@ -62,6 +62,12 @@ constexpr Key<std::string_view, do_> export_crash{
 constexpr Key<std::string_view, do_> export_life{
     "game.export_life"};
 constexpr Key<void, do_> rescan{"library.scan"};
+/// the attack window (Jesse, 2026-12-24): its line `i`
+/// thrown at the aimed cell
+constexpr Key<std::int64_t, do_> attack_pick{"game.attack_pick"};
+/// the attack window's Move: the pad moves the player
+/// character again
+constexpr Key<void, do_> aim_off{"game.aim_off"};
 
 // What the model says.
 constexpr Key<bool, state> playing{"game.playing"};
@@ -169,6 +175,8 @@ private:
     on_key(sq::messaging::Telegraph &t, std::int64_t code);
     void
     on_pad(sq::messaging::Telegraph &t, std::int64_t code);
+    void
+    on_attack_pick(sq::messaging::Telegraph &t, std::int64_t i);
     void
     on_tap(sq::messaging::Telegraph &t, std::int64_t code);
     void
@@ -329,6 +337,10 @@ struct GameModel::Play
     std::int32_t choosing_key = -1;
     std::vector<TargetChoice> choices;
     std::size_t chosen = 0;
+    /// aiming an attack: the target square, which the pad
+    /// moves (Jesse, 2026-12-24: "it should repurpose the
+    /// movepad")
+    std::optional<TileAbs> aim;
     std::uint64_t log_at = 0;
     /// the death screen was asked for (once a game)
     bool death_shown = false;
@@ -481,7 +493,7 @@ GameModel::receive(Telegraph &t, const Received &r)
     // act, the others' turns, the view), each 50 acts.
     if (play_
         && (to == keys::pad.name() || to == keys::key.name()
-            || to == keys::tap.name()))
+            || to == keys::tap.name() || to == keys::attack_pick.name()))
     {
         const auto began = Clock::now();
         handle(t, r);
@@ -704,11 +716,18 @@ GameModel::handle(Telegraph &t, const Received &r)
         return;
     }
     Session &s = *play_->session;
+    if (to == keys::aim_off.name())
+    {
+        play_->aim.reset();
+        publish(t);
+        return;
+    }
     if (to == keys::cancel.name())
     {
         play_->choosing.clear();
         play_->choices.clear();
         play_->inspected.reset();
+        play_->aim.reset();
         if (s.doing() != Doing::nothing)
         {
             s.stop();
@@ -729,7 +748,11 @@ GameModel::handle(Telegraph &t, const Received &r)
         publish(t);
         return;
     }
-    if (to == keys::key.name())
+    if (to == keys::attack_pick.name())
+    {
+        on_attack_pick(t, r.telegram.as_integer());
+    }
+    else if (to == keys::key.name())
     {
         on_key(t, r.telegram.as_integer());
     }
@@ -1151,6 +1174,36 @@ GameModel::do_action(
                 + " comes in a later sprint");
         return;
     }
+    if (name == "attack")
+    {
+        // The attack window over the interact key: the pad
+        // moves the target square; the window's attacks are
+        // thrown at it; Attack again (or Move) goes back to
+        // moving (Jesse, 2026-12-24).
+        if (p.aim)
+        {
+            p.aim.reset();
+            publish(t);
+            return;
+        }
+        Session &s = *p.session;
+        TileAbs at = s.where().cell + headings[static_cast<std::size_t>(s.game().store.place(s.player()).facing & 7)];
+        const auto c = choices(s, *a);
+        for (const TargetChoice &x : c)
+        {
+            if (x.valid && x.what != 0 && s.game().is_living(s.game().store.find(x.what))
+                && s.game().hostile(s.player(), s.game().store.find(x.what)))
+            {
+                at = x.cell;
+                break;
+            }
+        }
+        p.aim = at;
+        p.choosing.clear();
+        p.choices.clear();
+        publish(t);
+        return;
+    }
     const bool targeted
         = a->target == TargetKind::being
           || a->target == TargetKind::held
@@ -1206,7 +1259,23 @@ GameModel::on_pad(Telegraph &t, std::int64_t code)
     p.inspected.reset();
     if (code == -1)
     {
+        // Wait stays wait while aiming: "a tactical choice".
         after_act(t, perform(*p.session, "wait"));
+        return;
+    }
+    if (p.aim && code >= 0 && code < 8)
+    {
+        // Aiming: a press moves the target square a cell,
+        // as far as the player character can see (the
+        // window's edge at most).
+        const TileAbs next = *p.aim + headings[static_cast<std::size_t>(code)];
+        const TileAbs here = p.session->where().cell;
+        if (std::abs(next.x - here.x) <= std::max(1, window_w_ / 2)
+            && std::abs(next.y - here.y) <= std::max(1, window_h_ / 2))
+        {
+            p.aim = next;
+        }
+        publish(t);
         return;
     }
     if (code == -2)
@@ -1250,6 +1319,13 @@ GameModel::on_tap(Telegraph &t, std::int64_t code)
         corner.x + wx,
         corner.y + wy,
         corner.z};
+    if (p.aim)
+    {
+        // Aiming: a tap puts the target square there.
+        p.aim = TileAbs{cell.x, cell.y, s.where().cell.z};
+        publish(t);
+        return;
+    }
     if (!p.choosing.empty())
     {
         // A tap on a target chooses it.
@@ -1283,6 +1359,32 @@ GameModel::on_tap(Telegraph &t, std::int64_t code)
     }
     p.inspected = cell;
     publish(t);
+}
+
+void
+GameModel::on_attack_pick(Telegraph &t, std::int64_t i)
+{
+    Play &p = *play_;
+    if (!p.aim)
+    {
+        return;
+    }
+    auto options = attack_options(*p.session, *p.aim);
+    if (i < 0 || static_cast<std::size_t>(i) >= options.size())
+    {
+        publish(t);
+        return;
+    }
+    const AttackOption &o = options[static_cast<std::size_t>(i)];
+    if (!o.valid)
+    {
+        say(t, std::string(name_of(o.reason)));
+        publish(t);
+        return;
+    }
+    // Thrown at once; the window stays, so blows follow one
+    // another to the end of the action points.
+    after_act(t, p.session->act(o.act));
 }
 
 void
@@ -1668,6 +1770,19 @@ GameModel::publish_info(Telegraph &t)
                 out += local(c.cell) + "\t"
                        + (c.valid ? "1" : "0") + "\t"
                        + field(what) + "\n";
+            }
+        }
+        if (p.aim)
+        {
+            // The target square and the attack window's lines:
+            // label, action points, 1 when it can be thrown,
+            // and why not.
+            out += "#aim\n" + local(*p.aim) + "\n#attacks\n";
+            for (const AttackOption &o : attack_options(s, *p.aim))
+            {
+                out += field(o.label) + "\t" + std::to_string(o.cost) + "\t"
+                       + (o.valid ? "1" : "0") + "\t"
+                       + field(o.valid ? std::string() : std::string(name_of(o.reason))) + "\n";
             }
         }
         if (p.inspected)

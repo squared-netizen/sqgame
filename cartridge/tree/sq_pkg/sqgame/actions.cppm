@@ -111,6 +111,31 @@ perform(
 Answer
 perform(Session &s, std::string_view name);
 
+/// One attack a being can make now at a cell: the attack
+/// window's line (Jesse, 2026-12-24: "What the options the
+/// user is presented with depends on what the pc has
+/// equiped, what stance they are in etc.").
+struct AttackOption
+{
+    /// what the window shows ("Fist", "Power kick", "Fire")
+    std::string label;
+    Act act;
+    /// its action points
+    std::int32_t cost = 0;
+    /// the verb's check passes at that cell now
+    bool valid = false;
+    Reason reason = Reason::none;
+};
+
+/// The player character's attacks at a cell: the wielded
+/// weapon's (or the first natural attack), each other natural
+/// attack, each as a power attack too, and a shot when a
+/// ranged weapon is wielded. Each is checked against what is
+/// in the cell: a being, else a thing, else the cell itself
+/// (a smash).
+[[nodiscard]] std::vector<AttackOption>
+attack_options(Session &s, TileAbs at);
+
 } // namespace sqgame
 
 namespace sqgame
@@ -446,6 +471,121 @@ attack_choices(
 }
 
 } // namespace
+
+std::vector<AttackOption>
+attack_options(Session &s, TileAbs at)
+{
+    std::vector<AttackOption> out;
+    Game &g = s.game();
+    const Handle pc = s.player();
+    const Location here = s.where();
+    // What is struck: a living being, else an item, else the
+    // cell (its furniture or terrain).
+    WorldId being = 0;
+    WorldId thing = 0;
+    for (const Handle h : g.store.at(here.grid, at))
+    {
+        if (h == pc || g.store.place(h).kind != PlaceKind::grid)
+        {
+            continue;
+        }
+        if (g.is_living(h))
+        {
+            being = g.store.id(h);
+        }
+        else if (thing == 0 && g.store.get<Item>(h) != nullptr)
+        {
+            thing = g.store.id(h);
+        }
+    }
+    const auto capital = [](std::string n)
+    {
+        if (!n.empty() && n[0] >= 'a' && n[0] <= 'z')
+        {
+            n[0] = static_cast<char>(n[0] - 'a' + 'A');
+        }
+        return n;
+    };
+    const auto check = [&](AttackOption o)
+    {
+        const ActCheck k = can(g, o.act);
+        o.cost = k.cost;
+        o.valid = k.ok();
+        o.reason = k.reason;
+        if (k.reason == Reason::not_enough_points)
+        {
+            // As choices() does: valid if a whole turn's
+            // points would do; it runs at the next turn.
+            ActorState *st = g.store.get<ActorState>(pc);
+            const std::int32_t left = st->points;
+            st->points = g.budget(pc);
+            const ActCheck whole = can(g, o.act);
+            o.valid = whole.ok();
+            o.cost = whole.cost;
+            st->points = left;
+        }
+        out.push_back(std::move(o));
+    };
+    const auto melee = [&](std::string label, std::int32_t natural, bool power)
+    {
+        AttackOption o;
+        o.label = power ? "Power " + label : capital(std::move(label));
+        o.act = base(s, Verb::attack);
+        o.act.target = being != 0 ? being : thing;
+        o.act.point = at;
+        o.act.maneuver.natural = natural;
+        if (power)
+        {
+            o.act.maneuver.kind = ManeuverKind::power;
+        }
+        check(std::move(o));
+    };
+    const Handle w = g.wielded(pc);
+    const ItemType *wt = w ? g.item_of(w) : nullptr;
+    const Species *sp = g.species_of(pc);
+    // The weapon's blow, or the first natural attack's.
+    std::string main = "strike";
+    if (wt != nullptr && wt->melee)
+    {
+        main = wt->name;
+    }
+    else if (sp != nullptr && !sp->natural_attacks.empty())
+    {
+        main = sp->natural_attacks.front().name;
+    }
+    const bool armed = wt != nullptr && wt->melee.has_value();
+    melee(main, armed ? -1 : 0, false);
+    // The other natural attacks (a kick), whatever is held.
+    if (sp != nullptr)
+    {
+        for (std::size_t i = armed ? 0 : 1; i < sp->natural_attacks.size(); ++i)
+        {
+            melee(sp->natural_attacks[i].name, static_cast<std::int32_t>(i), false);
+        }
+    }
+    // Each as a power attack: three times the stamina for
+    // double the damage (Jesse, 2026-12-23).
+    melee(main, armed ? -1 : 0, true);
+    if (sp != nullptr)
+    {
+        for (std::size_t i = armed ? 0 : 1; i < sp->natural_attacks.size(); ++i)
+        {
+            melee(sp->natural_attacks[i].name, static_cast<std::int32_t>(i), true);
+        }
+    }
+    // A shot, with a ranged weapon wielded.
+    if (wt != nullptr && wt->ranged)
+    {
+        AttackOption o;
+        o.label = "Fire";
+        o.act = base(s, Verb::fire);
+        o.act.target = being;
+        o.act.point = at;
+        o.act.param = 1;
+        check(std::move(o));
+    }
+    return out;
+}
 
 std::span<const ActionInfo>
 actions()

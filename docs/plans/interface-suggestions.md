@@ -127,11 +127,14 @@ changes in [../specs/hud.md](../specs/hud.md),
 
 ### Interface (Sprint 4)
 
-- **I1. One attack button.** Fire, power attack, leap kick and every other
+- **I1. One attack button.** Done 2026-12-24: fire, power attack, aim and
+  stance left key 1's swipes; Attack opens the window (I2). Fire, power attack, leap kick and every other
   combat act move behind a single Attack key binding. Pressing it opens
   the attack options (I2). The other keys' swipes that held combat acts
   (`fire`, `power_attack`, `aim`, `stance` in `modes.json`) are freed.
-- **I2. The attack window over the interact key.** A small window opens
+- **I2. The attack window over the interact key.** Done 2026-12-24 for
+  attacks: a button an attack with its AP (a blocked one plain, with
+  why), a Move button back to the pad; reactions come with M1. A small window opens
   over key 1 (interact), and may spill left into the open space beside
   it; it never covers the pad, so wait stays one tap away. It holds the
   attacks (from E1) and, when the player character is attacked, the
@@ -142,7 +145,11 @@ changes in [../specs/hud.md](../specs/hud.md),
   options (and in Settings) where the player orders the options and hides
   some, saved with the character (ours: per character, since each has
   different attacks).
-- **I4. Targeting on the move pad.** Attack, fire, inspect and peek turn
+- **I4. Targeting on the move pad.** Done 2026-12-24 for attacks: a red
+  target square starts on the nearest foe in reach (else the cell faced);
+  the pad moves it, the centre still waits, a tap on the map puts it
+  there; "Tap the attack" throws at it, and the window stays for the next
+  blow. Attack, fire, inspect and peek turn
   the touch pad into a target mover: each press moves the target square
   one cell, holding repeats. Confirming and going back to moving are
   question 1.
@@ -181,7 +188,9 @@ changes in [../specs/hud.md](../specs/hud.md),
 
 ### Engine, small (Sprint 4)
 
-- **E1. A being's attack list.** From its natural weapons (species), the
+- **E1. A being's attack list.** Done 2026-12-24 (`attack_options` in
+  actions.cppm; a maneuver may name a natural attack, so a kick works
+  with a pipe in hand). From its natural weapons (species), the
   wielded item, its stance and the maneuvers it knows: each attack with
   its AP cost, and greyed with the reason when it can't be done (no ammo,
   out of reach). The HUD's attack options (I2) read it.

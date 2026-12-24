@@ -7,7 +7,7 @@
     "order": 0,
     "keys": [
       { "key": "1", "tap": "interact", "n": "attack", "e": "use", "s": "activate",
-        "w": "open", "sw": "close", "se": "pick_up", "ne": "fire", "nw": "power_attack" },
+        "w": "open", "sw": "close", "se": "pick_up" },
       { "key": "2", "tap": "wait", "n": "inspect", "e": "look", "s": "rest",
         "w": "toggle_run", "ne": "stance", "se": "first_aid" },
       { "key": "3", "tap": "inventory", "n": "wield", "e": "wear", "s": "reload",
@@ -34,14 +34,14 @@
     ]
   },
   {
-    "//": "A second mode, to build and test the switch with: the fight verbs on the keys' taps (ours).",
+    "//": "A second mode, to build and test the switch with: Attack on key 1's tap, which opens the attack window with fire, power attacks and the rest (Jesse, 2026-12-24).",
     "kind": "binding_set",
     "id": "fight",
     "name": "fight",
     "order": 1,
     "keys": [
-      { "key": "1", "tap": "attack", "n": "fire", "e": "aim", "s": "reload", "w": "stance", "ne": "power_attack" },
-      { "key": "2", "tap": "wait", "n": "inspect", "e": "look", "s": "first_aid", "w": "toggle_run" },
+      { "key": "1", "tap": "attack", "s": "reload" },
+      { "key": "2", "tap": "wait", "n": "inspect", "e": "look", "s": "first_aid", "w": "toggle_run", "ne": "stance" },
       { "key": "3", "tap": "inventory", "n": "wield", "e": "unwield", "s": "unload" },
       { "key": "settings", "n": "save", "s": "console", "e": "map", "w": "log" },
       { "key": "action", "n": "mode_next", "s": "mode_previous", "e": "character", "w": "social" }

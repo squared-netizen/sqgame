@@ -657,7 +657,8 @@ can(Game &g, const Act &a)
                 g,
                 actor,
                 w,
-                a.maneuver.kind == ManeuverKind::power);
+                a.maneuver.kind == ManeuverKind::power,
+                a.maneuver.natural);
             if (m == nullptr)
             {
                 return refuse(

@@ -806,6 +806,45 @@ main()
             pump(platform, app, [&] { return seen_play().view.turn > turn && beside(seen_play().view); });
         }
         CHECK(beside(seen_play().view));
+        // The attack window (Jesse, 2026-12-24): Attack opens
+        // it over the interact key with the target square on
+        // the hound; the pad moves the square, not the player
+        // character; a tap on an attack throws it at once;
+        // Move goes back to the move pad.
+        {
+            // Explore mode (back from fight above): key 1's
+            // north swipe is Attack.
+            static_cast<void>(app.telegraph().do_(keys::key, std::int64_t{0}));
+            pump(platform, app, [&] { return !seen_play().attack_texts.empty(); });
+            const auto texts = seen_play().attack_texts;
+            // The pipe held earlier first, then the body's.
+            CHECK(!texts.empty() && texts[0].starts_with("Steel pipe"));
+            CHECK(std::ranges::any_of(texts, [](const std::string &t) { return t.starts_with("Fist  30 AP"); }));
+            CHECK(std::ranges::any_of(texts, [](const std::string &t) { return t.starts_with("Kick  45 AP"); }));
+            CHECK(std::ranges::any_of(texts, [](const std::string &t) { return t.starts_with("Power fist"); }));
+            CHECK(seen_play().info.has("aim"));
+            const auto aim_at = seen_play().info.rows("aim");
+            const auto where = self_of(seen_play().view);
+            static_cast<void>(app.telegraph().do_(keys::pad, std::int64_t{4}));
+            pump(platform, app, [&] { return seen_play().info.rows("aim") != aim_at; });
+            CHECK(seen_play().info.rows("aim") != aim_at);
+            CHECK(self_of(seen_play().view) == where);
+            static_cast<void>(app.telegraph().do_(keys::pad, std::int64_t{0}));
+            pump(platform, app, [&] { return seen_play().info.rows("aim") == aim_at; });
+            CHECK(seen_play().info.rows("aim") == aim_at);
+            const auto log_before = seen_play().info.rows("log").size();
+            const auto turn = seen_play().view.turn;
+            static_cast<void>(app.telegraph().do_(keys::attack_pick, std::int64_t{0}));
+            pump(platform, app, [&] {
+                return seen_play().info.rows("log").size() != log_before || seen_play().view.turn != turn;
+            });
+            CHECK(seen_play().info.rows("log").size() != log_before || seen_play().view.turn != turn);
+            CHECK(!seen_play().attack_texts.empty()); // the window stays
+            static_cast<void>(app.telegraph().do_(keys::aim_off));
+            pump(platform, app, [&] { return seen_play().attack_texts.empty(); });
+            CHECK(seen_play().attack_texts.empty());
+            CHECK(!seen_play().info.has("aim"));
+        }
         int looked = 0;
         for (int round = 0; round < 12 && hostile(seen_play().view); ++round)
         {

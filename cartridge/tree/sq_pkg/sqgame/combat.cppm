@@ -189,6 +189,11 @@ struct Maneuver
     ManeuverKind kind = ManeuverKind::none;
     /// a called attack's part
     std::int32_t part = -1;
+    /// a natural attack chosen by its place in the species'
+    /// list (a kick while holding a pipe); -1: the weapon's,
+    /// else the first (Jesse, 2026-12-24: the attack window
+    /// offers what the being has)
+    std::int32_t natural = -1;
 };
 
 /// What an attack came to.
@@ -252,14 +257,16 @@ melee_attack(
     Maneuver m = {},
     bool is_counter = false);
 
-/// The melee attack a being would make: its wielded
-/// weapon's, or its first natural attack.
+/// The melee attack a being would make: the natural attack
+/// `natural` names when it has one, else its wielded
+/// weapon's, else its first natural attack.
 [[nodiscard]] const MeleeSpec *
 melee_of(
     const Game &g,
     Handle attacker,
     Handle weapon,
-    bool power = false);
+    bool power = false,
+    std::int32_t natural = -1);
 
 /// The difficulty of a shot (resolution.md, section 5).
 [[nodiscard]] std::int32_t
@@ -982,7 +989,7 @@ smash(
     Smash out;
     const bool power = m.kind == ManeuverKind::power;
     const MeleeSpec *spec
-        = melee_of(g, attacker, weapon, power);
+        = melee_of(g, attacker, weapon, power, m.natural);
     const Sheet *as = g.store.get<Sheet>(attacker);
     if (spec == nullptr || as == nullptr)
     {
@@ -1214,8 +1221,17 @@ melee_of(
     const Game &g,
     Handle attacker,
     Handle weapon,
-    bool power)
+    bool power,
+    std::int32_t natural)
 {
+    if (natural >= 0)
+    {
+        if (const Species *sp = g.species_of(attacker);
+            sp && static_cast<std::size_t>(natural) < sp->natural_attacks.size())
+        {
+            return &sp->natural_attacks[static_cast<std::size_t>(natural)];
+        }
+    }
     if (weapon)
     {
         if (const ItemType *t = g.item_of(weapon);
@@ -1360,7 +1376,7 @@ melee_attack(
     AttackResult res;
     const bool power = m.kind == ManeuverKind::power;
     const MeleeSpec *spec
-        = melee_of(g, attacker, weapon, power);
+        = melee_of(g, attacker, weapon, power, m.natural);
     const Sheet *as = g.store.get<Sheet>(attacker);
     const Sheet *ts = g.store.get<Sheet>(target);
     const Pools *ap = g.store.get<Pools>(attacker);

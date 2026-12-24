@@ -253,10 +253,9 @@ proposed martial practice sprint sits after Sprint 5.
 2. **An off-hand weapon.** Answered 2026-12-24 19:56: "worse unless
    proficiency or ambidextrous trait. Light weapons function a little
    better in the offhand. And weapons and gear designed to work in the
-   offhand reduce penalties to the action." Ambiguous, being asked in the
-   main chat: whether "a little better" means a smaller off-hand penalty
-   than heavier weapons get, or better than in the primary hand. Our
-   reading until he answers: a smaller penalty.
+   offhand reduce penalties to the action." Asked whether "a little
+   better" means a smaller off-hand penalty than heavier weapons get or
+   better than in the primary hand, he picked "Smaller penalty" (19:56).
 3. **Putting on under an outer layer.** Options: the game takes the outer
    layer off, puts the new item on and the outer back, as one activity
    with its total time shown (our pick); allowed directly, as in CDDA; or

@@ -845,6 +845,43 @@ main()
             CHECK(seen_play().attack_texts.empty());
             CHECK(!seen_play().info.has("aim"));
         }
+        // Inspect the same way: key 2's north swipe; the pad
+        // moves the looked-at cell and the look pane follows.
+        {
+            static_cast<void>(app.telegraph().do_(keys::key, std::int64_t{1 * 16 + 0}));
+            pump(platform, app, [&] { return seen_play().info.has("aim") && seen_play().info.has("inspect"); });
+            CHECK(seen_play().info.has("aim") && seen_play().info.rows("aim")[0].size() > 3
+                  && seen_play().info.rows("aim")[0][3] == "inspect");
+            const auto first = seen_play().info.rows("inspect");
+            const auto where = self_of(seen_play().view);
+            static_cast<void>(app.telegraph().do_(keys::pad, std::int64_t{2}));
+            pump(platform, app, [&] { return seen_play().info.rows("inspect") != first; });
+            CHECK(seen_play().info.rows("inspect") != first);
+            CHECK(self_of(seen_play().view) == where);
+            static_cast<void>(app.telegraph().do_(keys::aim_off));
+            static_cast<void>(app.telegraph().do_(keys::cancel));
+            pump(platform, app, [&] { return !seen_play().info.has("aim") && !seen_play().info.has("inspect"); });
+            CHECK(!seen_play().info.has("aim"));
+        }
+        // Peek (key 2's east swipe, Look): the window asks for
+        // a way; a press on the pad peeks there, the player
+        // character staying put.
+        {
+            static_cast<void>(app.telegraph().do_(keys::key, std::int64_t{1 * 16 + 2}));
+            pump(platform, app, [&] { return seen_play().info.has("aim"); });
+            CHECK(seen_play().info.has("aim") && seen_play().info.rows("aim")[0].size() > 3
+                  && seen_play().info.rows("aim")[0][3] == "peek");
+            const auto where = self_of(seen_play().view);
+            static_cast<void>(app.telegraph().do_(keys::pad, std::int64_t{6}));
+            for (int f = 0; f < 10; ++f)
+            {
+                platform.frame(app);
+            }
+            CHECK(self_of(seen_play().view) == where);
+            static_cast<void>(app.telegraph().do_(keys::aim_off));
+            pump(platform, app, [&] { return !seen_play().info.has("aim"); });
+            CHECK(!seen_play().info.has("aim"));
+        }
         int looked = 0;
         for (int round = 0; round < 12 && hostile(seen_play().view); ++round)
         {

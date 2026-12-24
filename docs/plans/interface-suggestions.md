@@ -153,7 +153,10 @@ changes in [../specs/hud.md](../specs/hud.md),
   the touch pad into a target mover: each press moves the target square
   one cell, holding repeats. Confirming and going back to moving are
   question 1.
-- **I5. Peek the same way.** Peek takes a direction from the pad, then
+- **I5. Peek the same way.** Done 2026-12-24: Look opens the window
+  ("Peek: press a way on the pad"); a press peeks that way (25 AP), the
+  window stays; Inspect opens it too, and the pad moves the looked-at
+  cell with the look pane following. Peek takes a direction from the pad, then
   shows what the player character would see from there (verbs.md: 25 AP).
 - **I6. Numbers, not bars.** Done 2026-12-24: two columns, current/full,
   a pool at a third or less in red; the panel grows as its numbers need. The status panel shows HP and PDC, Stamina,

@@ -69,7 +69,7 @@ draws itself can be a tab. Section 4 sets out the choices.
   a `CONSOLE` build listens on 127.0.0.1 with a secret made by the build;
   every line the Console prints goes out, every line that comes in runs
   as a command, files go both ways (`push`, `pull`). `sqconsole` and
-  `sqmake console` are its clients today, from Termux. Nothing off the
+  `sqmake console` are its clients today, from a terminal (Jesse uses sqterm). Nothing off the
   phone can reach it.
 - **Declarations** (`sq.declare`): how a cartridge says what it offers.
 

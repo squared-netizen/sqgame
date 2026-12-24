@@ -31,7 +31,7 @@ protocol (ours):
   other apps out better than a build's fixed secret (ours).
 - **One client:** the bridge takes one client, and a newer one takes
   over. sqIDE connects as soon as the game announces itself, so a
-  Termux `sqmake console` started later takes the link from sqIDE, and
+  `sqmake console` in sqterm started later takes the link from sqIDE, and
   sqIDE says "another console took the game's link" (ours).
 - **What runs:** a line from sqIDE runs exactly as if typed in the
   game's console, on the model's thread at the next turn boundary

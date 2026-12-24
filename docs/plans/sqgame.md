@@ -752,6 +752,16 @@ hand, the game loop.
   measurements (RAM and GL memory at the title and after 10 minutes, frame
   time walking and fighting, turn time, start, load and save times, install
   size), recorded here when Jesse reports them.
+- First phone measurements, 2026-12-23 (Jesse's phone, the debug build,
+  `sqmake console`): at the title, resident 172 MB (peak 180 MB), PSS
+  46.7 MB (native heap 20.9 MB, Java 13.4 MB). Playing (turn 28,911, 12
+  entities, 342 cells remembered): resident 156.5 MB, PSS 28.1 MB (native
+  9.9 MB), 21.7 MB swapped out. Allocations over 4,795 frames: 603,111
+  (49.6 MB in all), at most 16,206 in one frame; operator new holds
+  2.2 MB (peak 8.2 MB). Release APK: 4.6 MB, nearly all of it the
+  library. Still to measure: frame and turn time, start, load and save
+  times (the HUD rebuild on squared widgets logs them,
+  `docs/plans/player-ui-on-squared.md`), and GL memory.
 
 ### Sprint 5: The editor runs the game
 

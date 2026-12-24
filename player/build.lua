@@ -30,33 +30,32 @@ app = {
   flags = mode.debug and {"-g"} or {"-O3"},
 }
 
--- The dev art (tileset.md, section 1; decisions 18, 49 and 51): CDDA's
--- UltiCa tiles, CC BY-SA 3.0, in the debug build only and never in the
--- repo. `sqmake dev-tiles` (tools/dev_tiles.lua) fetches and makes them in
--- ../dev/tiles/ultica; a debug build copies them into the assets as this
--- file runs, and draws glyphs without them. sqmake cannot delete, so every
--- other build (the release, `sqmake dev-tiles`, `sqmake cartridges`)
--- empties a copy left behind instead: the release's assets then hold only
--- empty files there, never the art, and nothing stops on them.
-local dev_art = "sq_app/assets/dev/ultica/"
-local left = glob("sq_app/assets/dev/**/*")
-local found = mode.debug and glob("../dev/tiles/ultica/*") or {}
-local fresh = {}
-for _, f in ipairs(found) do
-  local name = f:match("([^/]+)$")
-  local bytes = read_file(f)
-  if bytes then
-    write_file(dev_art .. name, bytes)
-    fresh[dev_art .. name] = true
+-- The assets each build packs (tileset.md, section 1; decisions 18, 49, 51
+-- and 58): sq_app/assets copied into a folder of the build's own,
+-- build/debug-assets or build/release-assets, which the template packs
+-- (app.assets). The debug build's adds the dev art, CDDA's UltiCa tiles
+-- (CC BY-SA 3.0, never in the repo), from ../dev/tiles/ultica, where `sqmake
+-- dev-tiles` (tools/dev_tiles.lua) makes them; without them it draws glyphs.
+-- The release's never has them, so its APK carries no dev folder at all. A
+-- dev/ left in sq_app/assets by an older build is never copied.
+local staged = mode.debug and "build/debug-assets/" or "build/release-assets/"
+for _, f in ipairs(glob("sq_app/assets/**/*")) do
+  local rel = f:sub(#"sq_app/assets/" + 1)
+  if rel ~= "SQ-INF/index" and not rel:match("^dev/") then
+    local bytes = read_file(f)
+    if bytes then write_file(staged .. rel, bytes) end
   end
 end
-for _, f in ipairs(left) do
-  if not fresh[f] and (read_file(f, 1) or "") ~= "" then write_file(f, "") end
+local found = mode.debug and glob("../dev/tiles/ultica/*") or {}
+for _, f in ipairs(found) do
+  local bytes = read_file(f)
+  if bytes then write_file(staged .. "dev/ultica/" .. f:match("([^/]+)$"), bytes) end
 end
 if mode.debug and #found == 0 then
   print("build.lua: no dev art in ../dev/tiles/ultica, so this build draws glyphs; " ..
         "`sqmake dev-tiles` makes it (needs git and lua5.4)")
 end
+app.assets = staged:sub(1, -2)
 
 local built = include("sq/build/template.lua")
 

@@ -24,9 +24,11 @@ sqmake check-release     # after `sqmake`: no debug command in its symbols
 sqmake console           # a debug build's Console here in Termux
 ```
 
-Any build but the debug one empties the debug build's copy of the dev art
-in `sq_app/assets/dev/` (CC BY-SA, never shipped), so a release carries
-only empty files there.
+Each build packs its own copy of `sq_app/assets`: `build/debug-assets`
+adds the dev art (CC BY-SA, never shipped) and `build/release-assets`
+never has it, so a release APK has no dev folder. A `sq_app/assets/dev/`
+left by an older build is never packed; it can be removed
+(`rm -r sq_app/assets/dev`).
 
 ## Playing the test game
 

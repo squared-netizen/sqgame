@@ -298,3 +298,12 @@ be changed in play.
     orientation at run time.
 57. **Melee never targets out of reach** (Jesse, same message: "i meant it
     should not"): as decision 53 built it.
+58. **A release APK carries no dev folder** (his release APK listed empty
+    files under `assets/dev/ultica`, decision 51's emptying): each build
+    copies `sq_app/assets` into a folder of its own (`build/debug-assets`,
+    `build/release-assets`) and packs that, through a new template
+    setting `app.assets` (squared's Android template gets it too). Only
+    the debug copy gets the dev art. apkpack checks the asset index
+    against the packed folder, so extra files can't be added beside it;
+    a folder per build is the way that keeps the index true. Release APK:
+    4.6 MB (Dec 23), all of it the library.

@@ -153,7 +153,7 @@ research, section 2.1).
 1. How Run here picks its place before the tile map editor exists
    (section 4). Answered: a site and a cell typed in the command.
 2. Whether the game's commands show in Commands all the time or only
-   while a game runs ([sqgame-plugin.md](sqgame-plugin.md), section 3).
+   while a game runs ([sqgame-plugin.md](sqgame-plugin.md), section 3). Answered: always listed.
 3. Which test powers a start can turn on (section 6).
 
 ## 9. End goal and extension options

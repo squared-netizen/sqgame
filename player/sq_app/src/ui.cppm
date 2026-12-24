@@ -3457,11 +3457,11 @@ install(sq::App &app)
             *k.preferences);
         static_cast<void>(
             k.settings->add({"Game", game_entries}));
-        // Motif dark until the player picks another look in
-        // Settings (squared's default is its purple dark look);
-        // the HUD's own panels are dark greys to match.
+        // Bunker until the player picks another look in
+        // Settings (decision 60): squared's look made from
+        // the HUD's own colours, which Jesse liked.
         static_cast<void>(
-            k.settings->set_default_look("look.motif-dark"));
+            k.settings->set_default_look("look.bunker"));
         k.settings->apply();
         // The screen itself is the app's to add (squared's
         // Settings registers only its view): `push settings`.

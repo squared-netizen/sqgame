@@ -320,4 +320,10 @@ be changed in play.
     start at 48 logical units (24 before), and a pinch steps through 24,
     32, 48, 64 and 96. The rest of the HUD (bars, drawers, inspect pane)
     follows in the next steps of `player-ui-on-squared.md`.
+60. **The game starts in Bunker** (Jesse, 2026-12-23: "I meant the game
+    colors you chose. i like them. Very CDDA. I was thinking we use those.
+    lots of dark colors, hard blacks, reds, maybe add some hard greens and
+    blues. A dark clear palate"): squared's new look `look.bunker` (squared
+    PR 280, plan in squared's `docs/design/looks/bunker`), made from the
+    HUD's colours, replaces Motif dark as the look the player starts in.
 

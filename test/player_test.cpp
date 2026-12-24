@@ -300,11 +300,11 @@ main()
     const auto title_ms = std::chrono::duration_cast<std::chrono::milliseconds>(Steady::now() - started).count();
     CHECK(app.stage.top_name() == "title");
 
-    // The look: Motif dark until the player picks another.
+    // The look: Bunker until the player picks another.
     {
         const sq::graphics::Color have = app.stage.look().background;
         const sq::graphics::Color want
-            = sq::gui::motif_dark_tokens().background;
+            = sq::gui::bunker_tokens().background;
         CHECK(have.red == want.red && have.green == want.green
               && have.blue == want.blue);
     }

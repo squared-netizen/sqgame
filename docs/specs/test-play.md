@@ -102,7 +102,7 @@ it. JSON (data-format.md), every number a whole number:
 
 ## 4. Run here's place
 
-Open question 1 (below). Our proposal until he answers: a place is
+Answered 2026-12-24 (Jesse, "Site and cell in the command"). A place is
 
 - a **site and a cell in it**: the site's id from the campaign
   (`compound.test`) and `x y z` from the site's own corner, storey `z`
@@ -151,7 +151,7 @@ research, section 2.1).
 ## 8. Open questions for Jesse
 
 1. How Run here picks its place before the tile map editor exists
-   (section 4).
+   (section 4). Answered: a site and a cell typed in the command.
 2. Whether the game's commands show in Commands all the time or only
    while a game runs ([sqgame-plugin.md](sqgame-plugin.md), section 3).
 3. Which test powers a start can turn on (section 6).

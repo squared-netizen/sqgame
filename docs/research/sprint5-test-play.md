@@ -207,7 +207,8 @@ where the window is, not what Run sends or how commands reach the game.
 1. Where the game screen lives (section 4). Answered: B, the play window.
 2. How Run here picks its place before the tile map editor exists
    (Sprint 6): a place typed in the command, the cursor's cell in a map
-   file, or a named place from the campaign.
+   file, or a named place from the campaign. Answered 2026-12-24: a site
+   and a cell typed in the command ("Site and cell in the command").
 3. Whether the game's commands show in Commands all the time or only
    while a game runs.
 4. Which test powers a test-play start gets (RPG Maker's walk through

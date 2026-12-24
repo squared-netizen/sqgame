@@ -501,6 +501,9 @@ save_and_load()
         std::println(std::cerr, "{}", save.error());
         return;
     }
+    // The attack window's order and hidden lines go with it.
+    s->attack_view.order = {"Kick", "Fist"};
+    s->attack_view.hidden = {"Power fist"};
     const auto before = fingerprint(*s);
     const Memory memory = s->memory();
     const Location where = s->where();
@@ -536,6 +539,8 @@ save_and_load()
     CHECK_EQ(b.life().born_turn, s->life().born_turn);
     CHECK_EQ(b.life().steps, s->life().steps);
     CHECK(b.life().steps >= 8);
+    CHECK((b.attack_view.order == std::vector<std::string>{"Kick", "Fist"}));
+    CHECK((b.attack_view.hidden == std::vector<std::string>{"Power fist"}));
     // It plays on from where it was.
     b.set_window(41, 25);
     b.run();

@@ -172,7 +172,8 @@ words. What they settle:
   Plugins or DLC add to a published universe or campaign, from one sprite
   to a new dimension (question 6).
 - **Order:** the agent sprints (9 to 11) run right after the player runs
-  on the phone, before the editor sprints (question 8).
+  on the phone, before the editor sprints (question 8). On 2026-12-24 Jesse
+  picked Sprint 5 to come next, before 9 to 11 ("Sprint 5, sqIDE").
 - **The behaviour VM** is an idea for running a mind cheaply, not a
   requirement (his note on Sprint 10).
 - **Dialogue:** a few options from the agent's personality and the
@@ -585,7 +586,9 @@ editor and player.
 
 Order (Jesse, question 8): Sprints 1 to 4, then 9 to 11 (agents, the VM,
 dialogue), then 5 to 8 (the editor). The numbers stay as they are so that
-references to them hold.
+references to them hold. Changed 2026-12-24 (Jesse, "Sprint 5, sqIDE"): Sprint 5 comes
+next, before 9 to 11. Whether Sprints 6 to 8 move ahead with it is still
+to ask.
 
 Genre (Jesse, 2026-12-22): one genre at a time, starting with space
 science fiction with a colonial plot, the setting of his first colony
@@ -775,7 +778,9 @@ hand, the game loop.
 
 The sqgame plugin in sqIDE: Run and Run here start the debug engine in test
 play; the debug console's commands show in sqIDE's Commands search; the
-game screen opens as its own tab.
+game screen launches (Jesse, 2026-12-16: "another screen the game screen
+should launch"; whether that is its own window or a tab in sqIDE is
+question 1 of Sprint 5's research, docs/research/sprint5-test-play.md).
 
 - Repos: sqIDE, sqgame (the plugin cartridge), squared (the extension
   plan's sprints).

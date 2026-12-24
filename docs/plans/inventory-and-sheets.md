@@ -157,7 +157,7 @@ Missing:
 - **V7. Loadouts.** Named sets of what each hand holds and where it goes
   when put away ("rifle ready", "knife and torch"). Switching runs one
   activity of all the moves, its total time shown first; bindable to a
-  swipe key (question 4).
+  swipe key. In this sprint (his answer to question 4).
 - **V8. One action list per item.** One function gives every verb an item
   offers here and now (wield, wear, take off, change side, put away, move
   to, drop, reload, unload, throw, ...), each with its AP or the reason it
@@ -262,8 +262,7 @@ proposed martial practice sprint sits after Sprint 5.
    "Game handles it": the game takes the outer layer off, puts the new
    item on and the outer back on, as one activity with its total time
    shown first.
-4. **Loadouts.** Options: in this sprint (our pick: switching equipment
-   is in his words); later, after play shows the need.
+4. **Loadouts.** Answered 2026-12-24 19:58: "This sprint" (V7).
 5. **Where pickups go.** Options: by the pocket rules and the best fit,
    the message naming the pocket, asking only when nothing fits (our
    pick); or always ask.

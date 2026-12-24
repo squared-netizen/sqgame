@@ -750,6 +750,23 @@ main()
                      load_ms);
     }
 
+    // The Settings key in play: Settings with Quit to title
+    // first (Jesse's play, 2026-12-24), which goes to the
+    // title; Continue comes back.
+    {
+        const auto r = seen_play().parts["settings_key"];
+        tap_point(app, r.x + r.width * 0.5F, r.y + r.height * 0.5F);
+        pump(platform, app, [&] { return app.stage.top_name() == "settings"; });
+        CHECK(app.stage.top_name() == "settings");
+        CHECK(pump(platform, app, [&] { return tap(app, "Quit to title"); }));
+        pump(platform, app, [&] { return app.stage.top_name() == "title"; });
+        CHECK(app.stage.top_name() == "title");
+        static_cast<void>(app.telegraph().do_(keys::continue_game));
+        CHECK(pump(platform, app, [&] {
+            return app.stage.top_name() == "play" && seen_play().view.width > 0;
+        }));
+    }
+
     // Leaving the screen saves; coming back, no turn passed.
     {
         const auto turn = seen_play().view.turn;
@@ -863,6 +880,18 @@ main()
             });
             CHECK(seen_play().info.rows("log").size() != log_before || seen_play().view.turn != turn);
             CHECK(!seen_play().attack_texts.empty()); // the window stays
+            // The log at the top left follows: its newest line is
+            // the attack's (Jesse's play, 2026-12-24: the messages
+            // stopped).
+            {
+                const auto newest = [] {
+                    const PlaySeen now = seen_play();
+                    const auto &rows = now.info.rows("log");
+                    return !rows.empty() && !rows.back().empty() && now.log_text.ends_with(rows.back()[0]);
+                };
+                pump(platform, app, newest);
+                CHECK(newest());
+            }
             // The stances are lines too; arranging hides one and
             // moves another, kept with the game.
             CHECK(std::ranges::any_of(seen_play().attack_texts,
@@ -1008,7 +1037,9 @@ main()
         std::printf("player_test: %llu allocations in 60 idle frames, %llu in 60 with turns\n",
                     static_cast<unsigned long long>(idle), static_cast<unsigned long long>(turns));
         CHECK(idle == 0);
-        CHECK(turns < 60 * 20);
+        // The clock shows seconds now, so each turn lays out a
+        // new date's text: about ten allocations more a turn.
+        CHECK(turns < 60 * 30);
     }
 
     // Soak (the console's god mode on, from the hound fight):
@@ -1100,6 +1131,22 @@ main()
                     inspected, away);
         CHECK(seen_play().view.turn > start_turn);
         CHECK(inspected > 0);
+        // A long fight's log, past the 40 lines the info
+        // carries: the top left still shows its newest line.
+        {
+            const auto newest = [] {
+                const PlaySeen now = seen_play();
+                const auto &rows = now.info.rows("log");
+                std::printf("player_test: log rows %zu, newest \"%s\", shown \"%s\"\n", rows.size(),
+                            rows.empty() || rows.back().empty() ? "" : rows.back()[0].c_str(), now.log_text.c_str());
+                return !rows.empty() && !rows.back().empty() && now.log_text.ends_with(rows.back()[0]);
+            };
+            for (int f = 0; f < 4; ++f)
+            {
+                platform.frame(app);
+            }
+            CHECK(newest());
+        }
         // A turn's time each 50 acts, the frames' each 600.
         CHECK(dev_line_starting("time: 50 acts: mean "));
         CHECK(dev_line_starting("time: 600 frames: mean "));

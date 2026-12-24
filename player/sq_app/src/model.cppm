@@ -1777,6 +1777,12 @@ GameModel::publish(Telegraph &t)
     // Counted as the log is read, so a long game's dropped
     // events are counted first.
     static_cast<void>(s.life());
+    if (s.dead())
+    {
+        // Nothing left to aim (the attack window showed beside
+        // the death screen in Jesse's play, 2026-12-24).
+        play_->aim.reset();
+    }
     publish_info(t);
     if (s.dead() && !play_->death_shown)
     {

@@ -108,7 +108,7 @@ restyle (ours):
 | Load | save slots, newest first: character, campaign, game date, real date | play |
 | Play | the map canvas (a custom node) under the HUD ([hud.md](hud.md)) | pause menu, sheets, console |
 | Pause menu | Resume, Save, Settings, Quit to title | title |
-| Settings | squared's default settings plus the game's: bindings, animation speed, texture budget, autosave interval, Export crash logs | back |
+| Settings | the game's settings first, then squared's (Jesse, 2026-12-24: "when one goes to settings in the game it should go first to the apps settings"): bindings, animation speed, texture budget, autosave interval, Export crash logs; opened from play, Quit to title first, under Back ("There need to be a quit to title button in the in game settings") | back |
 
 - **Character creation is not in Sprint 4** (ours): New game starts the
   campaign's own player character. Jesse's "Fallout 3 style" origin story

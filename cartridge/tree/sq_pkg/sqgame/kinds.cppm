@@ -813,7 +813,7 @@ make()
                  "how many make one stack"),
              optional(
                  "flags",
-                 list(choice({"sensitive", "rigid"})),
+                 list(choice({"sensitive", "rigid", "slippery", "tiny"})),
                  JsonValue(JsonValue::Array{}),
                  "the engine's item flags"),
              optional(

@@ -53,12 +53,13 @@ enum class Reason : std::uint8_t
     nothing_to_reload,
     not_beside_corner,
     nothing_to_treat,
+    door_closed,
 };
 
 template <>
 struct Names<Reason>
 {
-    static constexpr std::array<std::string_view, 25> all{
+    static constexpr std::array<std::string_view, 26> all{
         "",
         "can't act",
         "not enough action points",
@@ -83,7 +84,9 @@ struct Names<Reason>
         "not your squad",
         "nothing to reload",
         "not beside a corner",
-        "nothing to treat"};
+        "nothing to treat",
+        "the door is closed: open it first",
+    };
 };
 
 /// One act (verbs.md, section 1).
@@ -494,7 +497,11 @@ step_raw(Game &g, Handle actor, std::int32_t h, bool run)
             s.cost = base;
             return s;
         }
-        s.reason = Reason::cant_walk_there;
+        // A closed door is opened on purpose, never by walking
+        // into it (Jesse: "no bumping"): said so.
+        s.reason = g.terrain_of(g.cell(here.grid, to.cell)).opens_to != 0
+                       ? Reason::door_closed
+                       : Reason::cant_walk_there;
         return s;
     }
     if (auto over = vessel_over(g, here.grid, to.cell))
@@ -606,6 +613,73 @@ with_points(const Game &g, Handle actor, std::int32_t cost,
             Reason::not_enough_points);
     }
     return c;
+}
+
+} // namespace
+
+namespace
+{
+
+/// Picking an item up, in action points (verbs.md): CDDA's
+/// handling cost (Character::item_handling_cost: a base, its
+/// volume, a hand's encumbrance; Pickup::cost_to_move_item:
+/// more with no free hand) for our one-second turn, with its
+/// mass too. Jesse, 2026-12-24: "picking up an item should
+/// take reasonable time based on its size, weight, and maybe
+/// flags like slippery, extremely small, etc. So picking up a
+/// pipe should take less than turn." Placeholders, as every
+/// cost: a pipe (800 ml, 1.5 kg) is 67.
+[[nodiscard]] std::int32_t
+pick_up_points(const ItemType &t, bool hands_full)
+{
+    std::int32_t p = 20 + static_cast<std::int32_t>(std::min<std::int64_t>(80, t.volume_ml / 25))
+                     + static_cast<std::int32_t>(std::min<std::int64_t>(80, t.mass_g / 100));
+    if (t.slippery)
+    {
+        p *= 2;
+    }
+    if (t.tiny)
+    {
+        p += 20;
+    }
+    if (hands_full)
+    {
+        p += 15;
+    }
+    return p;
+}
+
+/// Putting a piece of armour on, in action points: CDDA's
+/// Character::item_wear_cost (its handling, then by layer:
+/// skin-tight 3/2, outer 2/3, strapped 1/2, then by its
+/// encumbrance past 10), with its mass, so a full suit is an
+/// activity of several turns ("Putting on a full riot suit
+/// should be more an activity then an action, taking several
+/// turns"). Taking it off is half.
+[[nodiscard]] std::int32_t
+wear_points(const ItemType &t)
+{
+    std::int32_t p = 50 + static_cast<std::int32_t>(std::min<std::int64_t>(300, t.volume_ml / 20))
+                     + static_cast<std::int32_t>(std::min<std::int64_t>(300, t.mass_g / 50));
+    if (t.armour)
+    {
+        switch (t.armour->layer)
+        {
+            case WornLayer::skin_tight:
+                p = p * 3 / 2;
+                break;
+            case WornLayer::outer:
+                p = p * 2 / 3;
+                break;
+            case WornLayer::strapped:
+                p /= 2;
+                break;
+            case WornLayer::normal:
+                break;
+        }
+        p = p * std::max(10, t.armour->encumbrance) / 10;
+    }
+    return p;
 }
 
 } // namespace
@@ -915,7 +989,7 @@ can(Game &g, const Act &a)
                     }
                 }
             }
-            return with_points(g, actor, 100);
+            return with_points(g, actor, wear_points(*t));
         }
         case Verb::take_off:
         {
@@ -932,7 +1006,8 @@ can(Game &g, const Act &a)
                     CheckKind::blocked_by_need,
                     Reason::not_holding);
             }
-            return with_points(g, actor, 100);
+            const ItemType *t = g.item_of(target);
+            return with_points(g, actor, t ? wear_points(*t) / 2 : 100);
         }
         case Verb::pick_up:
         {
@@ -974,7 +1049,10 @@ can(Game &g, const Act &a)
                         Reason::pocket_full);
                 }
             }
-            return with_points(g, actor, 50);
+            return with_points(
+                g,
+                actor,
+                pick_up_points(*g.item_of(target), g.wielded(actor) != Handle{}));
         }
         case Verb::drop:
             if (!holds(g, actor, target))
@@ -1408,6 +1486,22 @@ describe(
     return out;
 }
 
+/// Put armour on, or take it off: at once, or at an
+/// activity's end.
+void
+finish_worn(Game &g, Handle actor, Verb verb, WorldId what)
+{
+    const Handle target = g.store.find(what);
+    if (!target)
+    {
+        return;
+    }
+    const WorldId id = g.store.id(actor);
+    g.store.move(
+        target,
+        held(verb == Verb::wear ? PlaceKind::worn : PlaceKind::carried, id));
+}
+
 /// Finish a first aid activity.
 void
 finish_first_aid(Game &g, Handle actor, WorldId patient)
@@ -1485,8 +1579,12 @@ submit(Game &g, const Act &a)
             PoolHit::none,
             -1,
             {}});
+    // Putting armour on or off past a turn's points: an
+    // activity, done when its points are spent (Jesse,
+    // 2026-12-24).
+    const bool long_act = c.activity && (a.verb == Verb::wear || a.verb == Verb::take_off);
     // The act's points, whether it succeeds or fails.
-    if (a.verb != Verb::first_aid)
+    if (a.verb != Verb::first_aid && !long_act)
     {
         st->points -= c.cost;
     }
@@ -1718,14 +1816,19 @@ submit(Game &g, const Act &a)
                 held(PlaceKind::carried, a.actor));
             break;
         case Verb::wear:
-            g.store.move(
-                target,
-                held(PlaceKind::worn, a.actor));
-            break;
         case Verb::take_off:
-            g.store.move(
-                target,
-                held(PlaceKind::carried, a.actor));
+            if (long_act)
+            {
+                Activity act;
+                act.verb = a.verb;
+                act.target = a.target;
+                act.remaining = c.cost - std::max(0, st->points);
+                st->points = std::min(st->points, 0);
+                st->activity = act;
+                r.done = false;
+                break;
+            }
+            finish_worn(g, actor, a.verb, a.target);
             break;
         case Verb::pick_up:
             g.store.move(
@@ -1940,6 +2043,10 @@ begin_turn(Game &g, Handle h)
             if (done.verb == Verb::first_aid)
             {
                 finish_first_aid(g, h, done.target);
+            }
+            else if (done.verb == Verb::wear || done.verb == Verb::take_off)
+            {
+                finish_worn(g, h, done.verb, done.target);
             }
         }
         else

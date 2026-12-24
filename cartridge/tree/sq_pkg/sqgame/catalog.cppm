@@ -157,6 +157,11 @@ struct ItemType
     std::int32_t thickness_mm = 1;
     std::int32_t stack_max = 1;
     bool sensitive = false;
+    /// hard to hold: slow to pick up (Jesse, 2026-12-24:
+    /// "flags like slippery, extremely small")
+    bool slippery = false;
+    /// extremely small: fiddly to pick up
+    bool tiny = false;
     std::optional<MeleeSpec> melee;
     std::optional<RangedSpec> ranged;
     std::optional<AmmoSpec> ammo;
@@ -1010,6 +1015,8 @@ Catalog::of(const Content &content)
             {
                 t.sensitive = true;
             }
+            t.slippery = t.slippery || *f.string_if() == "slippery";
+            t.tiny = t.tiny || *f.string_if() == "tiny";
         }
         if (const JsonValue *m = r.field("melee");
             m && !m->is_null())

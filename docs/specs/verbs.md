@@ -95,9 +95,9 @@ Costs are defaults a universe may tune (ours).
 | `unload` | a weapon or magazine | 50 | | moves rounds to a pocket or the ground (8) |
 | `wield` | an item | 50 | free hands (8) | wields it |
 | `unwield` | | 25 | | puts it away or drops it |
-| `wear` | an item | 100, or the armour's own | fits the body; layer free (8) | wears it |
-| `take_off` | an item | 100 | | |
-| `pick_up` | an item on the ground | 50 | reach; carry and pocket limits (8) | to a pocket or hand |
+| `wear` | an item | CDDA's wear cost for our one-second turn: 50 + volume ml / 20 (at most 300) + mass g / 50 (at most 300), × 3/2 skin-tight, 2/3 outer, 1/2 strapped, × encumbrance / 10 past 10; past a turn's points an activity, worn when it ends (Jesse, 2026-12-24: "Putting on a full riot suit should be more an activity then an action, taking several turns") | fits the body; layer free (8) | wears it |
+| `take_off` | an item | half its wear cost; an activity past a turn's points | | |
+| `pick_up` | an item on the ground | 20 + volume ml / 25 (at most 80) + mass g / 100 (at most 80); doubled `slippery`, +20 `tiny`, +15 with a weapon in hand (CDDA's handling cost; Jesse, 2026-12-24: "picking up a pipe should take less than turn": a pipe is 67) | reach; carry and pocket limits (8) | to a pocket or hand |
 | `drop` | an item | 25 | | to the actor's cell |
 | `put` | an item, a pocket | 50 | pocket limits | |
 | `take` | an item from a pocket | 50 | | |
@@ -129,8 +129,9 @@ What a move still does, because it is movement:
 - Into a cell that leads off the grid through an opening: the crossing
   ([entity-model.md](entity-model.md), section 7).
 - Through an open doorway: the mover walks through. A closed door blocks
-  the move ("can't walk there") until the actor opens it on purpose with
-  `open` ("Only open doorways", Jesse, 2026-12-23).
+  the move ("the door is closed: open it first", since Jesse's play of
+  2026-12-24 read only "can't walk there") until the actor opens it on
+  purpose with `open` ("Only open doorways", Jesse, 2026-12-23).
 
 ## 5. Later verbs
 

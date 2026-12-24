@@ -173,7 +173,8 @@ words. What they settle:
   to a new dimension (question 6).
 - **Order:** the agent sprints (9 to 11) run right after the player runs
   on the phone, before the editor sprints (question 8). On 2026-12-24 Jesse
-  picked Sprint 5 to come next, before 9 to 11 ("Sprint 5, sqIDE").
+  picked Sprint 5 to come next, before 9 to 11 ("Sprint 5, sqIDE"), and
+  only Sprint 5 ("Only Sprint 5 moves"): 6 to 8 still follow the agents.
 - **The behaviour VM** is an idea for running a mind cheaply, not a
   requirement (his note on Sprint 10).
 - **Dialogue:** a few options from the agent's personality and the
@@ -586,9 +587,9 @@ editor and player.
 
 Order (Jesse, question 8): Sprints 1 to 4, then 9 to 11 (agents, the VM,
 dialogue), then 5 to 8 (the editor). The numbers stay as they are so that
-references to them hold. Changed 2026-12-24 (Jesse, "Sprint 5, sqIDE"): Sprint 5 comes
-next, before 9 to 11. Whether Sprints 6 to 8 move ahead with it is still
-to ask.
+references to them hold. Changed 2026-12-24 (Jesse, "Sprint 5, sqIDE", then "Only Sprint 5
+moves"): the order is now Sprints 1 to 4, then 5, then 9 to 11, then 6
+to 8.
 
 Genre (Jesse, 2026-12-22): one genre at a time, starting with space
 science fiction with a colonial plot, the setting of his first colony

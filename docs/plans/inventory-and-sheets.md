@@ -29,13 +29,27 @@ Research: [../research/inventory-and-equipment.md](../research/inventory-and-equ
   maybe flags like slippery, extremely small, etc." The Sprint 4 thread
   is building those costs now; this plan builds on them.
 
+- 2026-12-24 19:53, answering where the sprint goes: "I like your
+  suggestions." Then, on hands: "I meant some items need to be wielded in
+  two hands, but could be moved to an offhand while the agents opens a
+  door. So an agent cought on the same turn by a trap has the appropriate
+  state. and likewise an agent can wield a flashlight in one hand and a
+  short pipe in another. Stuff like that. Also punch and kicks can be
+  combined left + right. So the flashlight or smart phone in an agents
+  offhand can be damaged when appropriate." And: "A rifle could generally
+  require two hands but be used with only the primary But what they can
+  threaten a hit drops. their effective range drops. atuff like that."
+  We read "I like your suggestions" as yes to the place we picked (right
+  after Sprint 5) and to section 4's other placements; it came as the
+  answer to that one question, so questions 2 to 5 stay open.
+
 ### How we read them (ours, to check)
 
-- "wielding weapons in one two or primary and offhand": we read **one
-  hand, two hands, or a primary hand and an off hand** (a weapon in each,
-  or a weapon and a shield, torch or tool). Ambiguous: "one two" could
-  also mean one or two weapons. Both readings land in the same engine
-  work (task V4).
+- "wielding weapons in one two or primary and offhand": settled by his
+  19:53 answer: grips change during play (a two-handed item shifted to
+  the off hand to open a door), each hand can hold its own thing (a
+  flashlight and a short pipe), and a two-handed weapon can be used in
+  the primary alone, worse (task V4).
 - "physical condition sheets": we read it as the hud's **full conditions
   sheet** (from the status panel) and the character sheet's Conditions
   tab, one screen reached two ways.
@@ -86,17 +100,40 @@ Missing:
   its AP before you press it.
 - **V4. Hands from the body plan.** Each `manipulate` part holds one item;
   the slot is the part's index, so a two-armed human has two hands, a
-  drone one and a four-armed alien four. Grips: **one hand**; **two
-  hands** (a two-handed item, or a one-handed item held in both for a
-  better grip); **primary and off hand**, each holding its own item.
-  Each being has a primary hand (data, right by default; ours). Any item
-  can be held (a bag, a torch, a box in both arms); losing an arm drops
-  what it held. Penalties and bonuses are integers, placeholders until
-  play tunes them.
+  drone one and a four-armed alien four. Each being has a primary hand
+  (data, right by default; ours). Any item can be held (a bag, a torch, a
+  box in both arms); losing an arm drops what it held. Grips:
+  - **one hand**, in the primary or the off hand: each hand its own thing
+    (his example: a flashlight in one, a short pipe in the other);
+  - **two hands**: a two-handed item, or a one-handed item held in both
+    for a better grip;
+  - **two-handed item in one hand** (his rifle): allowed, at a cost. The
+    item's data says how much its threat and range drop when held in one
+    hand (ours: a `one_hand` block in the `wield` role with integer
+    penalties, placeholders until play).
+  - **The grip is real state, changed by acts** (his door example): to
+    open a door with a rifle in both hands, the being first shifts the
+    rifle to one hand (an act with its own AP), opens the door, and shifts
+    back. Between the acts the rifle is held one-handed, so a trap sprung
+    in that moment, or an attack, meets that state: fewer hands to react,
+    the rifle at its one-hand penalty (ours: the shift happens on its own
+    when an act needs a free hand, its AP added to the act's, and the
+    regrip is a separate act the being makes after, or that the player can
+    skip).
+  Penalties and bonuses are integers, placeholders until play tunes them.
 - **V5. Attacks per hand.** The attack list (Sprint 4's E1) reads every
-  hand: each weapon's attacks, the off hand's at the off hand rule
-  (question 2), a shield's block. The martial practice sprint's combos
-  build on this.
+  hand: each held weapon's attacks, fists and kicks from either side, a
+  shield's block. Left and right blows can follow each other (his words:
+  "punch and kicks can be combined left + right"); the martial practice
+  sprint's combos build on this. How an off-hand weapon compares with the
+  same weapon in the primary is question 2.
+- **V5b. What is held can be hit.** A held item takes hits as worn armour
+  does, by the part holding it (his words: "the flashlight or smart phone
+  in an agents offhand can be damaged when appropriate"): a blow or a fall
+  on that arm can damage it, a sensitive item (a phone) breaks past its
+  DR (damage.md), and a parry or block with it damages it too (ours for
+  when: a hit on the holding arm checks the held item first, by its
+  share of the part, as coverage does).
 - **V6. Wearing, better.** Sided items (`sided`) and change side, using
   the body plan's paired parts; putting on and taking off as activities
   whose time comes from the item (a riot suit takes several turns, a cap a
@@ -120,7 +157,9 @@ Missing:
   priority pocket fills first), reach time grows with depth, a
   two-handed rifle refuses a being with one working arm, a four-armed
   being holds four items, sided items change side, a loadout's switch
-  costs the sum of its moves, old saves lose no item.
+  costs the sum of its moves, old saves lose no item; a rifle shifted to
+  one hand to open a door is still one-handed when a trap fires before the
+  regrip; a phone in the off hand breaks when that arm takes a hard hit.
 
 ### Interface (squared widgets; squared changes where they fall short)
 
@@ -196,14 +235,17 @@ proposed martial practice sprint sits after Sprint 5.
 
 ## 6. Questions for Jesse, one at a time
 
-1. **Where the sprint goes.** Options: right after Sprint 5, before the
-   martial practice sprint (our pick: combos need hands, agents need
-   pockets); after the martial practice sprint; or after Sprint 9.
-2. **The off hand.** Options: an off-hand weapon attacks at more AP and a
-   small penalty unless the being has a two-weapon proficiency (our pick,
-   placeholders); the off hand holds shields, torches and tools but
-   doesn't attack until the martial practice sprint; or both hands equal
-   for everyone.
+1. **Where the sprint goes.** Answered 2026-12-24 19:53: "I like your
+   suggestions": right after Sprint 5, before the martial practice
+   sprint.
+2. **An off-hand weapon.** His answer says fists and kicks work from
+   either side and a two-handed weapon in one hand loses threat and
+   range; it doesn't say whether a one-handed weapon (the short pipe)
+   works worse in the off hand than in the primary. Options: worse in the
+   off hand (a small accuracy penalty and more AP) unless the being has a
+   proficiency for it, fists and kicks the same on both sides (our pick);
+   both hands the same for everything; or worse in the off hand for
+   everything, fists and kicks too.
 3. **Putting on under an outer layer.** Options: the game takes the outer
    layer off, puts the new item on and the outer back, as one activity
    with its total time shown (our pick); allowed directly, as in CDDA; or

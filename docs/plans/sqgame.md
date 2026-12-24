@@ -589,7 +589,9 @@ Order (Jesse, question 8): Sprints 1 to 4, then 9 to 11 (agents, the VM,
 dialogue), then 5 to 8 (the editor). The numbers stay as they are so that
 references to them hold. Changed 2026-12-24 (Jesse, "Sprint 5, sqIDE", then "Only Sprint 5
 moves"): the order is now Sprints 1 to 4, then 5, then 9 to 11, then 6
-to 8.
+to 8. Added 2026-12-24 (Jesse, "I like your suggestions"): the
+inventory, equipment and character sheet sprint comes right after
+Sprint 5, before the proposed martial practice sprint and Sprint 9.
 
 Data mining (Jesse, 2026-12-24): "We need to add a data mining sprint or
 a task in several sprints. for example to get the skills and proficiency
@@ -817,9 +819,9 @@ some will require engine work. Pockets and switching equipment around and
 wielding weapons in one two or primary and offhand. cdda does a good job,
 but i think we can do better." and "Some will have to wait till the
 appropriate sprint." Plan and tasks: docs/plans/inventory-and-sheets.md
-(research: docs/research/inventory-and-equipment.md). Our pick for its
-place is right after Sprint 5 and before the proposed martial practice
-sprint; that is his to decide (the plan's question 1). Parts that wait go
+(research: docs/research/inventory-and-equipment.md). Placed right after Sprint 5 and before the
+proposed martial practice sprint (Jesse, 2026-12-24: "I like your
+suggestions"). Parts that wait go
 to Sprints 7, 8 and 9 and the martial practice sprint, as the plan lists.
 
 - Repos: sqgame, squared (widgets that fall short).

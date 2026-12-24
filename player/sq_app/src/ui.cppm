@@ -24,6 +24,7 @@ import sq.stage;
 import sq.console;
 #endif
 #if defined(SQGAME_CONSOLE)
+import sq.dev;
 import sq.code;
 import sq.term;
 import sq.tui;
@@ -2058,6 +2059,16 @@ private:
     Follow<Names> names_;
     Toast toast_;
     std::int64_t screen_seen_ = 0;
+    /// Frame intervals for the measurements, each 600 frames
+    /// (player-ui-on-squared.md, step 4), in microseconds.
+#if defined(SQGAME_CONSOLE)
+    /// the last "#time" line written to the dev log
+    std::uint64_t times_logged_ = 0;
+    std::int64_t frames_timed_ = 0;
+    std::int64_t frames_us_ = 0;
+    std::int64_t worst_frame_us_ = 0;
+    std::int64_t slow_frames_ = 0;
+#endif
     bool seen_playing_ = false;
     std::array<Touch, 4> touches_{};
     // The controls and the log's last lines are squared's
@@ -2566,6 +2577,33 @@ void
 PlayView::act(double delta)
 {
     Widget::act(delta);
+#if defined(SQGAME_CONSOLE)
+    // The time between frames while play is shown: a frame
+    // over 33 ms is a dropped one at 30 a second. An idle
+    // screen asks for no frames, so a long gap is a rest, not
+    // a slow frame: only gaps under a second count.
+    if (delta > 0.0 && delta < 1.0)
+    {
+        const auto us = static_cast<std::int64_t>(delta * 1e6);
+        ++frames_timed_;
+        frames_us_ += us;
+        worst_frame_us_ = std::max(worst_frame_us_, us);
+        slow_frames_ += us > 33333 ? 1 : 0;
+        if (frames_timed_ >= 600)
+        {
+            sq::dev::log_line(std::format(
+                "time: {} frames: mean {} us, worst {} us, {} over 33 ms",
+                frames_timed_,
+                frames_us_ / frames_timed_,
+                worst_frame_us_,
+                slow_frames_));
+            frames_timed_ = 0;
+            frames_us_ = 0;
+            worst_frame_us_ = 0;
+            slow_frames_ = 0;
+        }
+    }
+#endif
     TelegraphUi &t = stage_.telegraph();
     bool changed = false;
     if (const auto shot = t.snapshot(view_snapshot))
@@ -2656,6 +2694,24 @@ PlayView::act(double delta)
                         shot->bytes.data()),
                     shot->bytes.size()));
             label_controls();
+#if defined(SQGAME_CONSOLE)
+            for (const auto &row : info_.value.rows("time"))
+            {
+                std::uint64_t n = 0;
+                if (row.size() == 2
+                    && std::from_chars(
+                           row[0].data(),
+                           row[0].data() + row[0].size(),
+                           n)
+                               .ec
+                           == std::errc{}
+                    && n > times_logged_)
+                {
+                    times_logged_ = n;
+                    sq::dev::log_line(row[1]);
+                }
+            }
+#endif
             inspect_->show(info_.value.rows("inspect"));
             if (drawer_ != Drawer::closed)
             {

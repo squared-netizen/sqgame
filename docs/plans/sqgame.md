@@ -763,8 +763,13 @@ hand, the game loop.
   stats, world data and an export of the play stats, then the title with
   the save kept (`docs/specs/death.md`); successor play is Sprint 9.
   Still to measure: frame and turn time, start, load and save
-  times (the HUD rebuild on squared widgets logs them,
-  `docs/plans/player-ui-on-squared.md`), and GL memory.
+  times, and GL memory. The debug build logs the times (2026-12-24):
+  lines starting `time:` in the in-app console and on the dev log
+  port (`nc -klu 5555` in Termux): a new game or load to the first
+  view, each save, each 50 acts' mean and worst time from the input to
+  the snapshot out, and each 600 frames' mean and worst interval with
+  the count over 33 ms. On the host test, a new game takes 10 ms, a
+  load 5 ms, a save 2 to 4 ms and an act 155 to 261 us on average.
 
 ### Sprint 5: The editor runs the game
 

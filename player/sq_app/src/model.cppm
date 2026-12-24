@@ -147,6 +147,9 @@ private:
 
     void
     say(sq::messaging::Telegraph &t, std::string line);
+    /// What receive() does with a telegram.
+    void
+    handle(sq::messaging::Telegraph &t, const sq::messaging::Received &r);
     void
     open_screen(
         sq::messaging::Telegraph &t,
@@ -198,6 +201,18 @@ private:
     std::int64_t message_seq_ = 0;
     std::int64_t screen_seq_ = 0;
     std::int64_t console_seq_ = 0;
+    /// Times for the measurements (player-ui-on-squared.md,
+    /// step 4), numbered from 1: published in "#time", and
+    /// the play view writes each new one to the dev log on
+    /// its own thread, so the in-app console shows it too.
+    std::deque<std::string> time_lines_;
+    std::uint64_t times_noted_ = 0;
+    void
+    note_time(std::string line);
+    /// acts timed since the last turn-time line
+    std::int64_t acts_timed_ = 0;
+    std::int64_t acts_us_ = 0;
+    std::int64_t worst_act_us_ = 0;
     std::int32_t window_w_ = 83;
     std::int32_t window_h_ = 42;
     bool ticking_ = false;
@@ -268,6 +283,16 @@ field(std::string_view s)
         }
     }
     return out;
+}
+
+using Clock = std::chrono::steady_clock;
+
+[[nodiscard]] std::int64_t
+us_since(Clock::time_point from)
+{
+    return std::chrono::duration_cast<std::chrono::microseconds>(
+               Clock::now() - from)
+        .count();
 }
 
 std::string
@@ -450,6 +475,38 @@ GameModel::open_screen(Telegraph &t, std::string_view s)
 
 void
 GameModel::receive(Telegraph &t, const Received &r)
+{
+    const auto to = r.telegram.address().name;
+    // A turn's time: from the input to the snapshot out (the
+    // act, the others' turns, the view), each 50 acts.
+    if (play_
+        && (to == keys::pad.name() || to == keys::key.name()
+            || to == keys::tap.name()))
+    {
+        const auto began = Clock::now();
+        handle(t, r);
+        const std::int64_t us = us_since(began);
+        ++acts_timed_;
+        acts_us_ += us;
+        worst_act_us_ = std::max(worst_act_us_, us);
+        if (acts_timed_ >= 50)
+        {
+            note_time(std::format(
+                "{} acts: mean {} us, worst {} us (to the snapshot out)",
+                acts_timed_,
+                acts_us_ / acts_timed_,
+                worst_act_us_));
+            acts_timed_ = 0;
+            acts_us_ = 0;
+            worst_act_us_ = 0;
+        }
+        return;
+    }
+    handle(t, r);
+}
+
+void
+GameModel::handle(Telegraph &t, const Received &r)
 {
     const auto to = r.telegram.address().name;
     if (to == keys::window.name())
@@ -696,6 +753,7 @@ GameModel::begin(
     {
         end(t);
     }
+    const auto began = Clock::now();
     auto p = std::make_unique<Play>();
     p->campaign = std::string(campaign);
     p->slot = slot_of(campaign);
@@ -778,9 +836,26 @@ GameModel::begin(
             say(t, done.error());
         }
     }
+    note_time(std::format(
+        "{} in {} ms (to the first view)",
+        from_save ? "load" : "new game",
+        us_since(began) / 1000));
     static_cast<void>(t.state(keys::playing, true));
     publish_names(t);
     publish(t);
+}
+
+void
+GameModel::note_time([[maybe_unused]] std::string line)
+{
+#if defined(SQGAME_CONSOLE)
+    time_lines_.push_back("time: " + std::move(line));
+    ++times_noted_;
+    while (time_lines_.size() > 8)
+    {
+        time_lines_.pop_front();
+    }
+#endif
 }
 
 void
@@ -838,6 +913,7 @@ GameModel::save_game()
         }
         p.save = std::move(*made);
     }
+    const auto began = Clock::now();
     if (auto w = p.session->write(*p.save); !w.has_value())
     {
         return w;
@@ -846,6 +922,7 @@ GameModel::save_game()
     {
         return std::unexpected(c.error());
     }
+    note_time(std::format("save in {} ms", us_since(began) / 1000));
     library_.note_turn(p.slot, p.session->game().turn);
     return {};
 }
@@ -1521,6 +1598,16 @@ GameModel::publish_info(Telegraph &t)
             out += field(log_lines_[i]) + "\n";
         }
         out += "#date\n" + game_date(g.turn) + "\n";
+        if (!time_lines_.empty())
+        {
+            out += "#time\n";
+            std::uint64_t n = times_noted_ - time_lines_.size();
+            for (const std::string &line : time_lines_)
+            {
+                out += std::to_string(++n) + "\t" + field(line)
+                       + "\n";
+            }
+        }
         if (s.dead())
         {
             out += "#death\n";

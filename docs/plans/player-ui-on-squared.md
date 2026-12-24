@@ -121,7 +121,11 @@ allocation counter, idle and walking.
 3. sqgame: the console on tui through squared's `CellView` (the plan's
    `ScreenView`; decision 63, done).
 4. sqgame: the allocation test, and frame, load and save times in the log
-   for the measurements.
+   for the measurements (done: `time:` lines; the model publishes its
+   own in the info's `#time` section and the play view writes them to
+   the dev log, so the in-app console, which listens on the view's
+   thread, shows them too. A save made while the app goes to the
+   background shows on the dev log port only if a view follows).
 5. Jesse plays it on the phone and measures.
 
 ## Answered

@@ -496,6 +496,9 @@ main()
         CHECK(seen_play().info.has("inspect"));
         // The cell, then a line or more: what is there.
         CHECK(seen_play().info.rows("inspect").size() >= 2);
+        // Shown as squared Cards, a thing each (decision 62).
+        pump(platform, app, [&] { return !seen_play().inspect_cards.empty(); });
+        CHECK(seen_play().inspect_cards.size() + 1 == seen_play().info.rows("inspect").size());
         CHECK(self_of(seen_play().view) == std::make_pair(px, py));
         const auto [cx2, cy2] = seen_play().cell_at(to, wy);
         tap_point(app, cx2 + c * 0.5F, cy2 + c * 0.5F);

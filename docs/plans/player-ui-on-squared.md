@@ -112,7 +112,9 @@ allocation counter, idle and walking.
    `ScreenView`.
 2. sqgame: the pad, the keys and the log on them, cells of 48 (decision
    59, done); the drawers on a TabbedPane with Close at the foot
-   (decision 61, done); then `MapView` and the rest of the HUD from
+   (decision 61, done); the look pane as Cards (decision 62, done; a
+   picture on `Card` is a squared change still to make); then `MapView`
+   and the rest of the HUD from
    squared's widgets: messages,
    drawers with bottom tabs, inspect cards, bars; bigger default zoom
    (cells of 48 logical units, pinch from 24 to 96).

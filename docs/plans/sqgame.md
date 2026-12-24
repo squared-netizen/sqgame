@@ -824,6 +824,8 @@ proposed martial practice sprint (Jesse, 2026-12-24: "I like your
 suggestions"). Parts that wait go
 to Sprints 7, 8 and 9 and the martial practice sprint, as the plan lists.
 
+- Specs: docs/specs/items.md version 2 and docs/specs/sheets.md
+  version 1, both accepted 2026-12-24; the code waits on Jesse's go-ahead.
 - Repos: sqgame, squared (widgets that fall short).
 - Done when: on the phone, the player character moves a pistol from a
   backpack to a holster, draws it into the off hand with a knife in the

@@ -391,6 +391,13 @@ main()
     }
     CHECK(seen.parts["settings_key"].x < seen.parts["minimap"].x);
     CHECK(seen.parts["minimap"].x + seen.parts["minimap"].width <= seen.parts["action_key"].x);
+    // squared's widgets (player-ui-on-squared.md): cells of
+    // 48 at first (decision 59), the keys labelled from the
+    // mode's bindings, the log's lines whole in a
+    // SelectableText.
+    CHECK(seen.cell == 48.0F);
+    CHECK(seen.key_taps[3] == "Settings" && seen.key_taps[4] == "Actions");
+    CHECK(!seen.key_taps[0].empty());
     const auto start_at = self_of(seen.view);
     CHECK(start_at == (std::pair<std::int32_t, std::int32_t>{2008, 1507}));
 
@@ -459,6 +466,17 @@ main()
         next_message(platform, app, seq2);
         pump(platform, app, [&] { return mode().ends_with("explore"); });
         CHECK(mode().ends_with("explore"));
+    }
+
+    // The log shows its newest line whole (never cut with
+    // "..."), selectable.
+    {
+        const PlaySeen now = seen_play();
+        const auto &rows = now.info.rows("log");
+        if (!rows.empty() && !rows.back().empty())
+        {
+            CHECK(now.log_text.ends_with(rows.back()[0]));
+        }
     }
 
     // Tap a cell: it is inspected, and nothing moves; tap it

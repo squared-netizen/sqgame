@@ -90,6 +90,10 @@ struct PlaySeen
     Info info;
     /// 0 closed, 1 character, 2 social, 3 actions
     std::int32_t drawer = 0;
+    /// what the log's SelectableText shows
+    std::string log_text;
+    /// each key's tap label (key1-3, Settings, Actions)
+    std::array<std::string, 5> key_taps;
     /// where window cells are drawn: (x, y) to the top
     /// left of the cell, on the stage
     std::function<
@@ -1057,6 +1061,7 @@ public:
         {
             art().load(stage.files());
         }
+        make_controls();
     }
 
     ~PlayView() override
@@ -1131,6 +1136,16 @@ public:
     {
         return drawer_;
     }
+    [[nodiscard]] const std::string &
+    log_text() const
+    {
+        return log_->text();
+    }
+    [[nodiscard]] const std::string &
+    key_tap(std::size_t k) const
+    {
+        return keys_[k]->label(-1);
+    }
     /// Where a window cell is drawn (its top left),
     /// locally.
     [[nodiscard]] std::pair<float, float>
@@ -1148,14 +1163,29 @@ private:
         Clock::time_point at{};
         bool moved = false;
         bool held = false;
-        /// the pad: the direction pressed, -1 the centre
-        std::int32_t pad = -1;
-        Clock::time_point next{};
-        std::uint32_t view_seq = 0;
     };
 
     void
     place();
+    void
+    make_controls();
+    void
+    place_controls();
+    void
+    label_controls();
+    static void
+    on_step(void *self, int direction, bool repeat) noexcept;
+    static void
+    on_pad_tap(void *self) noexcept;
+    static void
+    on_pad_hold(void *self) noexcept;
+    static void
+    on_key(void *hook, int direction) noexcept;
+    static void
+    on_log_tap(
+        void *self,
+        sq::gui::SelectableText &text,
+        std::size_t offset) noexcept;
     void
     send_window();
     [[nodiscard]] Part
@@ -1184,13 +1214,6 @@ private:
     void
     draw_hud(Painter &p, float ox, float oy) const;
     void
-    draw_key(
-        Painter &p,
-        float ox,
-        float oy,
-        Part part,
-        std::int32_t key) const;
-    void
     draw_pane(Painter &p, float ox, float oy) const;
     void
     draw_drawer(Painter &p, float ox, float oy) const;
@@ -1207,9 +1230,26 @@ private:
     std::int64_t screen_seen_ = 0;
     bool seen_playing_ = false;
     std::array<Touch, 4> touches_{};
+    // The controls and the log's last lines are squared's
+    // widgets, children of this one
+    // (player-ui-on-squared.md): the pad a Joystick in pad
+    // mode, the five keys SwipeKeys, the log a
+    // SelectableText (wraps, never cut, hold to copy).
+    struct KeyHook
+    {
+        PlayView *view = nullptr;
+        std::int32_t key = 0;
+    };
+    sq::gui::Joystick *pad_ = nullptr;
+    std::array<sq::gui::SwipeKey *, 5> keys_{};
+    std::array<KeyHook, 5> key_hooks_{};
+    sq::gui::SelectableText *log_ = nullptr;
+    /// the view a held pad's last step was sent from
+    std::uint64_t step_view_ = 0;
+    bool pad_running_ = false;
     // The layout.
     std::array<Rectangle, 17> rects_{};
-    float cell_ = 24.0F;
+    float cell_ = 48.0F;
     std::int32_t zoom_ = 2;
     float pan_x_ = 0.0F;
     float pan_y_ = 0.0F;
@@ -1219,8 +1259,6 @@ private:
     Drawer drawer_ = Drawer::closed;
     std::int32_t tab_ = 0;
     std::int32_t pane_open_line_ = -1;
-    /// a key held: its nine labels shown
-    Part help_ = Part::none;
     // Tweens: a moved being slides 100 ms (bubble-view.md
     // 6).
     std::map<
@@ -1232,7 +1270,7 @@ private:
 };
 
 constexpr std::array<float, 5>
-    zoom_cells{12.0F, 18.0F, 24.0F, 36.0F, 48.0F};
+    zoom_cells{24.0F, 32.0F, 48.0F, 64.0F, 96.0F};
 
 std::unique_ptr<sq::gui::Widget>
 make_play(sq::Stage &stage)
@@ -1373,6 +1411,198 @@ PlayView::place()
        70.0F,
        520.0F,
        56.0F);
+    place_controls();
+}
+
+void
+PlayView::make_controls()
+{
+    auto pad = std::make_unique<sq::gui::Joystick>();
+    pad->set_directions(8);
+    // CDDA's 300 ms first repeat, then a step whenever the
+    // model is ready again (on_step), at most every 90 ms.
+    pad->set_repeat(pad_repeat_ms / 1000.0, 0.09);
+    pad->set_on_step(&PlayView::on_step, this);
+    pad->set_on_tap(&PlayView::on_pad_tap, this);
+    pad->set_on_long_press(&PlayView::on_pad_hold, this);
+    static constexpr std::array<std::string_view, 8> arrows{
+        "N", "NE", "E", "SE", "S", "SW", "W", "NW"};
+    for (std::size_t d = 0; d < arrows.size(); ++d)
+    {
+        pad->set_label(
+            static_cast<int>(d),
+            std::string(arrows[d]));
+    }
+    pad->set_label(-1, "walk");
+    pad_ = &static_cast<sq::gui::Joystick &>(
+        add_actor(std::move(pad)));
+    for (std::size_t k = 0; k < keys_.size(); ++k)
+    {
+        key_hooks_[k] = {this, static_cast<std::int32_t>(k)};
+        auto key = std::make_unique<sq::gui::SwipeKey>();
+        key->set_on_chosen(&PlayView::on_key, &key_hooks_[k]);
+        keys_[k] = &static_cast<sq::gui::SwipeKey &>(
+            add_actor(std::move(key)));
+    }
+    auto log = std::make_unique<sq::gui::SelectableText>();
+    log->set_clipboard(stage_.clipboard());
+    log->set_on_tap(&PlayView::on_log_tap, this);
+    log_ = &static_cast<sq::gui::SelectableText &>(
+        add_actor(std::move(log)));
+    label_controls();
+}
+
+void
+PlayView::place_controls()
+{
+    if (pad_ == nullptr)
+    {
+        return;
+    }
+    const auto put = [this](sq::gui::Widget &w, Part p)
+    {
+        const Rectangle r = rect_of(p);
+        w.set_bounds(r.x, r.y, r.width, r.height);
+    };
+    put(*pad_, Part::pad);
+    static constexpr std::array<Part, 5> key_parts{
+        Part::key1,
+        Part::key2,
+        Part::key3,
+        Part::settings_key,
+        Part::action_key};
+    for (std::size_t k = 0; k < keys_.size(); ++k)
+    {
+        put(*keys_[k], key_parts[k]);
+    }
+    put(*log_, Part::log);
+    // An open drawer covers the HUD: its controls with it.
+    const bool shown = drawer_ == Drawer::closed;
+    pad_->set_visible(shown);
+    for (sq::gui::SwipeKey *k : keys_)
+    {
+        k->set_visible(shown);
+    }
+    log_->set_visible(shown);
+}
+
+void
+PlayView::label_controls()
+{
+    // The keys' nine labels: the bindings of the mode
+    // (info "keys": key, slot, label; slot 0 the tap, then
+    // N to NW). Settings and the Action pane tap to their
+    // screens.
+    for (std::size_t k = 0; k < keys_.size(); ++k)
+    {
+        const auto key = static_cast<std::int32_t>(k);
+        std::string tap = k == 3   ? "Settings"
+                          : k == 4 ? "Actions"
+                                   : label(key, 0);
+        if (tap.empty())
+        {
+            tap = std::to_string(k + 1);
+        }
+        if (keys_[k]->label(-1) != tap)
+        {
+            keys_[k]->set_label(-1, std::move(tap));
+        }
+        for (int d = 0; d < 8; ++d)
+        {
+            std::string l = label(key, d + 1);
+            if (keys_[k]->label(d) != l)
+            {
+                keys_[k]->set_label(d, std::move(l));
+            }
+        }
+    }
+    // The log: its last three lines, whole.
+    const auto &rows = info_.value.rows("log");
+    std::string text;
+    for (std::size_t i = rows.size() > 3 ? rows.size() - 3 : 0;
+         i < rows.size();
+         ++i)
+    {
+        if (!rows[i].empty())
+        {
+            if (!text.empty())
+            {
+                text += '\n';
+            }
+            text += rows[i][0];
+        }
+    }
+    log_->set_text(std::move(text));
+}
+
+void
+PlayView::on_step(void *self, int direction, bool repeat) noexcept
+{
+    auto &v = *static_cast<PlayView *>(self);
+    if (repeat
+        && (v.view_.sequence == v.step_view_
+            || (v.view_.value.flags
+                & static_cast<std::uint16_t>(ViewFlag::activity))
+                   != 0))
+    {
+        // Held: a step each time the model is ready again.
+        return;
+    }
+    v.step_view_ = v.view_.sequence;
+    static_cast<void>(v.stage_.telegraph().do_(
+        keys::pad,
+        std::int64_t{direction}));
+}
+
+void
+PlayView::on_pad_tap(void *self) noexcept
+{
+    // The centre: wait a turn.
+    static_cast<void>(
+        static_cast<PlayView *>(self)->stage_.telegraph().do_(
+            keys::pad,
+            std::int64_t{-1}));
+}
+
+void
+PlayView::on_pad_hold(void *self) noexcept
+{
+    // Held at the centre: rest until something happens
+    // (hud.md, section 4).
+    static_cast<void>(
+        static_cast<PlayView *>(self)->stage_.telegraph().do_(
+            keys::pad,
+            std::int64_t{-2}));
+}
+
+void
+PlayView::on_key(void *hook, int direction) noexcept
+{
+    const auto &h = *static_cast<KeyHook *>(hook);
+    PlayView &v = *h.view;
+    if (direction < 0 && h.key == 3)
+    {
+        v.open_screen("settings");
+        return;
+    }
+    if (direction < 0 && h.key == 4)
+    {
+        v.open_screen("action_pane");
+        return;
+    }
+    static_cast<void>(v.stage_.telegraph().do_(
+        keys::key,
+        std::int64_t{h.key} * 16
+            + (direction < 0 ? 15 : (direction & 7))));
+}
+
+void
+PlayView::on_log_tap(
+    void *self,
+    sq::gui::SelectableText & /*text*/,
+    std::size_t /*offset*/) noexcept
+{
+    static_cast<PlayView *>(self)->open_screen("log");
 }
 
 void
@@ -1449,15 +1679,10 @@ PlayView::part_at(float x, float y) const
     {
         return Part::pane;
     }
+    // The pad, the keys and the log are children: their
+    // touches are theirs.
     for (const Part p :
-         {Part::key1,
-          Part::key2,
-          Part::key3,
-          Part::settings_key,
-          Part::action_key,
-          Part::pad,
-          Part::minimap,
-          Part::log,
+         {Part::minimap,
           Part::status,
           Part::compass,
           Part::social_tab,
@@ -1512,6 +1737,13 @@ PlayView::act(double delta)
                     pan_y_ = 0.0F;
                 }
                 view_.value = std::move(*v);
+                if (const bool running
+                    = view_.value.hud.running != 0;
+                    running != pad_running_)
+                {
+                    pad_running_ = running;
+                    pad_->set_label(-1, running ? "run" : "walk");
+                }
                 if (animate)
                 {
                     for (const ViewEntity &e :
@@ -1560,6 +1792,7 @@ PlayView::act(double delta)
             {
                 pane_open_line_ = -1;
             }
+            label_controls();
             changed = true;
         }
     }
@@ -1626,61 +1859,10 @@ PlayView::act(double delta)
         request_frame();
         return;
     }
-    // A key held: its nine labels; the pad held: walk on.
+    // The drawer may have opened or closed: the controls
+    // hide under it.
+    place_controls();
     const auto now = Clock::now();
-    for (Touch &tt : touches_)
-    {
-        if (tt.id < 0)
-        {
-            continue;
-        }
-        const bool key = tt.part == Part::key1
-                         || tt.part == Part::key2
-                         || tt.part == Part::key3
-                         || tt.part == Part::settings_key
-                         || tt.part == Part::action_key;
-        if (key && !tt.moved && !tt.held
-            && now - tt.at
-                   >= std::chrono::milliseconds(hold_ms))
-        {
-            tt.held = true;
-            help_ = tt.part;
-            changed = true;
-        }
-        if (tt.part == Part::pad)
-        {
-            if (tt.pad < 0 && !tt.held
-                && now - tt.at >= std::chrono::milliseconds(
-                       hold_ms))
-            {
-                // Hold at the centre: rest until something
-                // happens (hud.md, section 4).
-                tt.held = true;
-                static_cast<void>(
-                    t.do_(keys::pad, std::int64_t{-2}));
-            }
-            if (tt.pad >= 0 && now >= tt.next
-                && view_.value.sequence != tt.view_seq
-                && (view_.value.flags
-                    & static_cast<std::uint16_t>(
-                        ViewFlag::activity))
-                       == 0)
-            {
-                // Walk on, a step each time the model is
-                // ready again.
-                tt.view_seq = view_.value.sequence;
-                tt.next
-                    = now + std::chrono::milliseconds(90);
-                static_cast<void>(
-                    t.do_(keys::pad, std::int64_t{tt.pad}));
-            }
-            request_frame_in(0.03);
-        }
-        else if (key && !tt.held)
-        {
-            request_frame_in(0.05);
-        }
-    }
     if (!slides_.empty())
     {
         changed = true;
@@ -1795,30 +1977,6 @@ PlayView::pointer_event(const PointerEvent &e)
             t->x0 = t->x = e.x;
             t->y0 = t->y = e.y;
             t->at = Clock::now();
-            if (t->part == Part::pad)
-            {
-                const Rectangle r = rect_of(Part::pad);
-                const auto dir = pad_direction(
-                    static_cast<std::int64_t>(r.width),
-                    static_cast<std::int64_t>(
-                        e.x - r.x - r.width * 0.5F),
-                    static_cast<std::int64_t>(
-                        e.y - r.y - r.height * 0.5F));
-                t->pad = dir ? *dir : -1;
-                if (t->pad >= 0)
-                {
-                    // A press in a direction walks one
-                    // step; held, it walks on after 300 ms.
-                    static_cast<void>(
-                        stage_.telegraph().do_(
-                            keys::pad,
-                            std::int64_t{t->pad}));
-                    t->next = t->at
-                              + std::chrono::milliseconds(
-                                  pad_repeat_ms);
-                    t->view_seq = view_.value.sequence;
-                }
-            }
             request_frame();
             return true;
         }
@@ -1833,38 +1991,6 @@ PlayView::pointer_event(const PointerEvent &e)
                 || std::abs(t->y - t->y0) > 6.0F)
             {
                 t->moved = true;
-            }
-            if (t->part == Part::pad)
-            {
-                // A pad as well as a button: the finger's
-                // direction from the pad's centre, wherever
-                // it has slid (inside or past the pad), steps
-                // at once when it changes and then walks on;
-                // back in the centre it stops.
-                const Rectangle r = rect_of(Part::pad);
-                const auto dir = pad_direction(
-                    static_cast<std::int64_t>(r.width),
-                    static_cast<std::int64_t>(
-                        e.x - r.x - r.width * 0.5F),
-                    static_cast<std::int64_t>(
-                        e.y - r.y - r.height * 0.5F));
-                const std::int32_t now_dir = dir ? *dir : -1;
-                if (now_dir != t->pad)
-                {
-                    t->pad = now_dir;
-                    t->held = true; // no wait on release
-                    if (now_dir >= 0)
-                    {
-                        static_cast<void>(
-                            stage_.telegraph().do_(
-                                keys::pad,
-                                std::int64_t{now_dir}));
-                        t->next = Clock::now()
-                                  + std::chrono::milliseconds(
-                                      pad_repeat_ms);
-                        t->view_seq = view_.value.sequence;
-                    }
-                }
             }
             if (t->part == Part::map
                 && (std::abs(t->x - t->x0) > cell_ * 0.5F
@@ -1886,7 +2012,6 @@ PlayView::pointer_event(const PointerEvent &e)
                 released(*t);
                 t->id = -1;
             }
-            help_ = Part::none;
             request_frame();
             return true;
         case PointerAction::cancel:
@@ -1894,7 +2019,6 @@ PlayView::pointer_event(const PointerEvent &e)
             {
                 t->id = -1;
             }
-            help_ = Part::none;
             return true;
     }
     return true;
@@ -1904,69 +2028,13 @@ void
 PlayView::released(Touch &t)
 {
     TelegraphUi &tg = stage_.telegraph();
-    const auto key_of = [](Part p) -> std::int32_t
-    {
-        switch (p)
-        {
-            case Part::key1:
-                return 0;
-            case Part::key2:
-                return 1;
-            case Part::key3:
-                return 2;
-            case Part::settings_key:
-                return 3;
-            case Part::action_key:
-                return 4;
-            default:
-                return -1;
-        }
-    };
-    const std::int32_t key = key_of(t.part);
-    if (key >= 0)
-    {
-        if (t.held)
-        {
-            return; // the help view: lifting chooses none
-        }
-        const Rectangle r = rect_of(t.part);
-        const Gesture g = recognise(
-            static_cast<std::int64_t>(r.width),
-            static_cast<std::int64_t>(t.x - t.x0),
-            static_cast<std::int64_t>(t.y - t.y0));
-        if (g.tap && key == 3)
-        {
-            open_screen("settings");
-            return;
-        }
-        if (g.tap && key == 4)
-        {
-            open_screen("action_pane");
-            return;
-        }
-        static_cast<void>(tg.do_(
-            keys::key,
-            std::int64_t{key} * 16
-                + (g.tap ? 15 : (g.direction & 7))));
-        return;
-    }
     switch (t.part)
     {
-        case Part::pad:
-            if (t.pad < 0 && !t.held)
-            {
-                static_cast<void>(
-                    tg.do_(keys::pad, std::int64_t{-1}));
-            }
-            return;
         case Part::map:
             if (!t.held && !t.moved)
             {
                 tap_map(t.x, t.y);
             }
-            return;
-        case Part::log:
-            open_screen("log");
             return;
         case Part::status:
         case Part::character_tab:
@@ -2094,7 +2162,8 @@ PlayView::tap_drawer(float x, float y)
 bool
 PlayView::pinch(const sq::gui::PinchEvent &e)
 {
-    // Zoom in whole steps of the cell size (hud.md, 5).
+    // Zoom in whole steps of the cell size (hud.md, 5),
+    // from 24 to 96, 48 at first (decision 59).
     static std::int32_t start = 2;
     if (e.phase == sq::gui::PinchPhase::begin)
     {
@@ -2474,82 +2543,6 @@ PlayView::draw_map(Painter &p, float ox, float oy) const
 }
 
 void
-PlayView::draw_key(
-    Painter &p,
-    float ox,
-    float oy,
-    Part part,
-    std::int32_t key) const
-{
-    Rectangle r = rect_of(part);
-    r.x += ox;
-    r.y += oy;
-    panel(p, r, 150);
-    std::string tap = key == 3   ? "Settings"
-                      : key == 4 ? "Actions"
-                                 : label(key, 0);
-    if (tap.empty())
-    {
-        tap = std::to_string(key + 1);
-    }
-    centred(p, fit(p, tap, r.width - 8.0F), r, grey(240));
-    // The swipes' first letters on the rim.
-    static constexpr std::array<std::array<float, 2>, 8>
-        rim{
-            {{0.5F, 0.12F},
-             {0.86F, 0.14F},
-             {0.88F, 0.5F},
-             {0.86F, 0.86F},
-             {0.5F, 0.88F},
-             {0.14F, 0.86F},
-             {0.12F, 0.5F},
-             {0.14F, 0.14F}}};
-    for (std::int32_t d = 0; d < 8; ++d)
-    {
-        const std::string l = label(key, d + 1);
-        if (l.empty())
-        {
-            continue;
-        }
-        const auto &at = rim[static_cast<std::size_t>(d)];
-        const std::string first = l.substr(0, 1);
-        const Size s = p.measure_text(first);
-        p.draw_text(
-            first,
-            r.x + r.width * at[0] - s.width * 0.5F,
-            r.y + r.height * at[1] - s.height * 0.5F,
-            grey(150));
-    }
-    if (help_ == part)
-    {
-        // Held: the nine labels around the key.
-        for (std::int32_t d = 0; d < 8; ++d)
-        {
-            const std::string l = label(key, d + 1);
-            if (l.empty())
-            {
-                continue;
-            }
-            const auto &at
-                = rim[static_cast<std::size_t>(d)];
-            const float lx
-                = r.x + r.width * (at[0] - 0.5F) * 3.0F
-                  + r.width * 0.5F - 60.0F;
-            const float ly
-                = r.y + r.height * (at[1] - 0.5F) * 3.0F
-                  + r.height * 0.5F - 16.0F;
-            const Rectangle b{lx, ly, 120.0F, 32.0F};
-            panel(p, b, 235);
-            centred(
-                p,
-                fit(p, l, 112.0F),
-                b,
-                Color::from_rgba8(255, 230, 140, 255));
-        }
-    }
-}
-
-void
 PlayView::draw_hud(Painter &p, float ox, float oy) const
 {
     const View &v = view_.value;
@@ -2560,27 +2553,6 @@ PlayView::draw_hud(Painter &p, float ox, float oy) const
         r.y += oy;
         return r;
     };
-    // The log: its last three lines.
-    {
-        const Rectangle r = at(Part::log);
-        panel(p, r);
-        const auto &rows = info_.value.rows("log");
-        const std::size_t from
-            = rows.size() > 3 ? rows.size() - 3 : 0;
-        float y = r.y + 8.0F;
-        for (std::size_t i = from; i < rows.size(); ++i)
-        {
-            if (!rows[i].empty())
-            {
-                p.draw_text(
-                    fit(p, rows[i][0], r.width - 16.0F),
-                    r.x + 8.0F,
-                    y,
-                    grey(220));
-            }
-            y += 34.0F;
-        }
-    }
     // The status: pools as bars, the light gem.
     {
         const Rectangle r = at(Part::status);
@@ -2677,51 +2649,6 @@ PlayView::draw_hud(Painter &p, float ox, float oy) const
             r,
             grey(200));
     }
-    // The pad: eight arrows, the centre a wait.
-    {
-        const Rectangle r = at(Part::pad);
-        panel(p, r, 110);
-        const bool running = v.hud.running != 0;
-        centred(
-            p,
-            running ? "run" : "walk",
-            Rectangle{
-                r.x,
-                r.y + r.height * 0.4F,
-                r.width,
-                r.height * 0.2F},
-            grey(170));
-        static constexpr std::array<std::string_view, 8>
-            arrows{
-                "N",
-                "NE",
-                "E",
-                "SE",
-                "S",
-                "SW",
-                "W",
-                "NW"};
-        static constexpr std::array<std::array<float, 2>, 8>
-            at8{
-                {{0.5F, 0.1F},
-                 {0.85F, 0.15F},
-                 {0.9F, 0.5F},
-                 {0.85F, 0.85F},
-                 {0.5F, 0.9F},
-                 {0.15F, 0.85F},
-                 {0.1F, 0.5F},
-                 {0.15F, 0.15F}}};
-        for (std::size_t d = 0; d < 8; ++d)
-        {
-            const Size s = p.measure_text(arrows[d]);
-            p.draw_text(
-                arrows[d],
-                r.x + r.width * at8[d][0] - s.width * 0.5F,
-                r.y + r.height * at8[d][1]
-                    - s.height * 0.5F,
-                grey(140));
-        }
-    }
     // The minimap: the window, a dot a cell.
     {
         const Rectangle r = at(Part::minimap);
@@ -2780,11 +2707,6 @@ PlayView::draw_hud(Painter &p, float ox, float oy) const
                 Color::from_rgba8(255, 240, 120, 255));
         }
     }
-    draw_key(p, ox, oy, Part::settings_key, 3);
-    draw_key(p, ox, oy, Part::action_key, 4);
-    draw_key(p, ox, oy, Part::key1, 0);
-    draw_key(p, ox, oy, Part::key2, 1);
-    draw_key(p, ox, oy, Part::key3, 2);
     // Choosing a target: what, and how to finish.
     const auto &ch = info_.value.rows("choosing");
     if (!ch.empty() && !ch[0].empty())
@@ -3449,6 +3371,11 @@ seen_play()
     out.view = v->view();
     out.info = v->info();
     out.drawer = static_cast<std::int32_t>(v->drawer());
+    out.log_text = v->log_text();
+    for (std::size_t k = 0; k < out.key_taps.size(); ++k)
+    {
+        out.key_taps[k] = v->key_tap(k);
+    }
     const float ox = out.x;
     const float oy = out.y;
     out.cell_at

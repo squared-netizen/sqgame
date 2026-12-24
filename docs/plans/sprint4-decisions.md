@@ -337,7 +337,8 @@ be changed in play.
 62. **The look pane on squared's Cards**: a tapped cell's things are a
     column of squared `Card`s in a scroll pane, each its name over its
     description, wrapped whole (no "..."), with Close at the top right.
-    The small picture beside each thing (hud.md section 5, "light art")
-    waits on squared: `Card` has no picture yet, a squared change to make
-    (an optional drawable beside the title).
+    The small picture beside each thing (hud.md section 5, "light art") is
+    squared's `Card::set_picture` (squared PR 281): the thing's map tile,
+    or its glyph, for whatever the map draws (terrain, furniture and the
+    rest the names table holds).
 

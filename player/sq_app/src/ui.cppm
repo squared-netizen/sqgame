@@ -127,6 +127,8 @@ struct PlaySeen
     std::vector<std::string> inspect_cards;
     /// how many of them have a picture
     std::size_t inspect_pictures = 0;
+    /// the attack window's buttons, while it shows
+    std::vector<std::string> attack_texts;
     /// the death pane's text, while it is open
     std::string death_text;
     /// the calendar pane's text, while it is open
@@ -2153,6 +2155,126 @@ class PlayView;
 /// The play view on the stage now (tests read it).
 PlayView *live_play = nullptr;
 
+/// The attack window (Jesse, 2026-12-24): over the interact
+/// key, spilling left into the open space, never over the pad
+/// ("We dont want to cover the wait button as that is a
+/// tactical choice"). One button an attack, from the model's
+/// "#attacks" rows: a tap throws it at the target square at
+/// once ("Tap the attack"). Move goes back to the move pad.
+class AttackWindow final : public sq::gui::Widget
+{
+public:
+    explicit AttackWindow(sq::Stage &stage)
+        : stage_(stage)
+    {
+        auto scroll = std::make_unique<sq::gui::ScrollPane>();
+        auto list = std::make_unique<sq::gui::LinearLayout>();
+        list_ = list.get();
+        scroll->set_content(std::move(list));
+        scroll_ = &static_cast<sq::gui::ScrollPane &>(add_actor(std::move(scroll)));
+        move_ = &static_cast<sq::gui::Button &>(add_actor(std::make_unique<sq::gui::Button>(
+            "Move",
+            [this] { static_cast<void>(stage_.telegraph().do_(keys::aim_off)); })));
+    }
+
+    /// The lines from the info: label, action points, 1 when
+    /// it can be thrown, why not; made again when they change.
+    void
+    show(const std::vector<std::vector<std::string>> &rows)
+    {
+        if (rows == shown_)
+        {
+            return;
+        }
+        shown_ = rows;
+        while (list_->child_count() > 0)
+        {
+            static_cast<void>(list_->remove_actor(*list_->child_at(list_->child_count() - 1)));
+        }
+        buttons_.clear();
+        for (std::size_t i = 0; i < rows.size(); ++i)
+        {
+            const auto &f = rows[i];
+            if (f.empty())
+            {
+                continue;
+            }
+            std::string text = f[0];
+            if (f.size() > 1)
+            {
+                text += "  " + f[1] + " AP";
+            }
+            if (f.size() > 3 && !f[3].empty())
+            {
+                text += " (" + f[3] + ")";
+            }
+            auto b = std::make_unique<sq::gui::Button>(
+                std::move(text),
+                [this, i] {
+                    static_cast<void>(stage_.telegraph().do_(keys::attack_pick, static_cast<std::int64_t>(i)));
+                });
+            // A blocked attack shows greyed; a tap still says why
+            // (hud.md, section 6).
+            if (f.size() > 2 && f[2] != "1")
+            {
+                b->set_style("plain");
+            }
+            buttons_.push_back(b.get());
+            list_->add(std::move(b));
+        }
+        invalidate_layout();
+    }
+
+    /// How tall its buttons want to be at `width`.
+    [[nodiscard]] float
+    wanted_height(Painter &painter, const Skin &skin, float w) const
+    {
+        float h = move_->preferred_size(painter, skin).height + 8.0F;
+        for (const sq::gui::Button *b : buttons_)
+        {
+            h += std::max(b->height_for_width(painter, skin, w - 8.0F), 48.0F);
+        }
+        return h + 16.0F;
+    }
+
+    void
+    layout(Painter &painter, const Skin &skin) override
+    {
+        const float row = std::max(move_->preferred_size(painter, skin).height, 48.0F);
+        scroll_->set_bounds(4.0F, 4.0F, width() - 8.0F, std::max(0.0F, height() - row - 12.0F));
+        move_->set_bounds(4.0F, height() - row - 4.0F, width() - 8.0F, row);
+        scroll_->validate_layout(painter, skin);
+        move_->validate_layout(painter, skin);
+    }
+
+    void
+    paint(Painter &p, const Skin &s, float x, float y) const override
+    {
+        p.fill_rectangle(Rectangle{x, y, width(), height()}, s.surface);
+        p.stroke_rectangle(Rectangle{x, y, width(), height()}, s.border, 2.0F);
+    }
+
+    /// Each button's text (tests read them).
+    [[nodiscard]] std::vector<std::string>
+    texts() const
+    {
+        std::vector<std::string> out;
+        for (const sq::gui::Button *b : buttons_)
+        {
+            out.push_back(b->text());
+        }
+        return out;
+    }
+
+private:
+    sq::Stage &stage_;
+    sq::gui::ScrollPane *scroll_ = nullptr;
+    sq::gui::LinearLayout *list_ = nullptr;
+    sq::gui::Button *move_ = nullptr;
+    std::vector<sq::gui::Button *> buttons_;
+    std::vector<std::vector<std::string>> shown_;
+};
+
 /// The map and the HUD over it: one widget, so one-handed
 /// gestures are read in one place.
 class PlayView final : public sq::gui::Widget
@@ -2212,6 +2334,7 @@ public:
         Widget::layout(painter, skin);
         place();
         fit_log(painter, skin);
+        place_attack(painter, skin);
         send_window();
     }
 
@@ -2279,6 +2402,11 @@ public:
     {
         return *inspect_;
     }
+    [[nodiscard]] const AttackWindow &
+    attack_window() const
+    {
+        return *attack_;
+    }
     /// Where a window cell is drawn (its top left),
     /// locally.
     [[nodiscard]] std::pair<float, float>
@@ -2306,6 +2434,8 @@ private:
     place_controls();
     void
     fit_log(Painter &painter, const Skin &skin);
+    void
+    place_attack(Painter &painter, const Skin &skin);
     void
     label_controls();
     static void
@@ -2392,6 +2522,7 @@ private:
     Rectangle log_box_{};
     DrawerView *drawer_view_ = nullptr;
     InspectView *inspect_ = nullptr;
+    AttackWindow *attack_ = nullptr;
     /// the view a held pad's last step was sent from
     std::uint64_t step_view_ = 0;
     bool pad_running_ = false;
@@ -2628,6 +2759,8 @@ PlayView::make_controls()
         },
         [this](std::string_view kind_id) { return picture_of(kind_id); })));
     inspect_->set_visible(false);
+    attack_ = &static_cast<AttackWindow &>(add_actor(std::make_unique<AttackWindow>(stage_)));
+    attack_->set_visible(false);
     label_controls();
 }
 
@@ -2666,6 +2799,14 @@ PlayView::place_controls()
         k->set_visible(shown);
     }
     log_->set_visible(shown);
+    // The attack window covers the interact key (key 1) while
+    // aiming; laid out in layout(), which knows its height.
+    const bool aiming = shown && info_.value.has("aim");
+    attack_->set_visible(aiming);
+    if (aiming)
+    {
+        keys_[0]->set_visible(false);
+    }
 }
 
 void
@@ -2717,6 +2858,21 @@ PlayView::label_controls()
         log_fitted_ = false;
         invalidate_layout();
     }
+}
+
+void
+PlayView::place_attack(Painter &painter, const Skin &skin)
+{
+    // Its bottom on the interact key's, its right edge short
+    // of the key above (key 2 stays in view), as wide as the
+    // open space to the left, as tall as its buttons need (a
+    // scroll past half the screen).
+    const Rectangle k = rect_of(Part::key1);
+    const float right = k.x + k.width * 0.5F;
+    const float w = std::min(380.0F, right - 16.0F);
+    const float h = std::clamp(attack_->wanted_height(painter, skin, w), k.height, height() * 0.6F);
+    attack_->set_bounds(right - w, k.y + k.height - h, w, h);
+    attack_->validate_layout(painter, skin);
 }
 
 void
@@ -3046,6 +3202,12 @@ PlayView::act(double delta)
                         shot->bytes.data()),
                     shot->bytes.size()));
             label_controls();
+            attack_->show(info_.value.rows("attacks"));
+            if (attack_->visible() != info_.value.has("aim"))
+            {
+                place_controls();
+                invalidate_layout();
+            }
 #if defined(SQGAME_CONSOLE)
             for (const auto &row : info_.value.rows("time"))
             {
@@ -3716,6 +3878,15 @@ PlayView::draw_map(Painter &p, float ox, float oy) const
             Rectangle{ox + cx, oy + cy, cell_, cell_},
             Color::from_rgba8(120, 200, 255, 255),
             2.0F);
+    }
+    // The target square while aiming (the pad moves it).
+    const auto &aim = info_.value.rows("aim");
+    if (!aim.empty() && aim[0].size() >= 3 && to_int(aim[0][2]) == 0)
+    {
+        const auto [ax, ay] = cell_at(to_int(aim[0][0]), to_int(aim[0][1]));
+        p.stroke_rectangle(Rectangle{ox + ax, oy + ay, cell_, cell_}, Color::from_rgba8(255, 70, 60, 255), 3.0F);
+        p.stroke_rectangle(Rectangle{ox + ax + 4.0F, oy + ay + 4.0F, cell_ - 8.0F, cell_ - 8.0F},
+                           Color::from_rgba8(255, 70, 60, 160), 1.5F);
     }
     // Targets being chosen: the chosen one brighter.
     const auto &ch = info_.value.rows("choosing");
@@ -4434,6 +4605,10 @@ seen_play()
             out.inspect_cards.push_back(c->title());
             out.inspect_pictures += c->picture() ? 1 : 0;
         }
+    }
+    if (v->attack_window().visible())
+    {
+        out.attack_texts = v->attack_window().texts();
     }
     {
         const DrawerView &d = v->drawer_view();

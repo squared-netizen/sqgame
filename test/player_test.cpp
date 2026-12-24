@@ -10,7 +10,8 @@
 // model ends its turns with the UI stopped; a tap inspects,
 // a second walks; the crash log exports; the look pane stays
 // sound while a hound it shows fights the player character;
-// idle frames allocate nothing.
+// idle frames allocate nothing; a soak of random play with a
+// pack of hounds stays sound.
 #include "check.hpp"
 
 import std;
@@ -718,6 +719,15 @@ main()
         };
         // One brought beside the player (the console's spawn),
         // then a turn for it to be seen.
+        // God mode (the console's) keeps the player character
+        // alive for the fight and the soak after it; the
+        // hound's blows still land and are logged.
+        static_cast<void>(app.telegraph().do_(keys::command, std::string_view("god")));
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        for (int f = 0; f < 5; ++f)
+        {
+            platform.frame(app);
+        }
         static_cast<void>(app.telegraph().do_(keys::command, std::string_view("spawn universe.colony:hound")));
         {
             const auto turn = seen_play().view.turn;
@@ -779,6 +789,97 @@ main()
                     static_cast<unsigned long long>(idle), static_cast<unsigned long long>(turns));
         CHECK(idle == 0);
         CHECK(turns < 60 * 20);
+    }
+
+    // Soak (the console's god mode on, from the hound fight):
+    // a pack of hounds, and a thumb that does anything:
+    // pad steps and waits, key taps and swipes, taps on cells
+    // (inspect, then walk or attack), drawers opened.
+    {
+        std::uint32_t seed = 12345;
+        const auto next = [&seed](std::uint32_t n)
+        {
+            seed = seed * 1664525U + 1013904223U;
+            return (seed >> 8) % n;
+        };
+        for (const std::string_view c : {"heal", "spawn universe.colony:hound 8"})
+        {
+            static_cast<void>(app.telegraph().do_(keys::command, c));
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            for (int f = 0; f < 5; ++f)
+            {
+                platform.frame(app);
+            }
+        }
+        const auto start_turn = seen_play().view.turn;
+        int inspected = 0;
+        int away = 0;
+        for (int i = 0; i < 600; ++i)
+        {
+            switch (next(6))
+            {
+            case 0:
+            case 1:
+                static_cast<void>(app.telegraph().do_(
+                    keys::pad, static_cast<std::int64_t>(next(11)) - 1));
+                break;
+            case 2:
+                static_cast<void>(app.telegraph().do_(
+                    keys::key, static_cast<std::int64_t>(next(5) * 16 + next(16))));
+                break;
+            case 3:
+            case 4:
+            {
+                const View v = seen_play().view;
+                if (v.width > 0 && v.height > 0)
+                {
+                    const auto [x, y] = seen_play().cell_at(
+                        static_cast<std::int32_t>(next(static_cast<std::uint32_t>(v.width))),
+                        static_cast<std::int32_t>(next(static_cast<std::uint32_t>(v.height))));
+                    const float c = seen_play().cell;
+                    tap_point(app, x + c * 0.5F, y + c * 0.5F);
+                }
+                break;
+            }
+            default:
+            {
+                const char *parts[] = {"log", "action_key", "minimap", "settings_key"};
+                const auto r = seen_play().parts[parts[next(4)]];
+                if (r.width > 0.0F && seen_play().shown)
+                {
+                    const auto [x, y] = centre(r);
+                    tap_point(app, x, y);
+                }
+                break;
+            }
+            }
+            for (int f = 0; f < 3; ++f)
+            {
+                platform.frame(app);
+            }
+            inspected += seen_play().inspect_cards.empty() ? 0 : 1;
+            if (seen_play().drawer != 0 && next(3) == 0)
+            {
+                const auto r = seen_play().drawer_close;
+                const auto [x, y] = centre(r);
+                tap_point(app, x, y);
+                platform.frame(app);
+            }
+            if (!seen_play().shown)
+            {
+                ++away;
+                // A drawer or another screen: Back to play.
+                sq::app::Event back;
+                back.type = sq::app::Event::Type::BackRequested;
+                app.handle_event(back);
+                platform.frame(app);
+            }
+        }
+        std::printf("player_test: soak: turns %lld to %lld, %d rounds with the look pane, %d off play\n",
+                    static_cast<long long>(start_turn), static_cast<long long>(seen_play().view.turn),
+                    inspected, away);
+        CHECK(seen_play().view.turn > start_turn);
+        CHECK(inspected > 0);
     }
 
     // Quit to title, then quit.

@@ -77,5 +77,5 @@ sqIDE"). Research: [../research/sprint5-test-play.md](../research/sprint5-test-p
 | Spec | File | Version | Status |
 | --- | --- | --- | --- |
 | Test play: Run, Run here and the play window | [test-play.md](test-play.md) | 1 | accepted 2026-12-24 ("Accept") |
-| The editor link: sqIDE to the running game | [editor-link.md](editor-link.md) | 1 | draft |
+| The editor link: sqIDE to the running game | [editor-link.md](editor-link.md) | 1 | accepted 2026-12-24 ("Accept") |
 | The sqgame plugin for sqIDE | [sqgame-plugin.md](sqgame-plugin.md) | 1 | draft |

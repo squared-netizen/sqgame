@@ -1,6 +1,6 @@
 # The editor link: sqIDE to the running game
 
-Version 1. Status: draft 2026-12-24, for Jesse to accept. Design note 19
+Version 1. Status: accepted 2026-12-24 (Jesse, "Accept"), including the parts marked ours. Design note 19
 ("It is the editor's control channel to the running engine (Sprint 5)");
 commands.md, sections 6 and 8. Parts marked "ours" are our proposals.
 Research: [../research/sprint5-test-play.md](../research/sprint5-test-play.md).

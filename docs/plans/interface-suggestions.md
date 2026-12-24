@@ -134,7 +134,10 @@ changes in [../specs/hud.md](../specs/hud.md),
   (`fire`, `power_attack`, `aim`, `stance` in `modes.json`) are freed.
 - **I2. The attack window over the interact key.** Done 2026-12-24 for
   attacks: a button an attack with its AP (a blocked one plain, with
-  why), a Move button back to the pad; reactions come with M1. A small window opens
+  why), a Close button back to the pad (it read "Move" until Jesse's play
+  of 2026-12-24: "there is no way to close the attack context menu"); a
+  long line is drawn smaller to fit, and a long press shows all of it
+  (squared's Button shrink and tooltip); reactions come with M1. A small window opens
   over key 1 (interact), and may spill left into the open space beside
   it; it never covers the pad, so wait stays one tap away. It holds the
   attacks (from E1) and, when the player character is attacked, the
@@ -277,3 +280,30 @@ changes in [../specs/hud.md](../specs/hud.md),
   costs are placeholders and E2 lowers them (his answer).
 - hud.md's top centre panel is the compass, and a tap opens the full map;
   I7 makes it the clock with AP, and the tap opens a calendar.
+
+## 6. From Jesse's play, 2026-12-24 (evening)
+
+His words: "There need to be a quit to title button in the in game
+settings. plus when one goes to settings in the game it should go first to
+the apps settings." "The pad is far too sensitive. It jerks and is hard to
+navigate with, and likewise its almost impossible to wait. increase the
+dead zone by a lot." "there is no way to close the attack context menu.
+Also the text should resize and become smaller or it should allow me to
+long press to see the full text. Either or should be fine."
+
+- Settings opened from play shows Quit to title first; the game's section
+  comes before squared's (squared PR 294: `Settings::set_actions`,
+  `set_app_first`).
+- The pad's dead zone is 0.45 of its travel (was squared's 0.1), and a
+  direction holds a quarter slice past its edge (squared 294).
+- The attack window: Close, and shrinking text with a long-press tooltip.
+- The clock shows seconds (a turn is one second); a closed door says "the
+  door is closed: open it first".
+- Action costs, his answer: "Use CDDA as an example. Putting on a full riot
+  suit should be more an activity then an action, taking several turns.
+  But picking up an item should take reasonable time based on its size,
+  weight, and maybe flags like slippery, extremely small, etc. So picking up
+  a pipe should take less than turn." Next on the list (E4).
+- "The log stopped after the allocation fix" (the messages at the top
+  left): not reproduced; player_test now checks the panel shows the newest
+  line after an attack and after a long fight.

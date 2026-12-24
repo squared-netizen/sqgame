@@ -334,7 +334,8 @@ no_bumping()
     CHECK(!submit(g, up).refused);
     CHECK_EQ(g.store.place(m).cell.z, 1);
 
-    // A closed door blocks until opened on purpose.
+    // A closed door blocks until opened on purpose, and says
+    // so.
     const Handle n = a.human(10, 10, 1);
     g.set_cell(
         a.grid,
@@ -342,8 +343,7 @@ no_bumping()
         num("terrain", "door.hull"));
     Act through = a.act(Verb::move, n);
     through.param = 2;
-    CHECK(
-        can(g, through).reason == Reason::cant_walk_there);
+    CHECK(can(g, through).reason == Reason::door_closed);
     Act open = a.act(Verb::open, n);
     open.point = TileAbs{11, 10, 0};
     const Result opened = submit(g, open);

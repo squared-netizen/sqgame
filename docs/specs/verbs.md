@@ -129,8 +129,9 @@ What a move still does, because it is movement:
 - Into a cell that leads off the grid through an opening: the crossing
   ([entity-model.md](entity-model.md), section 7).
 - Through an open doorway: the mover walks through. A closed door blocks
-  the move ("can't walk there") until the actor opens it on purpose with
-  `open` ("Only open doorways", Jesse, 2026-12-23).
+  the move ("the door is closed: open it first", since Jesse's play of
+  2026-12-24 read only "can't walk there") until the actor opens it on
+  purpose with `open` ("Only open doorways", Jesse, 2026-12-23).
 
 ## 5. Later verbs
 

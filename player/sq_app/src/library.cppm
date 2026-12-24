@@ -214,11 +214,14 @@ game_date(std::int64_t turn)
     }
     const std::int64_t day = turn / 86400 + 1;
     const std::int64_t in_day = turn % 86400;
+    // To the second: a turn is one second, so a fight's
+    // minutes show it moving (Jesse's play, 2026-12-24).
     return std::format(
-        "day {}, {:02}:{:02}",
+        "day {}, {:02}:{:02}:{:02}",
         day,
         in_day / 3600,
-        (in_day / 60) % 60);
+        (in_day / 60) % 60,
+        in_day % 60);
 }
 
 Library::Library(Paths paths)

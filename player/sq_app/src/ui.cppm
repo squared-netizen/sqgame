@@ -610,11 +610,22 @@ panel(
 /// inside a word only when the word alone is wider. No text is
 /// ever cut (Jesse, 2026-12-24: "no text in the game may be
 /// unreadable"), so the caller makes room for every line.
-std::vector<std::string>
-wrap(Painter &p, std::string_view text, float width)
+void
+wrap_into(Painter &p, std::string_view text, float width, std::vector<std::string> &lines)
 {
-    std::vector<std::string> lines;
-    std::string line;
+    // Each line is a piece of its paragraph (words and the
+    // spaces between), so it is measured and kept as a view:
+    // wrapping again into the same lines allocates nothing
+    // once they have held text as long.
+    std::size_t count = 0;
+    const auto put = [&](std::string_view l)
+    {
+        if (count == lines.size())
+        {
+            lines.emplace_back();
+        }
+        lines[count++].assign(l);
+    };
     const auto fits = [&](std::string_view t) { return p.measure_text(t).width <= width; };
     std::size_t at = 0;
     while (at <= text.size())
@@ -622,7 +633,8 @@ wrap(Painter &p, std::string_view text, float width)
         const std::size_t nl = text.find('\n', at);
         const std::string_view para = text.substr(at, nl == std::string_view::npos ? std::string_view::npos : nl - at);
         std::size_t i = 0;
-        line.clear();
+        std::size_t from = std::string_view::npos; // the line's start
+        std::size_t to = 0;                        // and end
         while (i < para.size())
         {
             std::size_t end = para.find(' ', i);
@@ -630,21 +642,21 @@ wrap(Painter &p, std::string_view text, float width)
             {
                 end = para.size();
             }
-            std::string_view word = para.substr(i, end - i);
-            const std::string with = line.empty() ? std::string(word) : line + " " + std::string(word);
-            if (fits(with))
+            const std::size_t start = from == std::string_view::npos ? i : from;
+            if (fits(para.substr(start, end - start)))
             {
-                line = with;
+                from = start;
+                to = end;
             }
             else
             {
-                if (!line.empty())
+                if (from != std::string_view::npos)
                 {
-                    lines.push_back(line);
-                    line.clear();
+                    put(para.substr(from, to - from));
                 }
                 // A word wider than the width: as many letters
                 // a line as fit (at least one, so it ends).
+                std::string_view word = para.substr(i, end - i);
                 while (!fits(word))
                 {
                     std::size_t n = word.size();
@@ -652,20 +664,29 @@ wrap(Painter &p, std::string_view text, float width)
                     {
                         --n;
                     }
-                    lines.emplace_back(word.substr(0, n));
+                    put(word.substr(0, n));
                     word.remove_prefix(n);
                 }
-                line = std::string(word);
+                from = end - word.size();
+                to = end;
             }
             i = end + 1;
         }
-        lines.push_back(line);
+        put(from == std::string_view::npos ? std::string_view() : para.substr(from, to - from));
         if (nl == std::string_view::npos)
         {
             break;
         }
         at = nl + 1;
     }
+    lines.resize(count);
+}
+
+std::vector<std::string>
+wrap(Painter &p, std::string_view text, float width)
+{
+    std::vector<std::string> lines;
+    wrap_into(p, text, width, lines);
     return lines;
 }
 
@@ -699,9 +720,9 @@ wrapped_panel(Painter &p, std::string_view text, Rectangle r, Color c, std::uint
     {
         Kept &c = kept_lines[next];
         next = (next + 1) % kept_lines.size();
-        c.text = std::string(text);
+        c.text.assign(text);
         c.width = w;
-        c.lines = wrap(p, text, w);
+        wrap_into(p, text, w, c.lines);
         k = &c;
     }
     const auto &lines = k->lines;
@@ -2511,7 +2532,7 @@ private:
 /// ("We dont want to cover the wait button as that is a
 /// tactical choice"). One button an attack, from the model's
 /// "#attacks" rows: a tap throws it at the target square at
-/// once ("Tap the attack"). Move goes back to the move pad.
+/// once ("Tap the attack"). Close goes back to the move pad.
 class AttackWindow final : public sq::gui::Widget
 {
 public:
@@ -2535,8 +2556,11 @@ public:
                 arrange_->set_text(arranging_ ? "Done" : "Arrange");
                 rebuild();
             })));
+        // Close: back to the move pad (Jesse's play, 2026-12-24:
+        // "there is no way to close the attack context menu";
+        // it read "Move").
         move_ = &static_cast<sq::gui::Button &>(add_actor(std::make_unique<sq::gui::Button>(
-            "Move",
+            "Close",
             [this] { static_cast<void>(stage_.telegraph().do_(keys::aim_off)); })));
     }
 
@@ -2679,6 +2703,12 @@ private:
                 [this, i] {
                     static_cast<void>(stage_.telegraph().do_(keys::attack_pick, static_cast<std::int64_t>(i)));
                 });
+            // Too long for the window: drawn smaller, and a long
+            // press shows all of it (Jesse's play, 2026-12-24:
+            // "the text should resize and become smaller or it
+            // should allow me to long press to see the full text").
+            b->set_shrink_text(true);
+            b->set_tooltip(b->text());
             // A blocked attack shows plain; a tap still says why
             // (hud.md, section 6).
             if (f.size() > 2 && f[2] != "1")
@@ -2894,6 +2924,14 @@ private:
     on_pad_tap(void *self) noexcept;
     static void
     on_pad_hold(void *self) noexcept;
+
+public:
+    /// Settings' Quit to title, shown while opened from play:
+    /// off the Settings screen, then to the title.
+    static void
+    quit_from_settings(void *context) noexcept;
+
+private:
     static void
     on_key(void *hook, int direction) noexcept;
     static void
@@ -3149,6 +3187,12 @@ PlayView::make_controls()
 {
     auto pad = std::make_unique<sq::gui::Joystick>();
     pad->set_directions(8);
+    // A wide still middle (Jesse's play, 2026-12-24: "The pad
+    // is far too sensitive... increase the dead zone by a
+    // lot"): close to the centre key, so a thumb resting there
+    // waits instead of stepping; squared holds a direction
+    // past its edge, so it no longer flips between two.
+    pad->set_dead_zone(pad_dead_zone);
     // CDDA's 300 ms first repeat, then a step whenever the
     // model is ready again (on_step), at most every 90 ms.
     pad->set_repeat(pad_repeat_ms / 1000.0, 0.09);
@@ -3431,6 +3475,21 @@ PlayView::on_pad_hold(void *self) noexcept
         static_cast<PlayView *>(self)->stage_.telegraph().do_(
             keys::pad,
             std::int64_t{-2}));
+}
+
+void
+PlayView::quit_from_settings(void * /*context*/) noexcept
+{
+    Kept &k = kept();
+    if (k.settings)
+    {
+        k.settings->set_actions({});
+    }
+    if (k.stage != nullptr)
+    {
+        static_cast<void>(k.stage->back());
+        static_cast<void>(k.stage->telegraph().do_(keys::to_title));
+    }
 }
 
 void
@@ -3849,6 +3908,14 @@ PlayView::open_screen(std::string_view s)
     {
         if (kept().settings)
         {
+            // From play: Quit to title first, under Back (Jesse's
+            // play, 2026-12-24: "There need to be a quit to title
+            // button in the in game settings").
+            static const std::array in_play{sq::SettingEntry::action(
+                "Quit to title",
+                &PlayView::quit_from_settings,
+                nullptr)};
+            kept().settings->set_actions(in_play);
             static_cast<void>(stage_.push<sq::SettingsScreen>());
         }
     }
@@ -4861,6 +4928,13 @@ parse_info_into(Info &out, std::string_view text)
 void
 TitleScreen::build(sq::gui::LayoutWriter &root)
 {
+    // Settings opened from the title has no Quit to title
+    // (the play screen's widgets are gone while Settings
+    // shows, so the title clears it, not the play view).
+    if (kept().settings)
+    {
+        kept().settings->set_actions({});
+    }
     root.add<sq::gui::Label>("sqgame");
     root.row();
     root.add_custom("continue_button");
@@ -5237,6 +5311,10 @@ install(sq::App &app)
             *k.preferences);
         static_cast<void>(
             k.settings->add({"Game", game_entries}));
+        // The game's own settings first (Jesse's play,
+        // 2026-12-24: "when one goes to settings in the game it
+        // should go first to the apps settings").
+        k.settings->set_app_first(true);
         // Bunker until the player picks another look in
         // Settings (decision 60): squared's look made from
         // the HUD's own colours, which Jesse liked.

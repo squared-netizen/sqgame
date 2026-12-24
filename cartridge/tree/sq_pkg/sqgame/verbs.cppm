@@ -53,12 +53,13 @@ enum class Reason : std::uint8_t
     nothing_to_reload,
     not_beside_corner,
     nothing_to_treat,
+    door_closed,
 };
 
 template <>
 struct Names<Reason>
 {
-    static constexpr std::array<std::string_view, 25> all{
+    static constexpr std::array<std::string_view, 26> all{
         "",
         "can't act",
         "not enough action points",
@@ -83,7 +84,9 @@ struct Names<Reason>
         "not your squad",
         "nothing to reload",
         "not beside a corner",
-        "nothing to treat"};
+        "nothing to treat",
+        "the door is closed: open it first",
+    };
 };
 
 /// One act (verbs.md, section 1).
@@ -494,7 +497,11 @@ step_raw(Game &g, Handle actor, std::int32_t h, bool run)
             s.cost = base;
             return s;
         }
-        s.reason = Reason::cant_walk_there;
+        // A closed door is opened on purpose, never by walking
+        // into it (Jesse: "no bumping"): said so.
+        s.reason = g.terrain_of(g.cell(here.grid, to.cell)).opens_to != 0
+                       ? Reason::door_closed
+                       : Reason::cant_walk_there;
         return s;
     }
     if (auto over = vessel_over(g, here.grid, to.cell))

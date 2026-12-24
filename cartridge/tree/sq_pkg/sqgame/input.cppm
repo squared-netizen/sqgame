@@ -82,6 +82,13 @@ inline constexpr std::int32_t hold_ms = 400;
 /// The pad's first repeat when held (CDDA's 300 ms).
 inline constexpr std::int32_t pad_repeat_ms = 300;
 
+/// The pad's still middle, a share of the knob's travel
+/// (squared's 0.1 at first). Jesse's play, 2026-12-24: "The
+/// pad is far too sensitive. It jerks and is hard to navigate
+/// with, and likewise its almost impossible to wait. increase
+/// the dead zone by a lot." About the centre key's size.
+inline constexpr float pad_dead_zone = 0.45F;
+
 /// The keys: three swipe keys, Settings and the Action
 /// pane.
 enum class KeyName : std::uint8_t

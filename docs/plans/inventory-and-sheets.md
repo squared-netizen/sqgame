@@ -149,8 +149,10 @@ Missing:
 - **V6. Wearing, better.** Sided items (`sided`) and change side, using
   the body plan's paired parts; putting on and taking off as activities
   whose time comes from the item (a riot suit takes several turns, a cap a
-  moment), cancellable like CDDA's; the rule for putting something on
-  under an outer layer (question 3); pocket contents add encumbrance by
+  moment), cancellable like CDDA's; putting something on under an outer
+  layer takes the outer off and back on as one activity, its total time
+  shown first (his answer to question 3; cancelled halfway, what is off
+  stays off, ours); pocket contents add encumbrance by
   volume, as in CDDA.
 - **V7. Loadouts.** Named sets of what each hand holds and where it goes
   when put away ("rifle ready", "knife and torch"). Switching runs one
@@ -256,10 +258,10 @@ proposed martial practice sprint sits after Sprint 5.
    offhand reduce penalties to the action." Asked whether "a little
    better" means a smaller off-hand penalty than heavier weapons get or
    better than in the primary hand, he picked "Smaller penalty" (19:56).
-3. **Putting on under an outer layer.** Options: the game takes the outer
-   layer off, puts the new item on and the outer back, as one activity
-   with its total time shown (our pick); allowed directly, as in CDDA; or
-   refused until you take the outer layer off yourself.
+3. **Putting on under an outer layer.** Answered 2026-12-24 19:57:
+   "Game handles it": the game takes the outer layer off, puts the new
+   item on and the outer back on, as one activity with its total time
+   shown first.
 4. **Loadouts.** Options: in this sprint (our pick: switching equipment
    is in his words); later, after play shows the need.
 5. **Where pickups go.** Options: by the pocket rules and the best fit,

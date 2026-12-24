@@ -80,9 +80,10 @@ list the registry writes out (commands.md, section 6), under
   it over its own editor link ([editor-link.md](editor-link.md)) instead
   of starting the tool. The tool never opens the link itself, since the
   bridge takes one client and would take it from sqIDE.
-- **When they show:** open question 1 (below). Our proposal: always
-  listed, so Jesse can pin them; run with no game, they say "no game is
-  running; Run starts one".
+- **When they show:** always listed (Jesse, 2026-12-24, "Always
+  listed"), so a pin stays; run with no game, they say "no game is
+  running; Run starts one". The plan's "while the game runs" is read as
+  when they work, not when they are listed.
 
 ## 4. Its settings
 
@@ -110,7 +111,7 @@ under `plugin.sqgame.` (ours for each):
 ## 6. Open questions for Jesse
 
 1. Whether the game's commands show in Commands all the time or only while
-   a game runs (section 3). The plan's Must says "while the game runs".
+   a game runs (section 3). The plan's Must says "while the game runs". Answered: always listed.
 
 ## 7. End goal and extension options
 

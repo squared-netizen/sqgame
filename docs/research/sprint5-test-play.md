@@ -210,7 +210,7 @@ where the window is, not what Run sends or how commands reach the game.
    file, or a named place from the campaign. Answered 2026-12-24: a site
    and a cell typed in the command ("Site and cell in the command").
 3. Whether the game's commands show in Commands all the time or only
-   while a game runs.
+   while a game runs. Answered 2026-12-24: "Always listed".
 4. Which test powers a test-play start gets (RPG Maker's walk through
    walls, CDDA's debug menu, `god`).
 5. Whether Sprint 5 moving ahead of 9 to 11 moves the other editor

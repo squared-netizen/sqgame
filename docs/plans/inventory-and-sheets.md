@@ -131,7 +131,14 @@ Missing:
   shield's block. Left and right blows can follow each other (his words:
   "punch and kicks can be combined left + right"); the martial practice
   sprint's combos build on this. How an off-hand weapon compares with the
-  same weapon in the primary is question 2.
+  same weapon in the primary, his answer to question 2: an off-hand
+  weapon works worse (accuracy and AP, placeholders) unless the being
+  has the proficiency for it or an **ambidextrous** trait (a new trait
+  in the short fixed list); light weapons lose less in the off hand;
+  weapons and gear made for the off hand (a parrying dagger, a buckler, a
+  tactical light) cut the penalty. Fists and kicks are the same on both
+  sides. Item data gets an `off_hand` block in the `wield` role (ours:
+  integer penalty cuts).
 - **V5b. What is held can be hit.** A held item takes hits as worn armour
   does, by the part holding it (his words: "the flashlight or smart phone
   in an agents offhand can be damaged when appropriate"): a blow or a fall
@@ -243,14 +250,13 @@ proposed martial practice sprint sits after Sprint 5.
 1. **Where the sprint goes.** Answered 2026-12-24 19:53: "I like your
    suggestions": right after Sprint 5, before the martial practice
    sprint.
-2. **An off-hand weapon.** His answer says fists and kicks work from
-   either side and a two-handed weapon in one hand loses threat and
-   range; it doesn't say whether a one-handed weapon (the short pipe)
-   works worse in the off hand than in the primary. Options: worse in the
-   off hand (a small accuracy penalty and more AP) unless the being has a
-   proficiency for it, fists and kicks the same on both sides (our pick);
-   both hands the same for everything; or worse in the off hand for
-   everything, fists and kicks too.
+2. **An off-hand weapon.** Answered 2026-12-24 19:56: "worse unless
+   proficiency or ambidextrous trait. Light weapons function a little
+   better in the offhand. And weapons and gear designed to work in the
+   offhand reduce penalties to the action." Ambiguous, being asked in the
+   main chat: whether "a little better" means a smaller off-hand penalty
+   than heavier weapons get, or better than in the primary hand. Our
+   reading until he answers: a smaller penalty.
 3. **Putting on under an outer layer.** Options: the game takes the outer
    layer off, puts the new item on and the outer back, as one activity
    with its total time shown (our pick); allowed directly, as in CDDA; or

@@ -3,7 +3,7 @@
 Version 1. Status: draft 2026-12-24. The death screen belongs to Sprint 4
 (the game loop); succession waits for Sprint 9 (agents, history and
 relationships), whose ties decide who a successor can be, and its questions
-are asked then. Research: [../research/death-and-succession.md](../research/death-and-succession.md).
+are asked then (Jesse, 2026-12-24: "Successor in Sprint 9"). Research: [../research/death-and-succession.md](../research/death-and-succession.md).
 Parts marked "ours" are our proposals; "open" parts wait for his answer.
 
 ## 0. Jesse's words

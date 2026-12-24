@@ -326,4 +326,12 @@ be changed in play.
     blues. A dark clear palate"): squared's new look `look.bunker` (squared
     PR 280, plan in squared's `docs/design/looks/bunker`), made from the
     HUD's colours, replaces Motif dark as the look the player starts in.
+61. **Drawers on squared's TabbedPane, tabs and Close along the bottom**
+    (Jesse, 2026-12-23: "tabs and x button need to be along the bottom"):
+    the character, social and action drawers are a squared `TabbedPane`
+    (its tabs along the bottom) with a Close button beside the tabs at the
+    bottom right, for one thumb. Text pages (log, stats, conditions,
+    inventory) are `SelectableText`s in scroll panes, so every line is
+    whole and can be copied; the Actions page is a button per binding; the
+    Map page is still the game's own picture.
 

@@ -33,7 +33,9 @@ app = {
   -- squared's modules beyond `import squared;`: Settings (with the file
   -- dialog and the preferences) and sq.declare, which the engine reads
   -- records with.
-  uses = {"sq.settings", "sq.dialogs", "sq.preferences", "sq.declare", "sq.code"},
+  -- And sq.plugin: the debug build is also sqIDE's game library for test
+  -- play (app.play below; sq_app/src/play_window.cppm).
+  uses = {"sq.settings", "sq.dialogs", "sq.preferences", "sq.declare", "sq.code", "sq.plugin"},
   console = true,
   -- The release build is -O3 (player-app.md, section 1); the template's
   -- -O2 comes first, so this one wins. The debug build keeps -O2 and adds
@@ -41,6 +43,11 @@ app = {
   -- resolve with llvm-addr2line against build/debug/libsqgame.so.
   flags = mode.debug and {"-g"} or {"-O3"},
   squared = local_squared(),
+  -- The debug build is linked again as the game library sqIDE's play
+  -- window runs (test-play.md, section 2): build/debug/libsqgame-play.so,
+  -- where the sqgame plugin's Run finds it in this workspace (decision 74),
+  -- `sqmake --debug build/debug/libsqgame-play.so` alone.
+  play = mode.debug and {name = "sqgame-play", make = "sqgame::player::play_window::make"} or nil,
 }
 if app.squared then print("build.lua: squared from " .. app.squared) end
 

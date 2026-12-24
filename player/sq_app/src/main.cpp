@@ -27,3 +27,22 @@ sqgame_console(sq::console::Console &console)
     sqgame::player::connect_console(console);
 }
 #endif
+
+/// Test play (sq_android/entry.cpp, in sqIDE's play
+/// window): the start file the game starts from, before
+/// squared_main.
+void
+sqgame_set_test_play(const char *start_file)
+{
+    sqgame::player::set_test_play(start_file != nullptr ? start_file : "");
+}
+
+#if defined(SQUARED_CONSOLE) && defined(SQGAME_CONSOLE)
+/// A console command waits for the model's answer: the
+/// bridge holds its end mark (sq_android/entry.cpp).
+bool
+sqgame_console_busy() noexcept
+{
+    return sqgame::player::console_busy();
+}
+#endif

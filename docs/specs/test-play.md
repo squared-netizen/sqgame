@@ -65,7 +65,7 @@ Godot's Android editor is the model (research, section 2.2).
 - **Two places it comes from** (ours):
   - **The workspace:** when the workspace open in sqIDE is sqgame's own
     repository, Run uses `build/debug/lib/libsqgame-play.so` built
-    there, and builds it first when a source is newer than the library
+    there (built: `player/build/debug/libsqgame-play.so`, decision 74), and builds it first when a source is newer than the library
     (Jesse: "it needs an ide").
   - **pkg:** otherwise, the `sqgame` package's prebuilt library in the
     prefix (`lib/sqplugin/libsqgame-play.so`), so authoring a campaign
@@ -96,7 +96,10 @@ it. JSON (data-format.md), every number a whole number:
 
 - **Cartridges as folders:** test play reads a campaign straight from the
   workspace's folder, unpacked, so a change needs no pack step (ours;
-  cartridges.md already reads both).
+  cartridges.md already reads both). Built as: the sqgame tool packs the
+  workspace's folders before each Run and the start file names the packed
+  files, since the engine reads cartridges packed only
+  ([sprint5-decisions.md](../plans/sprint5-decisions.md), decision 77).
 - **No title screen:** test play starts straight into play, as
   RPG Maker's and EasyRPG's `--hide-title` does (ours).
 

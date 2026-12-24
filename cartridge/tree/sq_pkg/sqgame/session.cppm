@@ -200,6 +200,21 @@ struct LifeStats
     read(std::span<const std::byte> bytes);
 };
 
+/// Where a new game's site lies: its corner on its grid,
+/// its size in cells and its storeys (test play's place
+/// and reveal, test-play.md sections 4 and 6). Empty
+/// (width 0) for a game read back from a save.
+struct SiteBox
+{
+    std::string id;
+    std::uint32_t grid = 0;
+    TileAbs corner{};
+    std::int32_t width = 0;
+    std::int32_t height = 0;
+    std::int8_t low = 0;
+    std::int8_t high = 0;
+};
+
 /// A game in play. It holds the map the Game points at,
 /// so it is never moved: made and kept by pointer.
 class Session
@@ -268,6 +283,25 @@ public:
     /// The player character's place.
     [[nodiscard]] Location
     where() const;
+
+    /// The site a new game was built from.
+    [[nodiscard]] const SiteBox &
+    site() const noexcept
+    {
+        return site_;
+    }
+
+    /// Put the player character on `cell`, counted from
+    /// the site's corner, its storey as the site counts
+    /// them (test play's Run here); why not when it can't.
+    std::expected<void, std::string>
+    place_player(TileAbs cell);
+
+    /// Every cell of the site, on each of its storeys, into
+    /// the player character's memory (test play's reveal);
+    /// how many.
+    std::int64_t
+    reveal_site();
 
     // -- the loop -----------------------------------------
 
@@ -383,6 +417,7 @@ private:
     World world_;
     std::optional<Game> game_;
     Memory memory_;
+    SiteBox site_;
     WorldId player_ = 0;
     std::int64_t saved_turn_ = 0;
 
@@ -903,6 +938,43 @@ Session::start(
             + " has no player character");
     }
     s->player_ = s->game_->store.id(*pc);
+    // The site's box: its corner, its widest row, its rows
+    // and its storeys.
+    {
+        SiteBox &box = s->site_;
+        box.id = where->full_id;
+        box.grid = s->game_->store.place(*pc).grid;
+        const auto at = list_at(&where->fields, "at");
+        box.corner = TileAbs{
+            static_cast<std::int32_t>(
+                at.size() > 0 ? int_of(at[0]) : 0),
+            static_cast<std::int32_t>(
+                at.size() > 1 ? int_of(at[1]) : 0),
+            0};
+        bool first = true;
+        for (const JsonValue &level :
+             list_at(&where->fields, "levels"))
+        {
+            const auto z = static_cast<std::int8_t>(
+                int_at(&level, "z"));
+            box.low = first ? z : std::min(box.low, z);
+            box.high = first ? z : std::max(box.high, z);
+            first = false;
+            const auto rows = list_at(&level, "rows");
+            box.height = std::max(
+                box.height,
+                static_cast<std::int32_t>(rows.size()));
+            for (const JsonValue &row : rows)
+            {
+                if (const std::string *t = row.string_if())
+                {
+                    box.width = std::max(
+                        box.width,
+                        static_cast<std::int32_t>(t->size()));
+                }
+            }
+        }
+    }
     // Morning on the first day: 8:00 (ours).
     s->game_->turn = 8 * 3600;
     s->saved_turn_ = s->game_->turn;
@@ -910,6 +982,76 @@ Session::start(
     s->life_.born_turn = s->game_->turn;
     s->life_seen_ = s->game_->log_end();
     return s;
+}
+
+std::expected<void, std::string>
+Session::place_player(TileAbs cell)
+{
+    Game &g = *game_;
+    const Handle pc = player();
+    if (!g.store.alive(pc))
+    {
+        return std::unexpected("there is no player character");
+    }
+    if (site_.width == 0)
+    {
+        return std::unexpected("this game has no site to count from");
+    }
+    if (cell.x < 0 || cell.y < 0 || cell.x >= site_.width
+        || cell.y >= site_.height || cell.z < site_.low
+        || cell.z > site_.high)
+    {
+        return std::unexpected(std::format(
+            "{} {} {} is outside {} ({} by {}, storeys {} to {})",
+            cell.x,
+            cell.y,
+            cell.z,
+            site_.id,
+            site_.width,
+            site_.height,
+            site_.low,
+            site_.high));
+    }
+    const TileAbs at{
+        site_.corner.x + cell.x,
+        site_.corner.y + cell.y,
+        static_cast<std::int8_t>(site_.corner.z + cell.z)};
+    if (g.store.move(pc, on_grid(site_.grid, at))
+        != MoveError::none)
+    {
+        return std::unexpected(std::format(
+            "the player character can't be put on {} {} {}",
+            cell.x,
+            cell.y,
+            cell.z));
+    }
+    views.reset(g);
+    return {};
+}
+
+std::int64_t
+Session::reveal_site()
+{
+    std::int64_t n = 0;
+    for (std::int32_t z = site_.low; z <= site_.high; ++z)
+    {
+        for (std::int32_t y = 0; y < site_.height; ++y)
+        {
+            for (std::int32_t x = 0; x < site_.width; ++x)
+            {
+                const TileAbs t{
+                    site_.corner.x + x,
+                    site_.corner.y + y,
+                    static_cast<std::int8_t>(site_.corner.z + z)};
+                memory_.remember(
+                    site_.grid,
+                    t,
+                    as_remembered(*game_, site_.grid, t));
+                ++n;
+            }
+        }
+    }
+    return n;
 }
 
 std::expected<std::unique_ptr<Session>, std::string>

@@ -113,6 +113,14 @@ with squared's built-ins (`help`, `clear`, `close`, `copy`) and `save`,
 | `mind` | `being` | the last decision traces (behaviour.md) |
 | `god` | | the player character takes no damage |
 
+Sprint 5 adds (test-play.md, section 6; editor-link.md, section 4):
+
+| Command | Arguments | Does |
+| --- | --- | --- |
+| `walk_through` | | the player character walks through walls and closed doors; again: it doesn't |
+| `reveal` | `int` radius, now optional | with no radius, the whole site the game began in, every storey |
+| `commands` | | every command in sq.declare's shape, as JSON (what sqIDE checks the running game against) |
+
 ## 6. Sharing the list
 
 - The registry writes itself out as declarations for squared's

@@ -44,6 +44,7 @@
 #include <jni.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include "android_text.hpp"
@@ -80,7 +81,14 @@ import sq.console;
 #if defined(SQUARED_CONSOLE) && defined(SQGAME_CONSOLE)
 // sqgame's commands on the Console (sq_app/src/main.cpp).
 void sqgame_console(sq::console::Console& console);
+// A command sent to the model waits for its answer (sq_app/src/main.cpp).
+bool sqgame_console_busy() noexcept;
 #endif
+// Test play: the start file the game starts from (sq_app/src/main.cpp).
+void sqgame_set_test_play(const char* start_file);
+
+import sqgame.player.play_window;
+import sqgame.player.start_file;
 
 #if defined(SQUARED_DEV_LOG) || defined(SQUARED_CONSOLE)
 #endif
@@ -485,6 +493,34 @@ void notify_density(Application& application, int dots_per_inch) {
     }
 }
 
+/// Test play (sqIDE's play window, test-play.md): set by play_on_create,
+/// below, before the glue starts, when sqIDE's host is what Android's
+/// activity reached. The game's files are then files/play/ in sqIDE's app
+/// (decision 69), and its bridge takes the start file's port and secret.
+struct TestPlay {
+    bool active{false};
+    std::array<char, 512> root{};
+    std::uint16_t port{0};
+    std::array<char, 65> secret{};
+};
+TestPlay test_play;
+
+/// The app's own private files: Android's, or test play's folder in them.
+const char* private_root(const ANativeActivity* activity) {
+    if (test_play.active) return test_play.root.data();
+    return activity->internalDataPath;
+}
+
+/// The bridge holds a command's end mark while the Console dumps, or while
+/// one of sqgame's commands waits for the model's answer.
+[[maybe_unused]] bool console_working(bool dumping) {
+#if defined(SQUARED_CONSOLE) && defined(SQGAME_CONSOLE)
+    return dumping || sqgame_console_busy();
+#else
+    return dumping;
+#endif
+}
+
 /// Storage roots from the activity.
 ///
 /// Android's "internal storage" - internalDataPath - is squared's Local:
@@ -498,8 +534,8 @@ void notify_density(Application& application, int dots_per_inch) {
 sq::files::AndroidStorageRoots storage_roots(const android_app* native) {
     const ANativeActivity* activity = native->activity;
     return sq::files::AndroidStorageRoots{
-        .local_root = activity->internalDataPath != nullptr
-                          ? activity->internalDataPath : "",
+        .local_root = private_root(activity) != nullptr
+                          ? private_root(activity) : "",
         .external_root = activity->externalDataPath != nullptr
                              ? activity->externalDataPath : ""};
 }
@@ -881,7 +917,7 @@ struct Platform {
         console.print("tap it to type, drag it to scroll; paste: the clipboard");
         // Crash reports: the last run's is shown now; this run's is kept for
         // the next, in the app's private files.
-        if (const char* private_files = native->activity->internalDataPath;
+        if (const char* private_files = private_root(native->activity);
             private_files != nullptr) {
             std::snprintf(crash_path.data(), crash_path.size(), "%s/crash.txt", private_files);
             std::snprintf(crash_previous_path.data(), crash_previous_path.size(),
@@ -1398,12 +1434,20 @@ struct Platform {
     /// mirror every Console line to it. Its sockets are watched by this
     /// thread's looper, so it costs nothing while nobody talks to it.
     void open_bridge() {
-        std::array<char, 33> secret{};
+        std::array<char, 65> secret{};
         std::snprintf(secret.data(), secret.size(), "%016llx%016llx",
                       static_cast<unsigned long long>(SQUARED_BRIDGE_SECRET_HIGH),
                       static_cast<unsigned long long>(SQUARED_BRIDGE_SECRET_LOW));
-        const sq::console::BridgeStatus status = bridge.open({.port = SQUARED_BRIDGE_PORT,
-                                                              .secret = {secret.data(), 32},
+        std::uint16_t port = SQUARED_BRIDGE_PORT;
+        // Test play: the start file's port and secret, made for this Run by
+        // sqIDE, which connects as soon as the game announces itself
+        // (editor-link.md, section 1).
+        if (test_play.active && test_play.port != 0) {
+            port = test_play.port;
+            std::snprintf(secret.data(), secret.size(), "%s", test_play.secret.data());
+        }
+        const sq::console::BridgeStatus status = bridge.open({.port = port,
+                                                              .secret = {secret.data(), std::strlen(secret.data())},
                                                               .push_directory = push_path.data()},
                                                              {.watch = bridge_watch,
                                                               .command = bridge_command,
@@ -1456,7 +1500,7 @@ struct Platform {
         // A `dump` goes on after its command returns: its end mark waits
         // until the dump is done, so `sqmake console` with `dump sys` prints
         // every line before it exits.
-        self.bridge.set_busy(self.console.dumping());
+        self.bridge.set_busy(console_working(self.console.dumping()));
     }
     static void bridge_connected(void* context, bool replay) noexcept {
         auto& self = *static_cast<Platform*>(context);
@@ -2421,7 +2465,7 @@ void android_main(android_app* app) {
         // printed before the next, and no frame waits on a long group.
         platform->console.update();
 #ifdef SQUARED_BRIDGE_PORT
-        platform->bridge.set_busy(platform->console.dumping());
+        platform->bridge.set_busy(console_working(platform->console.dumping()));
 #endif
 #endif
 
@@ -2467,3 +2511,36 @@ extern "C" JNIEXPORT void squared_on_create(ANativeActivity* activity, void* sav
     glue_on_destroy = activity->callbacks->onDestroy;
     activity->callbacks->onDestroy = squared_on_destroy;
 }
+
+/// Test play's entry (sqIDE's play window): sqIDE's host loads this library
+/// in the play window's process and calls this, through the library's Play
+/// (sq_app/src/play_window.cppm), with the activity Android made. The game's
+/// files are files/play/; the start file there says where to start and the
+/// bridge's port and secret. Then the activity runs as the app's own does.
+void play_on_create(void* activity_pointer, const void* saved_state,
+                    std::size_t saved_state_size) noexcept {
+    auto* activity = static_cast<ANativeActivity*>(activity_pointer);
+    const char* files = activity->internalDataPath != nullptr ? activity->internalDataPath : "";
+    std::snprintf(test_play.root.data(), test_play.root.size(), "%s/play", files);
+    mkdir(test_play.root.data(), 0700);
+    std::array<char, 600> start{};
+    std::snprintf(start.data(), start.size(), "%s/start.json", test_play.root.data());
+    if (auto read = sqgame::player::load_start_file(start.data()); read.has_value()) {
+        test_play.port = read->bridge_port;
+        std::snprintf(test_play.secret.data(), test_play.secret.size(), "%s",
+                      read->bridge_secret.c_str());
+    } else {
+        // The game says why on its own screen (the model reads it again).
+        __android_log_print(ANDROID_LOG_WARN, kTag, "test play: %s", read.error().c_str());
+    }
+    test_play.active = true;
+    sqgame_set_test_play(start.data());
+    squared_on_create(activity, const_cast<void*>(saved_state), saved_state_size);
+}
+
+/// The play window's entry, given to the library's Play as the process
+/// starts (in the app's own library too, where nothing calls it).
+[[maybe_unused]] const bool play_entry_set = [] {
+    sqgame::player::play_window::set_entry(&play_on_create);
+    return true;
+}();

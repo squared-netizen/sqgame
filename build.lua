@@ -56,7 +56,7 @@ if root then
   -- repository's root, where test/data/ is.
   for _, src in ipairs(glob("test/*_test.cpp")) do
     local t = src:match("([^/]+)%.cpp$")
-    if t ~= "player_test" then
+    if t ~= "player_test" and t ~= "test_play_test" then
       engine_tests[#engine_tests + 1] = exe{name = "test/" .. t, srcs = {src}, deps = {engine},
                                             flags = engine_flags, default = false}
     end
@@ -74,9 +74,11 @@ if root then
   for _, f in ipairs(glob(tui .. "/src/*.cpp")) do player_srcs[#player_srcs + 1] = f end
   local player = library{name = "sqgame_player", srcs = player_srcs,
                          deps = {engine, squared.all, squared.settings, squared.dialogs, squared.code,
-                                 squared.term},
+                                 squared.term, squared.plugin},
                          flags = engine_flags, default = false}
   engine_tests[#engine_tests + 1] = exe{name = "test/player_test", srcs = {"test/player_test.cpp"},
+                                        deps = {player}, flags = engine_flags, default = false}
+  engine_tests[#engine_tests + 1] = exe{name = "test/test_play_test", srcs = {"test/test_play_test.cpp"},
                                         deps = {player}, flags = engine_flags, default = false}
 end
 

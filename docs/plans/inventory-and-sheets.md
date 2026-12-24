@@ -39,6 +39,11 @@ Research: [../research/inventory-and-equipment.md](../research/inventory-and-equ
   offhand can be damaged when appropriate." And: "A rifle could generally
   require two hands but be used with only the primary But what they can
   threaten a hit drops. their effective range drops. atuff like that."
+- 2026-12-24 19:54, on a summary of that answer: "its an ok summary, but
+  the way items work will need to be tuned as we get to the appropriate
+  sprint." So everything below about how items behave (grips, penalties,
+  reach times, what breaks) is a starting design to build and play, then
+  tune in the sprint, not fixed rules.
   We read "I like your suggestions" as yes to the place we picked (right
   after Sprint 5) and to section 4's other placements; it came as the
   answer to that one question, so questions 2 to 5 stay open.

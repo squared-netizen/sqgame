@@ -9,13 +9,15 @@
 // the same world; background saves and no turn passes; the
 // model ends its turns with the UI stopped; a tap inspects,
 // a second walks; the crash log exports; the look pane stays
-// sound while a hound it shows fights the player character.
+// sound while a hound it shows fights the player character;
+// idle frames allocate nothing.
 #include "check.hpp"
 
 import std;
 import sq.app;
 import sq.console;
 import sq.assets;
+import sq.dev;
 import sq.drive;
 import sq.files;
 import sq.graphics;
@@ -747,6 +749,36 @@ main()
             }
         }
         CHECK(looked > 0);
+    }
+
+    // Frames allocate nothing while play stands still, and
+    // little while turns pass: the info is parsed into the
+    // storage of the last (squared's counter, per thread).
+    {
+        const auto count = [&](auto &&step, int n)
+        {
+            std::uint64_t total = 0;
+            for (int i = 0; i < n; ++i)
+            {
+                sq::dev::frame_begin();
+                step();
+                total += sq::dev::frame_end().count;
+            }
+            return total;
+        };
+        for (int i = 0; i < 30; ++i)
+        {
+            platform.frame(app);
+        }
+        const auto idle = count([&] { platform.frame(app); }, 60);
+        const auto turns = count([&] {
+            static_cast<void>(app.telegraph().do_(keys::pad, std::int64_t{-1}));
+            platform.frame(app);
+        }, 60);
+        std::printf("player_test: %llu allocations in 60 idle frames, %llu in 60 with turns\n",
+                    static_cast<unsigned long long>(idle), static_cast<unsigned long long>(turns));
+        CHECK(idle == 0);
+        CHECK(turns < 60 * 20);
     }
 
     // Quit to title, then quit.

@@ -622,6 +622,33 @@ main()
             pump(platform, app, [&] { return console_text().find("> help") != std::string::npos; });
             CHECK(console_text().find("> help") != std::string::npos);
         }
+        // Scrolling (Jesse, 2026-12-24: "I cant scroll on the
+        // console"): 200 more lines push "console up" off the
+        // top; a finger dragged down the lines brings older
+        // ones back, and the foot row says there are newer.
+        for (int i = 0; i < 200; ++i)
+        {
+            console.print(std::format("line {}", i));
+        }
+        pump(platform, app, [&] { return console_text().find("line 199") != std::string::npos; });
+        CHECK(console_text().find("console up") == std::string::npos);
+        {
+            const float mid_x = logical_width * 0.5F;
+            for (int d = 0; d < 6 && console_text().find("newer rows below") == std::string::npos; ++d)
+            {
+                swipe(app, mid_x, logical_height * 0.15F, mid_x, logical_height * 0.7F);
+                platform.frame(app);
+            }
+            CHECK(console_text().find("newer rows below") != std::string::npos);
+            CHECK(console_text().find("line 199") == std::string::npos);
+            // Far enough back, the first lines show again.
+            for (int d = 0; d < 60 && console_text().find("console up") == std::string::npos; ++d)
+            {
+                swipe(app, mid_x, logical_height * 0.15F, mid_x, logical_height * 0.7F);
+                platform.frame(app);
+            }
+            CHECK(console_text().find("console up") != std::string::npos);
+        }
         // The screen's Close (the drawer's, hidden under Play,
         // has the same text).
         sq::gui::Button *close = button_in(*ui->content(), "Close");

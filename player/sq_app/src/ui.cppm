@@ -566,22 +566,118 @@ panel(
     p.stroke_rectangle(r, grey(90), 1.0F);
 }
 
-/// Text cut to fit a width, with "..." when cut.
-std::string
-fit(Painter &p, std::string_view text, float width)
+/// Text broken into lines that fit a width: at spaces, and
+/// inside a word only when the word alone is wider. No text is
+/// ever cut (Jesse, 2026-12-24: "no text in the game may be
+/// unreadable"), so the caller makes room for every line.
+std::vector<std::string>
+wrap(Painter &p, std::string_view text, float width)
 {
-    if (p.measure_text(text).width <= width)
+    std::vector<std::string> lines;
+    std::string line;
+    const auto fits = [&](std::string_view t) { return p.measure_text(t).width <= width; };
+    std::size_t at = 0;
+    while (at <= text.size())
     {
-        return std::string(text);
+        const std::size_t nl = text.find('\n', at);
+        const std::string_view para = text.substr(at, nl == std::string_view::npos ? std::string_view::npos : nl - at);
+        std::size_t i = 0;
+        line.clear();
+        while (i < para.size())
+        {
+            std::size_t end = para.find(' ', i);
+            if (end == std::string_view::npos)
+            {
+                end = para.size();
+            }
+            std::string_view word = para.substr(i, end - i);
+            const std::string with = line.empty() ? std::string(word) : line + " " + std::string(word);
+            if (fits(with))
+            {
+                line = with;
+            }
+            else
+            {
+                if (!line.empty())
+                {
+                    lines.push_back(line);
+                    line.clear();
+                }
+                // A word wider than the width: as many letters
+                // a line as fit (at least one, so it ends).
+                while (!fits(word))
+                {
+                    std::size_t n = word.size();
+                    while (n > 1 && !fits(word.substr(0, n)))
+                    {
+                        --n;
+                    }
+                    lines.emplace_back(word.substr(0, n));
+                    word.remove_prefix(n);
+                }
+                line = std::string(word);
+            }
+            i = end + 1;
+        }
+        lines.push_back(line);
+        if (nl == std::string_view::npos)
+        {
+            break;
+        }
+        at = nl + 1;
     }
-    std::string s(text);
-    while (!s.empty()
-           && p.measure_text(s + "...").width > width)
-    {
-        s.pop_back();
-    }
-    return s + "...";
+    return lines;
 }
+
+/// A panel of wrapped lines, centred across `r` and growing
+/// down from its top as tall as the lines need; returns its
+/// height.
+float
+wrapped_panel(Painter &p, std::string_view text, Rectangle r, Color c, std::uint8_t alpha = 230)
+{
+    // The lines kept while the text and width stay the same,
+    // so a panel shown frame after frame allocates nothing
+    // (the toast, the banner: two kept).
+    struct Kept
+    {
+        std::string text;
+        float width = -1.0F;
+        std::vector<std::string> lines;
+    };
+    static std::array<Kept, 2> kept_lines;
+    static std::size_t next = 0;
+    const float w = r.width - 16.0F;
+    const Kept *k = nullptr;
+    for (const Kept &c : kept_lines)
+    {
+        if (c.width == w && c.text == text)
+        {
+            k = &c;
+        }
+    }
+    if (k == nullptr)
+    {
+        Kept &c = kept_lines[next];
+        next = (next + 1) % kept_lines.size();
+        c.text = std::string(text);
+        c.width = w;
+        c.lines = wrap(p, text, w);
+        k = &c;
+    }
+    const auto &lines = k->lines;
+    const float line_h = p.measure_text("Ag").height * 1.25F;
+    r.height = std::max(r.height, static_cast<float>(lines.size()) * line_h + 16.0F);
+    panel(p, r, alpha);
+    float y = r.y + (r.height - static_cast<float>(lines.size()) * line_h) * 0.5F;
+    for (const std::string &l : lines)
+    {
+        const Size sz = p.measure_text(l);
+        p.draw_text(l, r.x + (r.width - sz.width) * 0.5F, y + (line_h - sz.height) * 0.5F, c);
+        y += line_h;
+    }
+    return r.height;
+}
+
 
 /// A message line: the model's newest, for a few seconds.
 struct Toast
@@ -725,11 +821,13 @@ public:
     {
         if (!toast_.text.empty())
         {
-            p.draw_text(
-                fit(p, toast_.text, width()),
-                x,
-                y + 8.0F,
-                Color::from_rgba8(240, 210, 120, 255));
+            const float line_h = p.measure_text("Ag").height * 1.25F;
+            float ly = y + 8.0F;
+            for (const std::string &l : wrap(p, toast_.text, width()))
+            {
+                p.draw_text(l, x, ly, Color::from_rgba8(240, 210, 120, 255));
+                ly += line_h;
+            }
         }
     }
 
@@ -741,9 +839,12 @@ private:
     Toast toast_;
 };
 
-/// A list of the model's info rows as tappable lines: the
+/// A list of the model's info rows as cards in a scroll: the
 /// campaigns (New game), the saves (Load), the cartridges
-/// (Cartridges: a tap exports one).
+/// (Cartridges: a tap exports one). Cards wrap their lines
+/// and the scroll reaches every row, so no row is cut or out
+/// of reach (Jesse, 2026-12-24: "no text in the game may be
+/// unreadable").
 class MenuList final : public sq::gui::Widget
 {
 public:
@@ -760,6 +861,11 @@ public:
     {
         static_cast<void>(
             stage.telegraph().do_(keys::rescan));
+        auto scroll = std::make_unique<sq::gui::ScrollPane>();
+        auto list = std::make_unique<sq::gui::LinearLayout>();
+        list_ = list.get();
+        scroll->set_content(std::move(list));
+        scroll_ = &static_cast<sq::gui::ScrollPane &>(add_actor(std::move(scroll)));
     }
 
     [[nodiscard]] Size
@@ -785,12 +891,37 @@ public:
                         reinterpret_cast<const char *>(
                             shot->bytes.data()),
                         shot->bytes.size()));
-                request_frame();
+                fill();
             }
         }
         request_frame_in(0.5);
     }
 
+    void
+    layout(Painter &painter, const Skin &skin) override
+    {
+        scroll_->set_bounds(0.0F, 0.0F, width(), height());
+        scroll_->validate_layout(painter, skin);
+    }
+
+    /// Each card's title and lines (tests read them).
+    [[nodiscard]] std::vector<std::string>
+    texts() const
+    {
+        std::vector<std::string> out;
+        for (const sq::gui::Card *c : cards_)
+        {
+            std::string t = c->title();
+            for (const std::string &l : c->lines())
+            {
+                t += "\n" + l;
+            }
+            out.push_back(std::move(t));
+        }
+        return out;
+    }
+
+private:
     [[nodiscard]] const std::vector<
         std::vector<std::string>> &
     rows() const
@@ -807,37 +938,38 @@ public:
         return no_rows;
     }
 
+    /// The cards made again when the rows change.
     void
-    paint(Painter &p, const Skin & /*s*/, float x, float y)
-        const override
+    fill()
     {
         const auto &r = rows();
+        if (r == shown_ && !cards_.empty())
+        {
+            return;
+        }
+        shown_ = r;
+        while (list_->child_count() > 0)
+        {
+            static_cast<void>(list_->remove_actor(*list_->child_at(list_->child_count() - 1)));
+        }
+        cards_.clear();
         if (r.empty())
         {
-            p.draw_text(
-                kind_ == Kind::saves
-                    ? "No saves yet."
-                    : "Nothing imported yet: Cartridges, "
-                      "then "
-                      "Import.",
-                x + 8.0F,
-                y + 8.0F,
-                grey(200));
+            auto card = std::make_unique<sq::gui::Card>(
+                kind_ == Kind::saves ? "No saves yet."
+                                     : "Nothing imported yet: Cartridges, then Import.");
+            cards_.push_back(card.get());
+            list_->add(std::move(card));
+            invalidate_layout();
             return;
         }
         for (std::size_t i = 0; i < r.size(); ++i)
         {
-            const Rectangle box{
-                x,
-                y + static_cast<float>(i) * row_h,
-                width(),
-                row_h - 6.0F};
-            if (box.y + box.height > y + height())
-            {
-                break;
-            }
-            panel(p, box, 200);
             const auto &f = r[i];
+            if (f.empty())
+            {
+                continue;
+            }
             std::string top;
             std::string under;
             switch (kind_)
@@ -868,38 +1000,26 @@ public:
                             + "  · tap to export";
                     break;
             }
-            p.draw_text(
-                fit(p, top, box.width - 16.0F),
-                box.x + 10.0F,
-                box.y + 8.0F,
-                grey(240));
-            p.draw_text(
-                fit(p, under, box.width - 16.0F),
-                box.x + 10.0F,
-                box.y + 32.0F,
-                grey(160));
+            auto card = std::make_unique<sq::gui::Card>(
+                std::move(top),
+                [this, i] { tapped(i); });
+            if (!under.empty())
+            {
+                card->set_lines({std::move(under)});
+            }
+            cards_.push_back(card.get());
+            list_->add(std::move(card));
         }
+        invalidate_layout();
     }
 
-    bool
-    pointer_event(const PointerEvent &e) override
+    void
+    tapped(std::size_t i)
     {
-        if (e.action == PointerAction::down)
-        {
-            down_y_ = e.y;
-            return true;
-        }
-        if (e.action != PointerAction::up
-            || std::abs(e.y - down_y_) > 20.0F)
-        {
-            return true;
-        }
-        const auto i
-            = static_cast<std::size_t>(e.y / row_h);
         const auto &r = rows();
-        if (e.y < 0.0F || i >= r.size() || r[i].empty())
+        if (i >= r.size() || r[i].empty())
         {
-            return true;
+            return;
         }
         TelegraphUi &t = stage_.telegraph();
         switch (kind_)
@@ -934,7 +1054,6 @@ public:
                 break;
             }
         }
-        return true;
     }
 
     static void
@@ -952,13 +1071,13 @@ public:
             std::string_view(line)));
     }
 
-    static constexpr float row_h = 70.0F;
-
-private:
     sq::Stage &stage_;
     Kind kind_;
     Follow<Info> info_;
-    float down_y_ = 0.0F;
+    sq::gui::ScrollPane *scroll_ = nullptr;
+    sq::gui::LinearLayout *list_ = nullptr;
+    std::vector<sq::gui::Card *> cards_;
+    std::vector<std::vector<std::string>> shown_;
 };
 
 /// Import...: a cartridge or a save from shared storage.
@@ -1669,6 +1788,11 @@ public:
         cells->set_on_zoom(
             [](void *, float size) noexcept { kept().console_font = size; },
             nullptr);
+        // A drag scrolls the older lines into view (Jesse,
+        // 2026-12-24: "I cant scroll on the console").
+        cells->set_on_scroll(
+            [](void *self, int rows) noexcept { static_cast<ConsoleView *>(self)->scroll(rows); },
+            this);
         cells_ = &static_cast<sq::code::CellView &>(add_actor(std::move(cells)));
         auto field = std::make_unique<sq::gui::TextField>();
         field->set_on_commit(
@@ -1712,6 +1836,22 @@ public:
     field()
     {
         return *field_;
+    }
+    /// Rows scrolled back from the newest (0: following them).
+    [[nodiscard]] std::size_t
+    scrolled_back() const
+    {
+        return back_;
+    }
+    /// `rows` rows further back (positive) or forward, as a
+    /// drag does.
+    void
+    scroll(int rows)
+    {
+        const std::size_t most = wrapped_ > screen_.rows() ? wrapped_ - screen_.rows() : 0;
+        const auto want = static_cast<std::int64_t>(back_) + rows;
+        back_ = static_cast<std::size_t>(std::clamp<std::int64_t>(want, 0, static_cast<std::int64_t>(most)));
+        redraw();
     }
     [[nodiscard]] std::uint16_t
     columns() const
@@ -1778,6 +1918,7 @@ private:
         c->print("> " + line);
         c->run(line);
         field_->set_text("");
+        back_ = 0; // a command run shows its answer
         redraw();
     }
 
@@ -1811,8 +1952,18 @@ private:
                     rest.remove_prefix(n);
                 } while (!rest.empty());
             }
-            const std::size_t from = wrapped.size() > rows ? wrapped.size() - rows : 0;
-            for (std::size_t i = from; i < wrapped.size(); ++i)
+            // Scrolled back: the view stays on the same lines
+            // as new ones come, until it is dragged to the foot.
+            if (back_ > 0 && wrapped.size() > wrapped_)
+            {
+                back_ += wrapped.size() - wrapped_;
+            }
+            wrapped_ = wrapped.size();
+            const std::size_t most = wrapped.size() > rows ? wrapped.size() - rows : 0;
+            back_ = std::min(back_, most);
+            const std::size_t end = wrapped.size() - back_;
+            const std::size_t from = end > rows ? end - rows : 0;
+            for (std::size_t i = from; i < end; ++i)
             {
                 sq::tui::Style style;
                 if (wrapped[i].second == sq::console::Level::error)
@@ -1824,6 +1975,17 @@ private:
                     style.foreground = sq::tui::rgb(0xFFB02E);
                 }
                 screen_.put(0, static_cast<std::uint16_t>(i - from), wrapped[i].first, style);
+            }
+            if (back_ > 0 && rows > 1)
+            {
+                // The foot row says there is more below.
+                std::string more = std::format("-- {} newer rows below: drag up --", back_);
+                more.resize(std::min<std::size_t>(more.size(), cols), ' ');
+                sq::tui::Style style;
+                style.foreground = sq::tui::rgb(0x101216);
+                style.background = sq::tui::rgb(0xFFB02E);
+                screen_.put(0, static_cast<std::uint16_t>(rows - 1), std::string(cols, ' '), style);
+                screen_.put(0, static_cast<std::uint16_t>(rows - 1), more, style);
             }
         }
         cells_->set_rows(
@@ -1838,6 +2000,9 @@ private:
     sq::code::CellView *cells_ = nullptr;
     sq::gui::TextField *field_ = nullptr;
     sq::gui::Button *run_ = nullptr;
+    /// rows scrolled back from the newest; wrapped rows in all
+    std::size_t back_ = 0;
+    std::size_t wrapped_ = 0;
     sq::tui::Screen screen_{1, 1};
     std::size_t seen_lines_ = 0;
     std::uint64_t seen_dropped_ = 0;
@@ -1914,6 +2079,7 @@ public:
     {
         Widget::layout(painter, skin);
         place();
+        fit_log(painter, skin);
         send_window();
     }
 
@@ -2007,6 +2173,8 @@ private:
     void
     place_controls();
     void
+    fit_log(Painter &painter, const Skin &skin);
+    void
     label_controls();
     static void
     on_step(void *self, int direction, bool repeat) noexcept;
@@ -2085,6 +2253,11 @@ private:
     std::array<sq::gui::SwipeKey *, 5> keys_{};
     std::array<KeyHook, 5> key_hooks_{};
     sq::gui::SelectableText *log_ = nullptr;
+    /// the log's last three lines, before fit_log
+    std::vector<std::string> log_rows_;
+    std::string log_text_;
+    bool log_fitted_ = false;
+    Rectangle log_box_{};
     DrawerView *drawer_view_ = nullptr;
     InspectView *inspect_ = nullptr;
     /// the view a held pad's last step was sent from
@@ -2348,7 +2521,6 @@ PlayView::place_controls()
     {
         put(*keys_[k], key_parts[k]);
     }
-    put(*log_, Part::log);
     drawer_view_->set_bounds(0.0F, 0.0F, width(), height());
     drawer_view_->set_visible(drawer_ != Drawer::closed);
     put(*inspect_, Part::pane);
@@ -2393,23 +2565,70 @@ PlayView::label_controls()
             }
         }
     }
-    // The log: its last three lines, whole.
+    // The log: its last three lines, whole; layout() keeps
+    // as many of the newest as fit, never a cut one.
     const auto &rows = info_.value.rows("log");
-    std::string text;
+    std::vector<std::string> last;
     for (std::size_t i = rows.size() > 3 ? rows.size() - 3 : 0;
          i < rows.size();
          ++i)
     {
         if (!rows[i].empty())
         {
+            last.push_back(rows[i][0]);
+        }
+    }
+    if (last != log_rows_)
+    {
+        log_rows_ = std::move(last);
+        log_fitted_ = false;
+        invalidate_layout();
+    }
+}
+
+void
+PlayView::fit_log(Painter &painter, const Skin &skin)
+{
+    // The newest lines that fit the panel whole (the full log
+    // is a tap away); the newest one always, the panel as
+    // tall as it needs.
+    const Rectangle box = rect_of(Part::log);
+    if (log_fitted_ && box.width == log_box_.width && box.height == log_box_.height
+        && box.x == log_box_.x && box.y == log_box_.y)
+    {
+        return;
+    }
+    log_fitted_ = true;
+    log_box_ = box;
+    std::string &text = log_text_;
+    float tall = 0.0F;
+    for (std::size_t n = log_rows_.size(); n > 0; --n)
+    {
+        text.clear();
+        for (std::size_t i = log_rows_.size() - n; i < log_rows_.size(); ++i)
+        {
             if (!text.empty())
             {
                 text += '\n';
             }
-            text += rows[i][0];
+            text += log_rows_[i];
+        }
+        if (log_->text() != text)
+        {
+            log_->set_text(text);
+        }
+        tall = log_->height_for_width(painter, skin, box.width);
+        if (tall <= box.height || n == 1)
+        {
+            break;
         }
     }
-    log_->set_text(std::move(text));
+    if (log_rows_.empty() && !log_->text().empty())
+    {
+        log_->set_text("");
+    }
+    log_->set_bounds(box.x, box.y, box.width, std::max(box.height, tall));
+    log_->validate_layout(painter, skin);
 }
 
 void
@@ -3566,7 +3785,6 @@ PlayView::draw_hud(Painter &p, float ox, float oy) const
     if (!ch.empty() && !ch[0].empty())
     {
         const Rectangle r = at(Part::banner);
-        panel(p, r, 230);
         std::string what;
         const auto chosen = static_cast<std::size_t>(
             ch[0].size() > 1 ? to_int(ch[0][1]) : 0);
@@ -3575,15 +3793,11 @@ PlayView::draw_hud(Painter &p, float ox, float oy) const
         {
             what = ch[chosen + 1][4];
         }
-        p.draw_text(
-            fit(p,
-                ch[0][0] + ": " + what
-                    + ". Tap the key again; here to "
-                      "cancel.",
-                r.width - 16.0F),
-            r.x + 8.0F,
-            r.y + 16.0F,
-            Color::from_rgba8(255, 230, 140, 255));
+        static_cast<void>(wrapped_panel(
+            p,
+            ch[0][0] + ": " + what + ". Tap the key again; here to cancel.",
+            r,
+            Color::from_rgba8(255, 230, 140, 255)));
     }
     if ((v.flags
          & static_cast<std::uint16_t>(ViewFlag::activity))
@@ -3599,17 +3813,17 @@ PlayView::draw_hud(Painter &p, float ox, float oy) const
     }
     if (toast_.showing())
     {
+        const float w = std::min(560.0F, width() - 32.0F);
         const Rectangle r{
-            ox + (width() - 560.0F) * 0.5F,
+            ox + (width() - w) * 0.5F,
             oy + 140.0F,
-            560.0F,
+            w,
             44.0F};
-        panel(p, r, 230);
-        centred(
+        static_cast<void>(wrapped_panel(
             p,
-            fit(p, toast_.text, r.width - 16.0F),
+            toast_.text,
             r,
-            Color::from_rgba8(255, 220, 140, 255));
+            Color::from_rgba8(255, 220, 140, 255)));
     }
     if ((v.flags
          & static_cast<std::uint16_t>(ViewFlag::dead))

@@ -75,6 +75,27 @@ changes in [../specs/hud.md](../specs/hud.md),
   spilling left into the open space. Whether that window also confirms an
   aimed target is the new question 1.
 
+## 1c. More answers, 2026-12-24 17:32 to 17:43
+
+- Confirming a target: "Tap the attack" (after a plainer re-ask): aim
+  with the pad, then tapping an attack in the attack window throws it at
+  the aimed cell at once.
+- DR: "Maybe we add a small card like the wielded items but for armor and
+  it should all of them. That way it doesnt clutter the stats pane." Then
+  "the sdc and er should also be there", and "tapping on it should show
+  all the layers and their stats and tapping on a layer should give the
+  detailed flags and stuff like cdda." So I6 keeps HP, PDC, Stamina,
+  Focus and Energy, and a new I11 holds the armour.
+- Kick: "Anyone can attempt a plain untrained kick, but the power just
+  isnt there. 6 instead of 8 and it costs more." then "plus the wound
+  chance". Read: more AP than a trained kick (asked; not yet answered).
+- Training: "I meant them as in CDDA. The agent can learn and train new
+  skills and proficiencies. So a new name? Practice tagged by proficiency
+  group?" So the docs call it **practice**, tagged by proficiency group,
+  apart from Sprint 10's training of minds. His data-mining sprint (skills
+  and proficiencies mined from the Occupational Outlook Handbook and other
+  games) goes into the plan through the Sprint 5 plan's task.
+
 ## 2. Where each part goes (ours; the order is his to change)
 
 - **Interface (tasks I1 to I10): Sprint 4**, as its remaining step, "a
@@ -94,12 +115,15 @@ changes in [../specs/hud.md](../specs/hud.md),
 
 ### First: no unreadable text (Sprint 4)
 
-- **T0. Every text readable.** The console scrolls (a drag and a fling,
-  and it follows new lines unless scrolled back), and no message is cut:
-  the message line wraps or opens in full on a tap, and the log shows
-  every line whole. A test walks every text widget on every screen at the
-  smallest zoom and the phone's size, and fails on any text that is
-  clipped or can't be scrolled to.
+- **T0. Every text readable.** Done 2026-12-24 (squared 289, sqgame's
+  readable-text PR): a drag scrolls the console back (squared's
+  `CellView::set_on_scroll`), the foot row says how many newer rows are
+  below, and a command run returns to the newest; messages and the
+  target banner wrap onto as many lines as they need (no "..." anywhere);
+  the log panel shows only whole lines, the newest that fit, the full log
+  a tap away; the New game, Load and Cartridges lists are squared Cards in
+  a scroll, every row reachable and wrapped. Still to do: a test that
+  walks every text widget at the smallest zoom and fails on clipped text.
 
 ### Interface (Sprint 4)
 
@@ -143,6 +167,10 @@ changes in [../specs/hud.md](../specs/hud.md),
   features (another inspection action but one with an ap cost)": a close
   look that costs AP and tells more (ours: 100 AP, the inspect verb's
   skill knowledge, verbs.md). The free look stays free.
+- **I11. Armour card.** A small card like I10 for the armour worn: every
+  DR and ER value and the armour's SDC. A tap lists every layer with its
+  stats; a tap on a layer shows its full details and flags, as CDDA's
+  armour screen does.
 - **I10. Wielded item window.** A small panel like the look pane shows the
   wielded item(s): name, picture, loaded rounds or condition (ours). The
   look pane may cover it while open.
@@ -169,13 +197,14 @@ changes in [../specs/hud.md](../specs/hud.md),
   needs, AP cost, term and effect.
 - **M2. Trained or untrained.** A maneuver the being lacks the
   proficiency for can't be used ("without training they cannot add karate
-  punch or elbow"); a plain punch or kick is always there. Whether a plain
-  kick needs training is question 4.
+  punch or elbow"); a plain punch or kick is always there. An untrained
+  kick does 6 damage instead of 8, costs more AP, and can wound the kicker
+  (his answer; placeholders).
 - **M3. Combos.** A sequence of trained maneuvers, up to the being's AP,
-  built and rebuilt in a training activity "like neovim ex keys"
-  (our reading: a short typed or chosen string of maneuvers, saved and
-  named, then used as one attack). The training activity takes game time
-  and practises the proficiencies.
+  built and rebuilt in **practice** (his name: CDDA's kind of training,
+  tagged by proficiency group) "like neovim ex keys" (our reading: a short
+  typed or chosen string of maneuvers, saved and named, then used as one
+  attack). Practice takes game time and raises the proficiencies.
 - **M4. Injury from untrained blows.** An untrained unarmed blow at a
   hard target can hurt the attacker ("power attack a steel plate with no
   gloves"): our first rule, the target's DR above the blow's PV wounds
@@ -194,19 +223,11 @@ changes in [../specs/hud.md](../specs/hud.md),
    attack window strike the cell the target square is on? Options: yes,
    aim with the pad and then tap the attack (our pick); a tap on the
    target cell confirms; or the interact key's tap confirms.
+   Answered: "Tap the attack".
 2. Dropped: costs are placeholders (his answer).
-3. **Which DR to show** with armour worn: DR is per damage type
-   (damage.md), so several numbers. Options: the armour's lowest DR, or
-   bash, cut and stab, or one row per worn armour.
-4. **Is a plain kick trained?** "a kick attack is trained" can mean every
-   kick needs training, or that a kick is an example of a trained attack
-   (a karate kick) while a plain kick is not. The species file gives every
-   human a kick today.
-5. **"Training" means two things in the plan.** Sprint 10's training
-   teaches minds' programs from saved scenarios; this one is a character's
-   in-game activity that builds combos. Our reading: different things,
-   both kept, and this one is named "practice" or "martial training" in
-   the docs to keep them apart.
+3. Answered: an armour card (I11).
+4. Answered: anyone can kick; untrained is weaker, costs more, can wound.
+5. Answered: "practice", as CDDA's training, tagged by proficiency group.
 6. **Which "stairs as buttons"?** The look pane shows each thing as a card
    already; we read his note as the stairs' actions being separate buttons
    elsewhere (the swipe keys). A screenshot or a word on where he saw them

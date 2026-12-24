@@ -136,8 +136,13 @@ every_command()
     CHECK(run(r, *s, "time").ok);
     CHECK(run(r, *s, "time_set 86400").ok);
     CHECK_EQ(g.turn, 86400);
+    // In god mode: the campaign's hounds bite three times a
+    // turn at the placeholder costs, enough to end the player
+    // character's five turns early.
+    CHECK(run(r, *s, "god").ok);
     CHECK(run(r, *s, "time_step 5").ok);
     CHECK(g.turn >= 86405);
+    CHECK(run(r, *s, "god").ok);
     // reveal, fov, inspect, mind, god, stats, save
     const std::size_t known = s->memory().count();
     CHECK(run(r, *s, "reveal 20").ok);

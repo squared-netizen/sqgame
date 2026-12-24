@@ -36,10 +36,11 @@ loads(const Catalog &c)
     CHECK(human.type == CreatureType::humanoid);
     CHECK_EQ(human.bases.hp, 12);
     CHECK_EQ(human.attributes[Attr::strength], 10);
-    // A fist (4), then a kick (8: Jesse, 2026-12-23).
+    // A fist (4), then a plain untrained kick (6: Jesse,
+    // 2026-12-24, "6 instead of 8").
     CHECK_EQ(human.natural_attacks.size(), std::size_t{2});
     CHECK_EQ(human.natural_attacks[0].damage[0].amount, 4);
-    CHECK_EQ(human.natural_attacks[1].damage[0].amount, 8);
+    CHECK_EQ(human.natural_attacks[1].damage[0].amount, 6);
     const BodyPlan &plan = c.plan(human.plan);
     CHECK_EQ(plan.parts.size(), std::size_t{6});
     CHECK_EQ(plan.part("torso"), 0);

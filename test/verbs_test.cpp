@@ -150,7 +150,8 @@ costs_and_debt()
         = submit(g, a.act(Verb::attack, m, foe));
     CHECK(!miss.refused);
     CHECK(!miss.done);
-    CHECK_EQ(st().points, 0);
+    // A fist's 30 points (a placeholder), spent on a miss.
+    CHECK_EQ(st().points, 70);
 
     // A being with 90 points a turn swings a 100-point
     // weapon from the top of its turn and starts the next

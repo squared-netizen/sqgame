@@ -87,7 +87,7 @@ Costs are defaults a universe may tune (ours).
 | --- | --- | --- | --- | --- |
 | `move` | a direction (8, and up and down), walk or run | a step's cost from speed ([attributes.md](attributes.md): 71 walking, 28 running for an average person) × the cell's move cost / 100; doubled squeezing | can walk; the cell and the footprint fit (13) | moves one step; alternates below (13) |
 | `wait` | | the rest of the budget | | ends the turn |
-| `attack` | a target, a maneuver, a part | the weapon's `ap_cost`, or 100 unarmed | can see or knows where; in reach | `melee_attack` ([resolution.md](resolution.md)) |
+| `attack` | a target, a maneuver, a part | the weapon's `ap_cost`, or the natural attack's (placeholders: a fist 30, an untrained kick 45; Jesse, 2026-12-24: "even an untrained combatant can throw more then 1 punch a sec") | can see or knows where; in reach | `melee_attack` ([resolution.md](resolution.md)) |
 | `fire` | a target point, shots, aim | the weapon's `ap_cost` per shot | has a ranged weapon with ammo; can see (direct) | `ranged_attack` |
 | `throw` | an item, a target point | 100 | holding it; can see | ranged attack by `throwing` |
 | `aim` | a target | 25 per step | holding a ranged weapon | adds aim (resolution, section 5) |

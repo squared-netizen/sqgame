@@ -469,7 +469,8 @@ melee()
         const AttackResult c = melee_attack(g, x, {}, y);
         CHECK(c.countered);
         CHECK(g.store.get<Pools>(x)->pdc.cur <= xpdc);
-        CHECK_EQ(g.store.get<ActorState>(y)->points, 0);
+        // The counter is a fist: 30 points (a placeholder).
+        CHECK_EQ(g.store.get<ActorState>(y)->points, 70);
     }
     {
         // A critical melee hit reaches HP with PDC full.

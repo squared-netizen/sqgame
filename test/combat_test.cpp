@@ -261,6 +261,15 @@ pools_and_marks()
         injured + 1);
     CHECK_EQ(p.hp.cur, 19 - 2 - 4);
     CHECK_EQ(p.hp.cur, 13);
+    // In the debug god mode a bleed takes nothing either.
+    g.god = g.store.id(m);
+    for (int t = 40; t < 60; ++t)
+    {
+        g.turn = t;
+        tick_conditions(g, m);
+    }
+    CHECK_EQ(p.hp.cur, 13);
+    g.god = 0;
     // First aid stops it by band.
     CHECK_EQ(treat(g, m, m, 5), 1);
     CHECK_EQ(

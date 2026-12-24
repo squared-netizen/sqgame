@@ -1061,7 +1061,9 @@ tick_conditions(Game &g, Handle h)
     }
     const std::int32_t bleed
         = c->stacks(Condition::bleeding);
-    if (bleed > 0)
+    // The debug command's god mode takes no damage, a
+    // bleed's included.
+    if (bleed > 0 && !(g.god != 0 && g.store.id(h) == g.god))
     {
         const WorldId me = g.store.id(h);
         if (!p->pdc.empty())

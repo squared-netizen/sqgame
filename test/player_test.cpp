@@ -284,10 +284,32 @@ centre(const sq::gui::Rectangle &r, float fx = 0.5F, float fy = 0.5F)
 
 } // namespace
 
+/// The dev log lines written on this thread (the play view's).
+std::vector<std::string> dev_lines;
+
+void
+keep_dev_line(void *, sq::dev::LogLevel, std::string_view line) noexcept
+{
+    try
+    {
+        dev_lines.emplace_back(line);
+    }
+    catch (...)
+    {
+    }
+}
+
+[[nodiscard]] bool
+dev_line_starting(std::string_view start)
+{
+    return std::ranges::any_of(dev_lines, [&](const std::string &l) { return l.starts_with(start); });
+}
+
 int
 main()
 {
     work_dir("player_test");
+    sq::dev::set_log_listener(keep_dev_line, nullptr);
     // Shared storage: the test universe and campaign, packed.
     const auto shared = work / "shared";
     std::filesystem::create_directories(shared);
@@ -384,6 +406,11 @@ main()
     const auto new_ms = std::chrono::duration_cast<std::chrono::milliseconds>(Steady::now() - new_at).count();
     PlaySeen seen = seen_play();
     CHECK(seen.shown);
+    // The measurements' times reach the dev log on the play
+    // view's thread (player-ui-on-squared.md, step 4).
+    pump(platform, app, [&] { return dev_line_starting("time: new game in "); });
+    CHECK(dev_line_starting("time: new game in "));
+    CHECK(dev_line_starting("time: save in "));
     CHECK(std::filesystem::exists(local / "saves" / "save.campaign.first-landing.sq"));
     // The window covers the screen plus the margin.
     CHECK(seen.view.width >= static_cast<std::int32_t>(seen.width / seen.cell));
@@ -881,6 +908,16 @@ main()
                     inspected, away);
         CHECK(seen_play().view.turn > start_turn);
         CHECK(inspected > 0);
+        // A turn's time each 50 acts, the frames' each 600.
+        CHECK(dev_line_starting("time: 50 acts: mean "));
+        CHECK(dev_line_starting("time: 600 frames: mean "));
+        for (const auto &l : dev_lines)
+        {
+            if (l.starts_with("time: "))
+            {
+                std::printf("player_test: %s\n", l.c_str());
+            }
+        }
     }
 
     // Death (death.md, section 2): god mode off, a pack bites

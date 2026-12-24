@@ -455,10 +455,11 @@ items()
         num("item", "brick"),
         on_grid(a.grid, TileAbs{6, 5, 0}),
         10);
-    Item &si = *g.store.get<Item>(stack);
-    si.count -= 1;
-    const Handle apart
-        = g.spawn_item(si.kind, g.store.place(stack), 1);
+    g.store.get<Item>(stack)->count -= 1;
+    // A spawn may move the items: no reference held across it.
+    const Handle apart = g.spawn_item(
+        g.store.get<Item>(stack)->kind, g.store.place(stack), 1);
+    const Item &si = *g.store.get<Item>(stack);
     hit_object(
         g,
         apart,
@@ -488,6 +489,41 @@ items()
     CHECK_EQ(
         g.store.get<Item>(gun)->ammo,
         num("item", "ammo.9mm"));
+
+    // Unloaded and reloaded again and again: each unload
+    // spawns a stack and each reload may use one up, so the
+    // item table grows and swap-removes under the gun (its
+    // Item held across a spawn or a destroy was freed memory;
+    // found Dec 24 under AddressSanitizer).
+    for (int i = 0; i < 200; ++i)
+    {
+        // One more item each round, so some unload's spawn
+        // lands when the table is full and it grows.
+        static_cast<void>(g.spawn_item(
+            num("item", "brick"), held(PlaceKind::carried, me), 1));
+        begin_turn(g, m);
+        CHECK(!submit(g, a.act(Verb::unload, m)).refused);
+        CHECK_EQ(g.store.get<Item>(gun)->charges, 0u);
+        begin_turn(g, m);
+        CHECK(!submit(g, a.act(Verb::reload, m)).refused);
+        CHECK_EQ(g.store.get<Item>(gun)->charges, 15u);
+    }
+    // A gun newer than its ammunition is last in the table:
+    // using the stack up destroys it, and the swap-remove
+    // moves the gun's Item into the stack's place.
+    {
+        static_cast<void>(g.spawn_item(
+            num("item", "ammo.9mm"), held(PlaceKind::carried, me), 15));
+        begin_turn(g, m);
+        CHECK(!submit(g, a.act(Verb::unwield, m)).refused);
+        const Handle second = g.spawn_item(
+            num("item", "pistol.9mm"), held(PlaceKind::carried, me));
+        begin_turn(g, m);
+        CHECK(!submit(g, a.act(Verb::wield, m, second)).refused);
+        begin_turn(g, m);
+        CHECK(!submit(g, a.act(Verb::reload, m)).refused);
+        CHECK_EQ(g.store.get<Item>(second)->charges, 15u);
+    }
 
     // Armour made for a biped refuses a quadruped; a
     // two-handed weapon refuses one working arm.

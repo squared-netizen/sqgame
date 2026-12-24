@@ -1644,7 +1644,10 @@ submit(Game &g, const Act &a)
             const Handle gun
                 = target ? target : g.wielded(actor);
             const ItemType *t = g.item_of(gun);
-            Item &gi = *g.store.get<Item>(gun);
+            // A pointer fetched again after each destroy: the
+            // item table swap-removes, so a spent stack's
+            // destroy can move the gun's Item.
+            Item *gi = g.store.get<Item>(gun);
             for (const Held &x : std::vector<Held>(
                      g.store.held_by(actor).begin(),
                      g.store.held_by(actor).end()))
@@ -1657,25 +1660,26 @@ submit(Game &g, const Act &a)
                     continue;
                 }
                 Item &ammo = *g.store.get<Item>(x.what);
-                if (gi.ammo != 0 && gi.ammo != ammo.kind
-                    && gi.charges > 0)
+                if (gi->ammo != 0 && gi->ammo != ammo.kind
+                    && gi->charges > 0)
                 {
                     continue;
                 }
                 const std::uint32_t want
                     = static_cast<std::uint32_t>(
                           t->ranged->magazine)
-                      - gi.charges;
+                      - gi->charges;
                 const std::uint32_t n
                     = std::min(want, ammo.count);
-                gi.ammo = ammo.kind;
-                gi.charges += n;
+                gi->ammo = ammo.kind;
+                gi->charges += n;
                 ammo.count -= n;
                 if (ammo.count == 0)
                 {
                     g.store.destroy(x.what);
+                    gi = g.store.get<Item>(gun);
                 }
-                if (gi.charges
+                if (gi->charges
                     >= static_cast<std::uint32_t>(
                         t->ranged->magazine))
                 {
@@ -1688,12 +1692,14 @@ submit(Game &g, const Act &a)
         {
             const Handle gun
                 = target ? target : g.wielded(actor);
-            Item &gi = *g.store.get<Item>(gun);
+            // What the gun holds, read before the spawn, which
+            // can move the item table under a reference.
+            const Item gi = *g.store.get<Item>(gun);
             g.spawn_item(
                 gi.ammo,
                 held(PlaceKind::carried, a.actor),
                 gi.charges);
-            gi.charges = 0;
+            g.store.get<Item>(gun)->charges = 0;
             break;
         }
         case Verb::wield:

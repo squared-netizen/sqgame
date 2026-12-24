@@ -175,6 +175,11 @@ phone, and it is not sqgame code (ours).
 | New work | Start options, the editor link, the plugin | All of A's, plus a second activity in squared's shim, the engine and its screens as a library, sqIDE's manifest | All of A's, plus the bubble snapshot across processes and the renderer and HUD as a library |
 | Same build as players get | Yes, debug flags only | No: a library inside sqIDE | No |
 
+**Decided 2026-12-24 (Jesse, "Play window in sqIDE"): B.** The game runs
+in a play window of sqIDE's own app, in a process of its own, as Godot's
+Android editor does; the specs follow [test-play.md](../specs/test-play.md).
+The release player stays its own app. Our pick had been A:
+
 Our pick: **A** for Sprint 5, with the silent updates of section 3 as a
 squared task. It reuses the player and the bridge already built, it tests
 the same program players run, and it meets the sprint's done-when. B or C
@@ -199,7 +204,7 @@ where the window is, not what Run sends or how commands reach the game.
 
 ## 6. Questions this leaves for Jesse
 
-1. Where the game screen lives (section 4).
+1. Where the game screen lives (section 4). Answered: B, the play window.
 2. How Run here picks its place before the tile map editor exists
    (Sprint 6): a place typed in the command, the cursor's cell in a map
    file, or a named place from the campaign.

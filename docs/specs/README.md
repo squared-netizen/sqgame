@@ -67,3 +67,15 @@ on Jesse's go-ahead.
   2026-12-21), unless the spec says why not.
 - **squared first.** Where squared already has a format or rule (the
   cartridge container, ids, merging), sqgame uses it and says so.
+
+## Sprint 5
+
+Drafted 2026-12-24 for Jesse to accept one at a time, after he picked
+Sprint 5 to come next and the play window in sqIDE ("Play window in
+sqIDE"). Research: [../research/sprint5-test-play.md](../research/sprint5-test-play.md).
+
+| Spec | File | Version | Status |
+| --- | --- | --- | --- |
+| Test play: Run, Run here and the play window | [test-play.md](test-play.md) | 1 | draft |
+| The editor link: sqIDE to the running game | [editor-link.md](editor-link.md) | 1 | draft |
+| The sqgame plugin for sqIDE | [sqgame-plugin.md](sqgame-plugin.md) | 1 | draft |

@@ -1,0 +1,57 @@
+# Sprint 5 build: gap decisions
+
+Decisions made while building Sprint 5 (sqIDE runs the game) from its
+accepted specs (test-play.md, editor-link.md, sqgame-plugin.md), where a
+spec left a choice open or the code showed a better way. Numbered on from
+Sprint 4's (sprint4-decisions.md ends at 63). Each is ours unless a quote
+says otherwise; any of them changes on Jesse's word.
+
+64. **The game library is the player's own objects, linked again.** squared's
+    Android template gains `app.play`: the debug build links its objects a
+    second time as a plugin library (`libsqgame-play.so`), so nothing is
+    compiled twice (sqmake refuses one object made by two rules). The game
+    tells a test play start from an app start by which of its entries
+    Android's activity reaches, not by a compile flag.
+65. **`runs_in` needs no squared change.** sq.declare keeps fields it does not
+    know, so the game's commands carry `"runs_in": "play"` and sqIDE reads it.
+66. **sqIDE writes the start file.** The tool's `play` answer carries the start
+    file's contents; sqIDE writes `play/start.json` itself and fills in
+    `bridge`, since the port and the secret are sqIDE's to make (the spec had
+    the tool write the file).
+67. **Stop and Log are the tool's commands too**, answering `play` with
+    `stop` or `log`, so every sqgame command comes from the plugin.
+68. **The game's own names.** `sqgame.play` was already the engine's turn
+    module, so the library's module is `sqgame.player.play_window` and its
+    make `sqgame::player::play_window::make`.
+69. **The test play's files are `files/play/`** in sqIDE's app: the start
+    file, the game's saves (if `save` is typed), its log and its crash log,
+    so nothing of the game mixes with sqIDE's own files.
+70. **Run here needs a site with a player character.** A site is built with
+    its own player character; Run here on a site that defines none says so.
+    The test campaign has one site.
+71. **Only the campaign's own player character, for now.** `character` other
+    than the campaign's is refused by name until playing another being comes
+    (Sprint 9's successor, decisions "Only as successor or with powers").
+72. **`reveal` with no radius is the site.** The `reveal` power runs `reveal`
+    with no radius, which now reveals every storey of the site the game began
+    in; with a radius it is as before.
+73. **walk_through still stops at beings** and at a vessel's hull (a vessel's
+    own grid keeps its crossing rules); only walls and closed doors give way.
+74. **The workspace's library is `player/build/debug/libsqgame-play.so`**,
+    where the player's debug build puts it, built by
+    `sqmake -C player --debug build/debug/libsqgame-play.so` (the spec named
+    `build/debug/lib/`).
+75. **The title shows while the game loads.** Test play starts with the
+    title screen under a game that starts at once, so a start file the game
+    refuses shows why there instead of a blank window; once the game is up,
+    the title never shows, and the game ending ends the window.
+76. **A command's end mark waits for the model's answer**, at most ten
+    seconds, so sqIDE shows each command's answer apart (editor-link.md,
+    section 3); a command typed with no game running is answered "no game is
+    running".
+77. **Cartridges are packed before each Run.** The engine reads cartridges
+    packed only (Jesse, 2026-12-22: "sqcart 3.0 cartridge are designed to be
+    used packaged"), so the spec's "cartridges as folders" is read as the
+    workspace's folders packed into the play folder by the sqgame tool before
+    each Run (sqdrive's pack, quick for a campaign); the start file names
+    packed files.

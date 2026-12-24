@@ -136,6 +136,16 @@ public:
     [[nodiscard]] std::string
     declarations() const;
 
+    /// The list in sq.declare's shape, as the sqgame plugin
+    /// declares it (sqgame-plugin.md, section 3): each
+    /// command's id with `_` read as a word break
+    /// (`time.set`), its console name, its help, its
+    /// arguments, and `"runs_in": "play"`. What `commands`
+    /// prints, so sqIDE can check the running game against
+    /// the plugin (editor-link.md, section 4).
+    [[nodiscard]] std::string
+    declares() const;
+
 private:
     std::vector<Command> commands_;
 };
@@ -696,6 +706,58 @@ Registry::declarations() const
     return out + "\n]}\n";
 }
 
+std::string
+Registry::declares() const
+{
+    auto quote = [](std::string_view text)
+    {
+        std::string q = "\"";
+        for (const char c : text)
+        {
+            if (c == '"' || c == '\\')
+            {
+                q.push_back('\\');
+            }
+            q.push_back(c);
+        }
+        return q + "\"";
+    };
+    std::string out = "{\"command\": [";
+    bool first = true;
+    for (const Command &c : commands_)
+    {
+        std::string id = c.name;
+        std::ranges::replace(id, '_', '.');
+        out += first ? "\n  " : ",\n  ";
+        first = false;
+        out += std::format(
+            "{{\"id\": {}, \"console\": {}, \"summary\": {}, "
+            "\"form\": {}, \"runs_in\": \"play\", "
+            "\"arguments\": [",
+            quote(id),
+            quote(c.name),
+            quote(c.help),
+            quote(form(c)));
+        bool f = true;
+        for (const ArgSpec &a : c.args)
+        {
+            out += f ? "" : ", ";
+            f = false;
+            out += std::format(
+                "{{\"name\": {}, \"type\": {}, "
+                "\"game_type\": {}, \"required\": {}}}",
+                quote(a.name),
+                quote(a.type == ArgType::integer ? "integer" : "string"),
+                quote(a.type == ArgType::id
+                          ? "id:" + a.kind
+                          : std::string(type_name(a))),
+                a.optional ? "false" : "true");
+        }
+        out += "]}";
+    }
+    return out + "\n]}\n";
+}
+
 Registry
 debug_commands()
 {
@@ -1030,12 +1092,27 @@ debug_commands()
         Command{
             "reveal",
             14,
-            "add the cells within a radius to your memory",
-            {arg("radius", ArgType::integer)},
+            "add the cells within a radius to your memory "
+            "(none: the whole site the game began in)",
+            {arg("radius", ArgType::integer, true)},
             [](CommandContext &ctx,
                std::span<const Value> v)
             {
                 Session &s = ctx.session;
+                if (!v[0].given)
+                {
+                    if (s.site().width == 0)
+                    {
+                        ctx.say("this game has no site to reveal; "
+                                "give a radius");
+                        return false;
+                    }
+                    ctx.say(std::format(
+                        "revealed {} cells of {}",
+                        s.reveal_site(),
+                        s.site().id));
+                    return true;
+                }
                 const Location here = s.where();
                 const auto r = static_cast<std::int32_t>(
                     std::clamp<std::int64_t>(
@@ -1266,6 +1343,25 @@ debug_commands()
             }});
     r.add(
         Command{
+            "walk_through",
+            7,
+            "you walk through walls and closed doors (again: "
+            "you don't)",
+            {},
+            [](CommandContext &ctx, std::span<const Value>)
+            {
+                Game &g = ctx.session.game();
+                g.walk_through
+                    = g.walk_through == ctx.session.player_id()
+                          ? 0
+                          : ctx.session.player_id();
+                ctx.say(
+                    g.walk_through != 0 ? "walking through walls"
+                                        : "walls stop you again");
+                return true;
+            }});
+    r.add(
+        Command{
             "stats",
             16,
             "memory and the game's size",
@@ -1283,6 +1379,31 @@ debug_commands()
                         g.store.bytes() / 1024,
                         ctx.session.memory().count(),
                         g.turn));
+                return true;
+            }});
+    r.add(
+        Command{
+            "commands",
+            19,
+            "every command, as JSON, for sqIDE (editor-link.md)",
+            {},
+            [](CommandContext &ctx, std::span<const Value>)
+            {
+                // The whole list, each line of it a console
+                // line: sqIDE joins them back up.
+                const std::string text = debug_commands().declares();
+                std::size_t at = 0;
+                while (at < text.size())
+                {
+                    const std::size_t end = text.find('\n', at);
+                    const std::size_t stop
+                        = end == std::string::npos ? text.size() : end;
+                    if (stop > at)
+                    {
+                        ctx.say(text.substr(at, stop - at));
+                    }
+                    at = stop + 1;
+                }
                 return true;
             }});
     r.add(

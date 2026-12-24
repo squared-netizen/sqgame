@@ -17,6 +17,7 @@ import sq.messaging;
 import sq.stage;
 import sqgame;
 import sqgame.player.library;
+import sqgame.player.start_file;
 
 export namespace sqgame::player
 {
@@ -31,6 +32,9 @@ using sq::messaging::state;
 // What the UI asks for.
 constexpr Key<std::string_view, do_> new_game{"game.new"};
 constexpr Key<void, do_> continue_game{"game.continue"};
+/// test play (sqIDE's play window): the start file's path
+/// (test-play.md, section 3)
+constexpr Key<std::string_view, do_> test_play{"game.test_play"};
 constexpr Key<std::string_view, do_> load{"game.load"};
 constexpr Key<void, do_> save{"game.save"};
 constexpr Key<void, do_> to_title{"game.to_title"};
@@ -171,6 +175,19 @@ private:
         sq::messaging::Telegraph &t,
         std::string_view campaign,
         std::optional<std::filesystem::path> from_save);
+    /// Test play from a start file: its cartridges, place
+    /// and powers (test-play.md, sections 3 to 6).
+    void
+    begin_test(
+        sq::messaging::Telegraph &t,
+        std::string_view start_path);
+    /// The rest of a start, once `p` holds its cartridges.
+    void
+    start_with(
+        sq::messaging::Telegraph &t,
+        std::unique_ptr<Play> p,
+        std::optional<std::filesystem::path> from_save,
+        const TestStart *test);
     void
     end(sq::messaging::Telegraph &t);
     void
@@ -389,6 +406,10 @@ struct GameModel::Play
     std::uint64_t log_at = 0;
     /// the death screen was asked for (once a game)
     bool death_shown = false;
+    /// test play: nothing is saved unless `save` is typed
+    /// (test-play.md, section 3)
+    bool test = false;
+    bool save_asked = false;
 #if defined(SQGAME_CONSOLE)
     Registry commands = debug_commands();
 #endif
@@ -675,6 +696,22 @@ GameModel::handle(Telegraph &t, const Received &r)
         begin(t, text_of(r), std::nullopt);
         return;
     }
+    if (to == keys::test_play.name())
+    {
+        begin_test(t, text_of(r));
+        return;
+    }
+    if (to == keys::command.name() && !play_)
+    {
+        // Answered, so a console waiting on it (sqIDE's
+        // editor link) hears its end.
+        ++console_seq_;
+        static_cast<void>(t.state(
+            keys::console,
+            std::string_view("no game is running\n")));
+        static_cast<void>(t.state(keys::console_seq, console_seq_));
+        return;
+    }
     if (to == keys::continue_game.name())
     {
         library_.scan();
@@ -830,7 +867,6 @@ GameModel::begin(
     {
         end(t);
     }
-    const auto began = Clock::now();
     auto p = std::make_unique<Play>();
     p->campaign = std::string(campaign);
     p->slot = slot_of(campaign);
@@ -841,6 +877,67 @@ GameModel::begin(
         return;
     }
     p->opened = std::move(*opened);
+    start_with(t, std::move(p), std::move(from_save), nullptr);
+}
+
+void
+GameModel::begin_test(Telegraph &t, std::string_view start_path)
+{
+    if (play_)
+    {
+        end(t);
+    }
+    auto read = load_start_file(std::filesystem::path(std::string(start_path)));
+    if (!read.has_value())
+    {
+        say(t, "Test play can't start: " + read.error());
+        return;
+    }
+    const TestStart &test = *read;
+    auto p = std::make_unique<Play>();
+    // The campaigns first, then what they need, as the
+    // library opens them (open_for).
+    std::vector<Cartridge> campaigns;
+    std::vector<Cartridge> rest;
+    for (const std::string &path : test.cartridges)
+    {
+        auto opened = Cartridge::open(path);
+        if (!opened.has_value())
+        {
+            say(t, "Test play can't start: cartridges: " + path + ": " + opened.error());
+            return;
+        }
+        (opened->manifest().kind == CartridgeKind::campaign ? campaigns : rest)
+            .push_back(std::move(*opened));
+    }
+    if (campaigns.empty())
+    {
+        say(t, "Test play can't start: cartridges: none is a campaign");
+        return;
+    }
+    p->campaign = campaigns.front().manifest().id;
+    p->slot = "test-" + p->campaign;
+    for (Cartridge &c : campaigns)
+    {
+        p->opened.cartridges.push_back(std::move(c));
+    }
+    for (Cartridge &c : rest)
+    {
+        p->opened.cartridges.push_back(std::move(c));
+    }
+    p->test = true;
+    p->save_asked = test.save;
+    start_with(t, std::move(p), std::nullopt, &test);
+}
+
+void
+GameModel::start_with(
+    Telegraph &t,
+    std::unique_ptr<Play> p,
+    std::optional<std::filesystem::path> from_save,
+    const TestStart *test)
+{
+    const auto began = Clock::now();
     const auto set = p->opened.set();
     auto loaded = sqgame::load(set);
     if (!loaded.has_value())
@@ -892,18 +989,45 @@ GameModel::begin(
     }
     else
     {
-        auto s = Session::start(*p->catalog);
+        const std::string site = test != nullptr ? test->start.site : std::string();
+        auto s = Session::start(*p->catalog, site);
         if (!s.has_value())
         {
-            say(t, s.error());
+            say(t, test != nullptr ? "Test play can't start: start: " + s.error() : s.error());
             return;
         }
         p->session = std::move(*s);
+        if (test != nullptr && test->start.has_cell)
+        {
+            const auto placed = p->session->place_player(TileAbs{
+                test->start.x,
+                test->start.y,
+                static_cast<std::int8_t>(test->start.z)});
+            if (!placed.has_value())
+            {
+                say(t, "Test play can't start: start: " + placed.error());
+                return;
+            }
+        }
     }
     p->session->set_window(window_w_, window_h_);
     p->log_at = p->session->game().log_end();
     play_ = std::move(p);
     log_lines_.clear();
+#if defined(SQGAME_CONSOLE)
+    // Test play's powers from the first turn: the console's
+    // own commands (test-play.md, section 6).
+    if (test != nullptr)
+    {
+        for (const std::string &power : test->powers)
+        {
+            CommandContext ctx{*play_->session, std::nullopt, 0, {}, false};
+            const auto ran = play_->commands.run(ctx, power);
+            say(t, ran.has_value() ? (ctx.lines.empty() ? power : ctx.lines.front())
+                                   : power + ": " + ran.error());
+        }
+    }
+#endif
     run_until_waiting();
     // A new game is saved at once, so Continue finds it.
     if (!from_save)
@@ -969,6 +1093,12 @@ GameModel::save_game()
         return {};
     }
     Play &p = *play_;
+    // Test play saves only when asked (`save`, or the start
+    // file's "slot").
+    if (p.test && !p.save_asked)
+    {
+        return {};
+    }
     if (!p.save)
     {
         SaveOptions o;
@@ -1605,6 +1735,7 @@ GameModel::on_command(Telegraph &t, std::string_view line)
     }
     if (ctx.save)
     {
+        p.save_asked = true;
         auto done = save_game();
         ctx.say(done.has_value() ? "saved" : done.error());
     }

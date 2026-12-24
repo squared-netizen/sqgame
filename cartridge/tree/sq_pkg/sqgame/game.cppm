@@ -176,6 +176,10 @@ public:
     /// A debug command's: this being takes no damage (0:
     /// none; the debug build's `god`).
     WorldId god = 0;
+    /// A debug command's: this being walks through walls
+    /// and closed doors (0: none; `walk_through`, test
+    /// play's power, test-play.md section 6).
+    WorldId walk_through = 0;
     /// SDC left of damaged cells: grid, cell (the grid with
     /// its top bit set: the cell's furniture)
     std::

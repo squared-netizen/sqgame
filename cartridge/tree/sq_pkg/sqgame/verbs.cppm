@@ -474,6 +474,37 @@ step_raw(Game &g, Handle actor, std::int32_t h, bool run)
     to.cell = here.cell
               + headings[static_cast<std::size_t>(h & 7)];
     const std::int32_t mc = g.move_cost(here.grid, to.cell);
+    // Test play's walk_through: walls and closed doors are
+    // no obstacle, beings still are (test-play.md, section 6).
+    if (mc <= 0 && g.walk_through != 0
+        && g.store.id(actor) == g.walk_through
+        && !g.vessels.contains(here.grid))
+    {
+        bool blocked = false;
+        for (std::int32_t y = 0; y < side; ++y)
+        {
+            for (std::int32_t x = 0; x < side; ++x)
+            {
+                blocked = blocked
+                          || occupied(
+                              g,
+                              here.grid,
+                              TileAbs{
+                                  to.cell.x + x,
+                                  to.cell.y + y,
+                                  to.cell.z},
+                              actor);
+            }
+        }
+        if (blocked)
+        {
+            s.reason = Reason::someone_in_way;
+            return s;
+        }
+        s.to = to;
+        s.cost = base;
+        return s;
+    }
     if (mc <= 0
         || (g.vessels.contains(here.grid)
             && !built(g, here.grid, to.cell)))

@@ -48,6 +48,20 @@ install(sq::App &app);
 [[nodiscard]] Paths
 paths_of(sq::Stage &stage);
 
+/// Test play (sqIDE's play window, test-play.md): the start
+/// file's path, set before install(). The game starts from
+/// it straight into play, and ending the game ends the
+/// window. Empty: the player's own start, the title.
+void
+set_test_play(std::string start_file);
+
+/// A console command sent to the model has not been
+/// answered yet (at most ten seconds): the bridge holds the
+/// command's end mark until it has (editor-link.md,
+/// section 3).
+[[nodiscard]] bool
+console_busy() noexcept;
+
 #if defined(SQGAME_CONSOLE)
 /// The debug build's Console: sqgame's commands, sent to
 /// the model, their answers printed back (commands.md).
@@ -303,6 +317,12 @@ struct Kept
 #endif
     /// what an export dialog is exporting
     std::string exporting;
+    sq::App *app = nullptr;
+    /// test play: the start file, and whether its game began
+    std::string test_play;
+    bool test_play_began = false;
+    /// a console command sent, not yet answered: when
+    std::optional<std::chrono::steady_clock::time_point> console_sent;
 };
 
 Kept &
@@ -867,6 +887,21 @@ public:
             // A frame must be drawn for the hook: this one.
             repaint();
             request_frame();
+        }
+        // Test play: once its game has begun, the game
+        // ending (Quit to title, the death screen's title)
+        // ends the play window, back to sqIDE (test-play.md,
+        // section 1).
+        if (Kept &k = kept(); !k.test_play.empty())
+        {
+            if (playing)
+            {
+                k.test_play_began = true;
+            }
+            else if (k.test_play_began && k.app != nullptr)
+            {
+                k.app->quit();
+            }
         }
         if (!playing)
         {
@@ -3802,6 +3837,7 @@ PlayView::act(double delta)
             seq && *seq != k.console_seq)
         {
             k.console_seq = *seq;
+            k.console_sent.reset();
             if (k.console != nullptr)
             {
                 if (const auto out = t.value(keys::console))
@@ -5242,12 +5278,28 @@ paths_of(sq::Stage &stage)
     return p;
 }
 
+void
+set_test_play(std::string start_file)
+{
+    kept().test_play = std::move(start_file);
+}
+
+bool
+console_busy() noexcept
+{
+    const Kept &k = kept();
+    return k.console_sent.has_value()
+           && std::chrono::steady_clock::now() - *k.console_sent
+                  < std::chrono::seconds{10};
+}
+
 bool
 install(sq::App &app)
 {
     sq::Stage &stage = app.stage;
     Kept &k = kept();
     k.stage = &stage;
+    k.app = &app;
     static_cast<void>(stage.add<TitleScreen>());
     static_cast<void>(stage.add<NewGameScreen>());
     static_cast<void>(stage.add<LoadScreen>());
@@ -5346,6 +5398,15 @@ install(sq::App &app)
     const bool started
         = app.run<GameModel>(paths_of(stage));
     static_cast<void>(stage.push<TitleScreen>());
+    // Test play: straight into the game the start file
+    // names; the title shows only while it loads, or with
+    // why it could not start.
+    if (!k.test_play.empty())
+    {
+        static_cast<void>(stage.telegraph().do_(
+            keys::test_play,
+            std::string_view(k.test_play)));
+    }
     return started;
 }
 
@@ -5371,6 +5432,7 @@ forward(
     }
     if (Kept &k = kept(); k.stage != nullptr)
     {
+        k.console_sent = std::chrono::steady_clock::now();
         static_cast<void>(k.stage->telegraph().do_(
             keys::command,
             std::string_view(line)));

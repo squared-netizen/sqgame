@@ -175,7 +175,9 @@ every_command()
     {
         names.insert(c.name);
     }
-    CHECK_EQ(names.size(), std::size_t{16});
+    // walk_through and commands are run in test_play_powers
+    // and declarations.
+    CHECK_EQ(names.size(), std::size_t{18});
 }
 
 void
@@ -206,6 +208,83 @@ god_takes_no_damage()
     const Pools &after = *g.store.get<Pools>(s->player());
     CHECK_EQ(after.hp.cur, before.hp.cur);
     CHECK_EQ(after.pdc.cur, before.pdc.cur);
+}
+
+/// Test play's powers and place (test-play.md, sections 4
+/// and 6): walk_through takes the player character into a
+/// wall and out again, the site is revealed whole, and the
+/// player character is put on a cell counted from the
+/// site's corner.
+void
+test_play_powers()
+{
+    const Registry r = debug_commands();
+    auto s = fresh();
+    Game &g = s->game();
+    // A heading into something that stops a step.
+    const auto blocked = [&](const Location &at) -> std::int32_t
+    {
+        for (std::int32_t h = 0; h < 8; ++h)
+        {
+            const TileAbs to = at.cell + headings[static_cast<std::size_t>(h)];
+            if (g.move_cost(at.grid, to) <= 0)
+            {
+                return h;
+            }
+        }
+        return -1;
+    };
+    // Walk until something stops a step, at most 40 tries.
+    Act w;
+    w.verb = Verb::wait;
+    std::int32_t h = blocked(s->where());
+    for (std::int32_t tries = 0; h < 0 && tries < 40; ++tries)
+    {
+        Act m;
+        m.verb = Verb::move;
+        m.param = tries % 8;
+        s->run();
+        (void)s->act(m);
+        s->run();
+        h = blocked(s->where());
+    }
+    CHECK(h >= 0);
+    if (h >= 0)
+    {
+        const Location before = s->where();
+        Act m;
+        m.verb = Verb::move;
+        m.param = h;
+        s->run();
+        const Answer refused = s->act(m);
+        CHECK(!refused.done && !refused.queued);
+        CHECK(s->where().cell == before.cell);
+        CHECK(run(r, *s, "walk_through").ok);
+        s->run();
+        const Answer went = s->act(m);
+        CHECK(went.done || went.queued);
+        s->run();
+        s->run();
+        CHECK(s->where().cell == before.cell + headings[static_cast<std::size_t>(h)]);
+        // Again: walls stop it.
+        CHECK(run(r, *s, "walk_through").ok);
+        CHECK_EQ(g.walk_through, WorldId{0});
+    }
+    // The whole site, revealed.
+    const SiteBox &box = s->site();
+    CHECK(box.width > 0 && box.height > 0);
+    CHECK(box.id == "campaign.first-landing:compound.test");
+    const std::size_t before = s->memory().count();
+    const auto revealed = run(r, *s, "reveal");
+    CHECK(revealed.ok);
+    CHECK(s->memory().count() > before);
+    // The place: a cell from the site's corner.
+    auto again = fresh();
+    CHECK(again->place_player(TileAbs{3, 4, 0}).has_value());
+    CHECK(again->where().cell
+          == (TileAbs{box.corner.x + 3, box.corner.y + 4, 0}));
+    CHECK(!again->place_player(TileAbs{box.width, 0, 0}).has_value());
+    CHECK(!again->place_player(TileAbs{0, 0, 99}).has_value());
 }
 
 void
@@ -281,6 +360,33 @@ declarations()
         CHECK(!c.help.empty());
     }
     CHECK(declared == help);
+    // The same list in sq.declare's shape, as the plugin
+    // declares it and `commands` prints it.
+    auto shaped = sq::data::parse_json(r.declares());
+    CHECK(shaped.has_value());
+    if (shaped.has_value())
+    {
+        const auto *commands = shaped->find("command");
+        CHECK(commands != nullptr && commands->array_if() != nullptr);
+        std::set<std::string> consoles;
+        for (const auto &c : *commands->array_if())
+        {
+            consoles.insert(*c.find("console")->string_if());
+            CHECK(*c.find("runs_in")->string_if() == "play");
+            const std::string id = *c.find("id")->string_if();
+            CHECK(id.find('_') == std::string::npos);
+        }
+        CHECK(consoles == help);
+    }
+    auto s = fresh();
+    const auto printed = run(r, *s, "commands");
+    CHECK(printed.ok);
+    std::string joined;
+    for (const std::string &line : printed.lines)
+    {
+        joined += line + "\n";
+    }
+    CHECK(sq::data::parse_json(joined).has_value());
     // A bad name is refused.
     Registry mine;
     CHECK(!mine.add(
@@ -317,6 +423,7 @@ main()
     col = &colony("commands_test");
     every_command();
     god_takes_no_damage();
+    test_play_powers();
     completion();
     declarations();
     return checks_done("commands_test");

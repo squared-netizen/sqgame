@@ -129,12 +129,19 @@ typing.
 
 ## 6. Test powers
 
-Open question 3 (below). Our proposal: test play turns on no power by
-itself; the console's commands are the powers (`god`, `teleport`,
-`reveal`, and the rest of commands.md). `powers` in the start file lets a
-Run turn some on from the first turn: `god`, `reveal`, and a new one,
-`walk_through`, RPG Maker's walk through walls while held (ours, from the
-research, section 2.1).
+Answered 2026-12-24 (Jesse, "Yes, three start powers"). Test play turns
+on no power by itself, and the console's commands stay the powers
+(`god`, `teleport`, `reveal`, and the rest of commands.md). `powers` in
+the start file, set from the plugin's `powers` setting, lets a Run turn
+three on from the first turn:
+
+| Power | Does |
+| --- | --- |
+| `god` | the player character takes no damage (commands.md's `god`) |
+| `reveal` | the whole site the game starts in goes into the player character's memory (commands.md's `reveal`, sized to the site; ours) |
+| `walk_through` | a new debug command and power: the player character walks through walls and closed doors, turned on and off by typing it again (ours: a toggle, not RPG Maker's key held, since a phone has no key to hold) |
+
+`walk_through` joins commands.md's debug list with Sprint 5.
 
 ## 7. Tests
 
@@ -154,7 +161,7 @@ research, section 2.1).
    (section 4). Answered: a site and a cell typed in the command.
 2. Whether the game's commands show in Commands all the time or only
    while a game runs ([sqgame-plugin.md](sqgame-plugin.md), section 3). Answered: always listed.
-3. Which test powers a start can turn on (section 6).
+3. Which test powers a start can turn on (section 6). Answered: god, reveal and walk through walls.
 
 ## 9. End goal and extension options
 

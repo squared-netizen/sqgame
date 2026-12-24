@@ -212,7 +212,8 @@ where the window is, not what Run sends or how commands reach the game.
 3. Whether the game's commands show in Commands all the time or only
    while a game runs. Answered 2026-12-24: "Always listed".
 4. Which test powers a test-play start gets (RPG Maker's walk through
-   walls, CDDA's debug menu, `god`).
+   walls, CDDA's debug menu, `god`). Answered 2026-12-24: "Yes,
+   three start powers" (god, reveal, walk through walls).
 5. Whether Sprint 5 moving ahead of 9 to 11 moves the other editor
    sprints (6 to 8) ahead too, or only Sprint 5.
 

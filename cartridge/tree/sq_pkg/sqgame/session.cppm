@@ -94,6 +94,8 @@ struct Answer
     bool queued = false;
     Reason reason = Reason::none;
     std::int32_t cost = 0;
+    /// what the act told (an inspection's description)
+    std::string text;
 };
 
 /// The player character's life in numbers, for the death
@@ -1278,6 +1280,7 @@ Session::act(Act a)
     }
     out.done = true;
     out.cost = r.cost;
+    out.text = r.text;
     if (a.verb == Verb::move && a.param >= 0 && a.param < 8)
     {
         after_step(pc, before);

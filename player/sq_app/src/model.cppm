@@ -68,6 +68,9 @@ constexpr Key<std::int64_t, do_> attack_pick{"game.attack_pick"};
 /// the attack window's Move: the pad moves the player
 /// character again
 constexpr Key<void, do_> aim_off{"game.aim_off"};
+/// a look pane card's action button: the thing's place in
+/// the pane * 16 + the action's place on its card
+constexpr Key<std::int64_t, do_> inspect_do{"game.inspect_do"};
 
 // What the model says.
 constexpr Key<bool, state> playing{"game.playing"};
@@ -177,6 +180,8 @@ private:
     on_pad(sq::messaging::Telegraph &t, std::int64_t code);
     void
     on_attack_pick(sq::messaging::Telegraph &t, std::int64_t i);
+    void
+    on_inspect_do(sq::messaging::Telegraph &t, std::int64_t code);
     void
     on_tap(sq::messaging::Telegraph &t, std::int64_t code);
     void
@@ -319,6 +324,29 @@ species_name(const Game &g, Handle h)
 
 } // namespace
 
+/// What a look pane card's action button does (Jesse,
+/// 2026-12-24: "tap the card, say stairs and optiona appear.
+/// Run up sairs, sneak up stairs, etc. A door, peek under
+/// door, inspect features").
+struct InspectDo
+{
+    enum class How : std::uint8_t
+    {
+        /// walk to `cell` (onto stairs climbs them)
+        walk,
+        /// the same, running
+        run,
+        /// do `act`
+        act,
+        /// open the attack window aimed at `cell`
+        aim,
+    };
+    std::string label;
+    How how = How::act;
+    Act act;
+    TileAbs cell;
+};
+
 /// A game in play: what it was made from, and the session.
 struct GameModel::Play
 {
@@ -332,6 +360,8 @@ struct GameModel::Play
     Modes modes;
     /// the cell inspected last (a second tap walks there)
     std::optional<TileAbs> inspected;
+    /// each look pane card's action buttons, as published
+    std::vector<std::vector<InspectDo>> inspect_dos;
     /// choosing a target: the action, its key, the choices
     std::string choosing;
     std::int32_t choosing_key = -1;
@@ -503,7 +533,8 @@ GameModel::receive(Telegraph &t, const Received &r)
     // act, the others' turns, the view), each 50 acts.
     if (play_
         && (to == keys::pad.name() || to == keys::key.name()
-            || to == keys::tap.name() || to == keys::attack_pick.name()))
+            || to == keys::tap.name() || to == keys::attack_pick.name()
+            || to == keys::inspect_do.name()))
     {
         const auto began = Clock::now();
         handle(t, r);
@@ -761,6 +792,10 @@ GameModel::handle(Telegraph &t, const Received &r)
     if (to == keys::attack_pick.name())
     {
         on_attack_pick(t, r.telegram.as_integer());
+    }
+    else if (to == keys::inspect_do.name())
+    {
+        on_inspect_do(t, r.telegram.as_integer());
     }
     else if (to == keys::key.name())
     {
@@ -1448,6 +1483,56 @@ GameModel::on_attack_pick(Telegraph &t, std::int64_t i)
 }
 
 void
+GameModel::on_inspect_do(Telegraph &t, std::int64_t code)
+{
+    Play &p = *play_;
+    const auto row = static_cast<std::size_t>(std::max<std::int64_t>(0, code / 16));
+    const auto at = static_cast<std::size_t>(std::max<std::int64_t>(0, code % 16));
+    if (code < 0 || row >= p.inspect_dos.size() || at >= p.inspect_dos[row].size())
+    {
+        publish(t);
+        return;
+    }
+    const InspectDo d = p.inspect_dos[row][at];
+    Session &s = *p.session;
+    switch (d.how)
+    {
+        case InspectDo::How::walk:
+        case InspectDo::How::run:
+        {
+            if (ActorState *st = s.game().store.get<ActorState>(s.player()))
+            {
+                st->running = d.how == InspectDo::How::run;
+            }
+            p.inspected.reset();
+            if (!s.walk_to(d.cell))
+            {
+                say(t, "No known way there");
+                publish(t);
+                return;
+            }
+            after_act(t, Answer{true, false, Reason::none, 0, {}});
+            return;
+        }
+        case InspectDo::How::aim:
+            p.aim = d.cell;
+            p.aim_kind = Play::AimKind::attack;
+            publish(t);
+            return;
+        case InspectDo::How::act:
+        {
+            const Answer a = s.act(d.act);
+            if (!a.text.empty())
+            {
+                say(t, a.text);
+            }
+            after_act(t, a);
+            return;
+        }
+    }
+}
+
+void
 GameModel::on_command(Telegraph &t, std::string_view line)
 {
 #if defined(SQGAME_CONSOLE)
@@ -1868,9 +1953,11 @@ GameModel::publish_info(Telegraph &t)
                 seen = v.cell(lx, ly).seen();
             }
             const Content &content = *p.content;
+            p.inspect_dos.clear();
             auto line = [&](std::string_view kind,
                             const Record *r,
-                            std::string_view prefix)
+                            std::string_view prefix,
+                            std::vector<InspectDo> dos = {})
             {
                 if (r == nullptr)
                 {
@@ -1882,12 +1969,96 @@ GameModel::publish_info(Telegraph &t)
                     name = r->id;
                 }
                 out += std::format(
-                    "{}\t{}\t{}\t{}:{}\n",
+                    "{}\t{}\t{}\t{}:{}",
                     kind,
                     field(std::string(prefix) + name),
                     field(r->text("description")),
                     kind,
                     field(r->full_id));
+                // Its action buttons' labels after the picture.
+                for (const InspectDo &d : dos)
+                {
+                    out += "\t" + field(d.label);
+                }
+                out += "\n";
+                p.inspect_dos.push_back(std::move(dos));
+            };
+            const TileAbs pc_cell = s.where().cell;
+            const auto ok = [&](const Act &a) { return can(g, a).ok(); };
+            const auto act_of = [&](Verb v)
+            {
+                Act a;
+                a.verb = v;
+                a.actor = s.player_id();
+                return a;
+            };
+            // Inspect its features: a close look, 100 points.
+            const auto features = [&](WorldId target)
+            {
+                Act a = act_of(Verb::inspect);
+                a.target = target;
+                a.point = cell;
+                a.param = 1;
+                return InspectDo{"Inspect features", InspectDo::How::act, a, cell};
+            };
+            // A cell's own: doors open and close, a peek past one
+            // beside, stairs to climb, a place to walk to.
+            const auto cell_dos = [&]()
+            {
+                std::vector<InspectDo> dos;
+                for (const Verb v : {Verb::open, Verb::close})
+                {
+                    Act a = act_of(v);
+                    a.point = cell;
+                    if (ok(a))
+                    {
+                        dos.push_back({v == Verb::open ? "Open" : "Close", InspectDo::How::act, a, cell});
+                    }
+                }
+                if (Game::steps(pc_cell, cell) == 1 && cell.z == pc_cell.z)
+                {
+                    for (std::int32_t h = 0; h < 8; ++h)
+                    {
+                        if (pc_cell + headings[static_cast<std::size_t>(h)] == cell)
+                        {
+                            Act a = act_of(Verb::peek);
+                            a.param = h;
+                            if (ok(a))
+                            {
+                                dos.push_back({"Peek", InspectDo::How::act, a, cell});
+                            }
+                        }
+                    }
+                }
+                const Cell here_c = g.cell(grid, cell);
+                const TileAbs under{cell.x, cell.y, static_cast<std::int8_t>(cell.z - 1)};
+                const bool up = g.terrain_of(here_c).climbs;
+                const bool down = g.terrain_of(g.cell(grid, under)).climbs;
+                if (cell != pc_cell && !s.route_to(cell).cells.empty())
+                {
+                    if (up || down)
+                    {
+                        dos.push_back({up ? "Go up" : "Go down", InspectDo::How::walk, {}, cell});
+                        dos.push_back({up ? "Run up" : "Run down", InspectDo::How::run, {}, cell});
+                    }
+                    else
+                    {
+                        dos.push_back({"Go here", InspectDo::How::walk, {}, cell});
+                    }
+                }
+                else if (cell == pc_cell && (up || down))
+                {
+                    Act a = act_of(Verb::move);
+                    a.param = up ? 8 : 9;
+                    if (ok(a))
+                    {
+                        dos.push_back({up ? "Go up" : "Go down", InspectDo::How::act, a, cell});
+                        a.param2 = 1;
+                        dos.push_back({up ? "Run up" : "Run down", InspectDo::How::act, a, cell});
+                    }
+                }
+                dos.push_back(features(0));
+                return dos;
             };
             if (seen == Visibility::unseen)
             {
@@ -1906,26 +2077,44 @@ GameModel::publish_info(Telegraph &t)
                             = &g.store.identity(h);
                         if (g.store.get<Item>(h) != nullptr)
                         {
+                            std::vector<InspectDo> dos;
+                            Act a = act_of(Verb::pick_up);
+                            a.target = g.store.id(h);
+                            if (ok(a))
+                            {
+                                dos.push_back({"Pick up", InspectDo::How::act, a, cell});
+                            }
+                            dos.push_back(features(g.store.id(h)));
                             line(
                                 "item",
                                 content.find(
                                     "item",
                                     id->templ),
-                                "");
+                                "",
+                                std::move(dos));
                         }
                         else
                         {
+                            std::vector<InspectDo> dos;
+                            if (h != s.player())
+                            {
+                                dos.push_back({"Attack", InspectDo::How::aim, {}, cell});
+                                dos.push_back(features(g.store.id(h)));
+                            }
                             line(
                                 "species",
                                 content.find(
                                     "species",
                                     id->templ),
                                 h == s.player() ? "You: "
-                                                : "");
+                                                : "",
+                                std::move(dos));
                         }
                     }
                 }
                 const Cell c = g.cell(grid, cell);
+                // The cell's own buttons go on its furniture's
+                // card, else its terrain's.
                 if (c.furniture != 0)
                 {
                     line(
@@ -1933,14 +2122,16 @@ GameModel::publish_info(Telegraph &t)
                         content.find(
                             "furniture",
                             c.furniture),
-                        "");
+                        "",
+                        cell_dos());
                 }
                 line(
                     "terrain",
                     content.find("terrain", c.terrain),
                     seen == Visibility::remembered
                         ? "Remembered: "
-                        : "");
+                        : "",
+                    c.furniture != 0 ? std::vector<InspectDo>{} : cell_dos());
             }
             const Route r = s.route_to(cell);
             if (!r.cells.empty())

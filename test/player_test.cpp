@@ -886,6 +886,39 @@ main()
             pump(platform, app, [&] { return !seen_play().info.has("aim") && !seen_play().info.has("inspect"); });
             CHECK(!seen_play().info.has("aim"));
         }
+        // The look pane's cards carry action buttons (Jesse,
+        // 2026-12-24): the hound's card has Attack and Inspect
+        // features; Attack opens the attack window on it.
+        {
+            const auto h = *hostile(seen_play().view);
+            const auto [hx, hy] = seen_play().cell_at(h.first, h.second);
+            const float c = seen_play().cell;
+            tap_point(app, hx + c * 0.5F, hy + c * 0.5F);
+            pump(platform, app, [&] { return !seen_play().inspect_actions.empty(); });
+            const auto acts = seen_play().inspect_actions;
+            std::size_t row = acts.size();
+            for (std::size_t i = 0; i < acts.size(); ++i)
+            {
+                if (!acts[i].empty() && acts[i][0] == "Attack")
+                {
+                    row = i;
+                }
+            }
+            CHECK(row < acts.size());
+            CHECK(row < acts.size() && acts[row].size() >= 2 && acts[row][1] == "Inspect features");
+            // Every card's buttons on the terrain too: its last
+            // is Inspect features.
+            CHECK(!acts.empty() && !acts.back().empty() && acts.back().back() == "Inspect features");
+            if (row < acts.size())
+            {
+                static_cast<void>(app.telegraph().do_(keys::inspect_do, static_cast<std::int64_t>(row) * 16));
+                pump(platform, app, [&] { return !seen_play().attack_texts.empty(); });
+                CHECK(!seen_play().attack_texts.empty());
+                static_cast<void>(app.telegraph().do_(keys::aim_off));
+                static_cast<void>(app.telegraph().do_(keys::cancel));
+                pump(platform, app, [&] { return seen_play().attack_texts.empty() && !seen_play().info.has("inspect"); });
+            }
+        }
         // Peek (key 2's east swipe, Look): the window asks for
         // a way; a press on the pad peeks there, the player
         // character staying put.

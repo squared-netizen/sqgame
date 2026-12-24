@@ -575,6 +575,16 @@ looking()
         = submit(g, a.act(Verb::inspect, m, dog));
     CHECK(r.text.starts_with("feral hound"));
     CHECK_EQ(r.cost, 0);
+    // Inspecting its features is a close look: 100 points (a
+    // placeholder; Jesse, 2026-12-24).
+    {
+        Act close = a.act(Verb::inspect, m, dog);
+        close.param = 1;
+        const Result c = submit(g, close);
+        CHECK(c.text.starts_with("feral hound"));
+        CHECK_EQ(c.cost, 100);
+        begin_turn(g, m);
+    }
     // A medic sees wounds; an untrained eye doesn't.
     g.store.get<Sheet>(m)->skills.set_level(
         skill::first_aid,

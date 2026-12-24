@@ -170,14 +170,24 @@ changes in [../specs/hud.md](../specs/hud.md),
   it opens a calendar, not the map (the minimap still opens the map). The
   calendar's contents (ours, Sprint 4): the month of the game's date, the
   day marked; events come with the agent sprints.
-- **I8. Inspect cards with actions (squared).** The look pane's cards
+- **I8. Inspect cards with actions (squared).** Done 2026-12-24 (squared
+  `Card::set_actions`): each card carries its buttons, drawn as squared's
+  default button and at least the touch size high (48 units; the 25%
+  larger he asked for, from about 38): a being's Attack (opens the attack
+  window on it) and Inspect features; an item's Pick up; a cell's Open,
+  Close, Peek (beside it), Go up and Run up (stairs; walking onto them
+  climbs), Go down, Run down, Go here; and Inspect features on every
+  card. Sneak waits for the stealth review (no sneaking yet). A tap on
+  the card itself still shows its description. The look pane's cards
   carry the thing's interaction options: small buttons on the card are
   shortcuts (25% larger than squared's small buttons now), and tapping
   the card shows every option under its description, as sqFiles' and
   Settings' cards do. Stairs: go up, run up, sneak up. A door: open,
   close, peek under the door, inspect its features. squared's `Card` has
   no buttons yet, so this is a squared change first.
-- **I9. Inspect features: a second inspect with a cost.** "inspect
+- **I9. Inspect features: a second inspect with a cost.** Done
+  2026-12-24: the inspect verb with param 1 costs 100 AP; its description
+  shows as a message. "inspect
   features (another inspection action but one with an ap cost)": a close
   look that costs AP and tells more (ours: 100 AP, the inspect verb's
   skill knowledge, verbs.md). The free look stays free.

@@ -127,6 +127,8 @@ struct PlaySeen
     std::vector<std::string> inspect_cards;
     /// how many of them have a picture
     std::size_t inspect_pictures = 0;
+    /// each look pane card's action buttons
+    std::vector<std::vector<std::string>> inspect_actions;
     /// the attack window's buttons, while it shows
     std::vector<std::string> attack_texts;
     /// the wielded and armour cards: title and lines; where
@@ -1806,12 +1808,16 @@ class InspectView final : public sq::gui::Widget
 {
 public:
     using Closed = void (*)(void *context) noexcept;
+    /// A card's action button: the thing's place * 16 + the
+    /// action's.
+    using Chose = void (*)(void *context, std::int64_t code) noexcept;
     /// A thing's picture from its "kind:id"; empty for none.
     using Picture = std::function<sq::gui::DrawablePtr(std::string_view)>;
 
-    InspectView(void *context, Closed closed, Picture picture)
+    InspectView(void *context, Closed closed, Picture picture, Chose chose = nullptr)
         : context_(context)
         , closed_(closed)
+        , chose_(chose)
         , picture_(std::move(picture))
     {
         title_ = &static_cast<sq::gui::Label &>(
@@ -1841,6 +1847,8 @@ public:
             static_cast<void>(list_->remove_actor(*list_->child_at(list_->child_count() - 1)));
         }
         cards_.clear();
+        hooks_.clear();
+        hooks_.reserve(rows.size());
         for (std::size_t i = 1; i < rows.size(); ++i)
         {
             const auto &f = rows[i];
@@ -1849,6 +1857,21 @@ public:
                 continue;
             }
             auto card = std::make_unique<sq::gui::Card>(f[1]);
+            // Its action buttons (Jesse, 2026-12-24: "One can
+            // press the small bottons as shortcuts"), the fields
+            // after the picture.
+            if (f.size() > 4 && chose_ != nullptr)
+            {
+                card->set_actions(std::vector<std::string>(f.begin() + 4, f.end()));
+                hooks_.push_back(Hook{this, static_cast<std::int64_t>(i - 1)});
+                card->set_on_action(
+                    [](void *h, std::size_t k) noexcept
+                    {
+                        const Hook &hook = *static_cast<Hook *>(h);
+                        hook.view->chose_(hook.view->context_, hook.row * 16 + static_cast<std::int64_t>(k));
+                    },
+                    &hooks_.back());
+            }
             if (f.size() > 2 && !f[2].empty())
             {
                 card->set_lines({f[2]});
@@ -1897,8 +1920,16 @@ public:
     }
 
 private:
+    struct Hook
+    {
+        InspectView *view;
+        std::int64_t row;
+    };
+
     void *context_;
     Closed closed_;
+    Chose chose_ = nullptr;
+    std::vector<Hook> hooks_;
     Picture picture_;
     sq::gui::Label *title_ = nullptr;
     sq::gui::Button *close_ = nullptr;
@@ -3102,7 +3133,12 @@ PlayView::make_controls()
             static_cast<void>(
                 static_cast<PlayView *>(self)->stage_.telegraph().do_(keys::cancel));
         },
-        [this](std::string_view kind_id) { return picture_of(kind_id); })));
+        [this](std::string_view kind_id) { return picture_of(kind_id); },
+        [](void *self, std::int64_t code) noexcept
+        {
+            static_cast<void>(
+                static_cast<PlayView *>(self)->stage_.telegraph().do_(keys::inspect_do, code));
+        })));
     inspect_->set_visible(false);
     attack_ = &static_cast<AttackWindow &>(add_actor(std::make_unique<AttackWindow>(stage_)));
     attack_->set_visible(false);
@@ -4975,6 +5011,7 @@ seen_play()
         for (const sq::gui::Card *c : v->inspect_view().cards())
         {
             out.inspect_cards.push_back(c->title());
+            out.inspect_actions.push_back(c->actions());
             out.inspect_pictures += c->picture() ? 1 : 0;
         }
     }

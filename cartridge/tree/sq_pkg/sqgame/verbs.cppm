@@ -1134,7 +1134,11 @@ can(Game &g, const Act &a)
                     CheckKind::blocked_by_need,
                     Reason::cant_see_target);
             }
-            return with_points(g, actor, 0);
+            // A look is free; param 1, inspecting its features,
+            // a close look, costs 100 points (Jesse,
+            // 2026-12-24: "inspect features (another inspection
+            // action but one with an ap cost)"; a placeholder).
+            return with_points(g, actor, a.param == 1 ? 100 : 0);
         }
         case Verb::peek:
         {

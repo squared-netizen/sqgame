@@ -103,7 +103,7 @@ Costs are defaults a universe may tune (ours).
 | `take` | an item from a pocket | 50 | | |
 | `open`, `close` | a door, hatch or container | 100 | reach; not locked (to open) | changes the cell or item's state (3, 8) |
 | `stance` | a default reaction | 0 | | sets the stance (resolution, section 6) |
-| `inspect` ('x') | a cell or anything in sight | 0 (ours) | can see it, or remembers it | describes what it is: a record's description, plus what the actor's skills and knowledge tell (a medic sees wounds, a mechanic a failing part; ours) |
+| `inspect` ('x') | a cell or anything in sight | 0 (ours); 100 to inspect its features, a close look (param 1; Jesse, 2026-12-24, a placeholder) | can see it, or remembers it | describes what it is: a record's description, plus what the actor's skills and knowledge tell (a medic sees wounds, a mechanic a failing part; ours) |
 | `peek` ('X') | a direction past a corner or doorway | 25 (ours) | standing beside the corner | shows what the actor would see from the next cell without moving there; the actor counts as looking out, not stepping out (ours) |
 | `board`, `leave` | a vehicle part (a seat, a station) | 100 | a free seat in reach | in or out of a vehicle (9) |
 | `drive` | throttle (-1, 0, +1), steer (-3 to +3 steps) | 100 | at the controls | sets the vehicle's next move ([vehicles.md](vehicles.md)) |

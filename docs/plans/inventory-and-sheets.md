@@ -1,8 +1,10 @@
 # Plan: inventory, equipment and the character sheets
 
-Status: draft, 2026-12-24. Waiting on Jesse's answers to section 6, one
-question at a time. No code until he places the work and its specs are
-accepted, as for every sprint.
+Status: placed and answered, 2026-12-24 (section 6). Specs drafted:
+[../specs/items.md](../specs/items.md) version 2 and
+[../specs/sheets.md](../specs/sheets.md), waiting on Jesse's acceptance.
+No code until they are accepted and the sprint comes, as for every
+sprint.
 
 Research: [../research/inventory-and-equipment.md](../research/inventory-and-equipment.md).
 
@@ -263,6 +265,7 @@ proposed martial practice sprint sits after Sprint 5.
    item on and the outer back on, as one activity with its total time
    shown first.
 4. **Loadouts.** Answered 2026-12-24 19:58: "This sprint" (V7).
-5. **Where pickups go.** Options: by the pocket rules and the best fit,
-   the message naming the pocket, asking only when nothing fits (our
-   pick); or always ask.
+5. **Where pickups go.** Answered 2026-12-24 19:59: "Best fit".
+
+All five answered. The two specs of section 5 are drafted (items.md
+version 2, sheets.md version 1), waiting on his acceptance.

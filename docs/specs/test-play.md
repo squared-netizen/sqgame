@@ -1,6 +1,6 @@
 # Test play: Run, Run here and the play window
 
-Version 1. Status: draft 2026-12-24, for Jesse to accept. Design notes 16
+Version 1. Status: accepted 2026-12-24 (Jesse, "Accept"), including the parts marked ours. Design notes 16
 and 19; the plan's Sprint 5. Parts marked "ours" are our proposals.
 Research: [../research/sprint5-test-play.md](../research/sprint5-test-play.md).
 

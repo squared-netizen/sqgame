@@ -422,6 +422,29 @@ main()
         CHECK(seen_play().calendar_text.empty());
         seen = seen_play();
     }
+    // The wielded item's card and the armour card (Jesse,
+    // 2026-12-24): the pipe in hand, the padded jacket worn; a
+    // tap on the armour card opens every piece, a tap on a
+    // piece its details.
+    {
+        pump(platform, app, [&] { return seen_play().hud_cards.size() >= 2; });
+        const PlaySeen now = seen_play();
+        CHECK(now.hud_cards.size() >= 2);
+        CHECK(!now.hud_cards.empty() && now.hud_cards[0].starts_with("steel pipe\nHits for"));
+        CHECK(!now.hud_cards.empty() && now.hud_cards.back().starts_with("Armour\npadded jacket"));
+        if (!now.hud_card_rects.empty())
+        {
+            const auto r = now.hud_card_rects.back();
+            tap_point(app, r.x + r.width * 0.5F, r.y + r.height * 0.5F);
+        }
+        pump(platform, app, [&] { return !seen_play().armour_texts.empty(); });
+        CHECK(!seen_play().armour_texts.empty() && seen_play().armour_texts[0].find("Tap for details") != std::string::npos);
+        sq::app::Event back;
+        back.type = sq::app::Event::Type::BackRequested;
+        app.handle_event(back);
+        pump(platform, app, [&] { return seen_play().armour_texts.empty(); });
+        CHECK(seen_play().armour_texts.empty());
+    }
     // The measurements' times reach the dev log on the play
     // view's thread (player-ui-on-squared.md, step 4).
     pump(platform, app, [&] { return dev_line_starting("time: new game in "); });

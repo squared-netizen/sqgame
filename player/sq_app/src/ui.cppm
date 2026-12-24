@@ -129,6 +129,11 @@ struct PlaySeen
     std::size_t inspect_pictures = 0;
     /// the attack window's buttons, while it shows
     std::vector<std::string> attack_texts;
+    /// the wielded and armour cards: title and lines; where
+    std::vector<std::string> hud_cards;
+    std::vector<sq::gui::Rectangle> hud_card_rects;
+    /// the armour pane's cards, while it is open
+    std::vector<std::string> armour_texts;
     /// the death pane's text, while it is open
     std::string death_text;
     /// the calendar pane's text, while it is open
@@ -217,6 +222,20 @@ struct CalendarPane
     static constexpr sq::gui::PanePlace place
         = sq::gui::PanePlace::center;
     static constexpr std::string_view title = "Calendar";
+    static void
+    build(sq::gui::LayoutWriter &root);
+};
+
+/// Every piece of armour worn, a card each (Jesse,
+/// 2026-12-24: "tapping on it should show all the layers and
+/// their stats and tapping on a layer should give the
+/// detailed flags and stuff like cdda").
+struct ArmourPane
+{
+    static constexpr std::string_view name = "armour";
+    static constexpr sq::gui::PanePlace place
+        = sq::gui::PanePlace::center;
+    static constexpr std::string_view title = "Armour";
     static void
     build(sq::gui::LayoutWriter &root);
 };
@@ -2155,6 +2174,307 @@ class PlayView;
 /// The play view on the stage now (tests read it).
 PlayView *live_play = nullptr;
 
+/// The wielded item's card and the armour card (Jesse,
+/// 2026-12-24: "Wielded items (like weapons) should put a
+/// little window like the inspect window on the screen" and
+/// "a small card like the wielded items but for armor and it
+/// should all of them"): squared Cards stacked under the
+/// status, under the look pane when it opens ("Its ok if the
+/// insoect window covers it"). A tap on the armour card opens
+/// the armour pane.
+class HudCards final : public sq::gui::Widget
+{
+public:
+    using Picture = std::function<sq::gui::DrawablePtr(std::string_view)>;
+
+    HudCards(sq::Stage &stage, Picture picture)
+        : stage_(stage)
+        , picture_(std::move(picture))
+    {
+    }
+
+    /// The cards from the info's "wielded" and "armour" rows,
+    /// made again when they change.
+    void
+    show(const std::vector<std::vector<std::string>> &wielded,
+         const std::vector<std::vector<std::string>> &armour)
+    {
+        if (wielded == wielded_ && armour == armour_)
+        {
+            return;
+        }
+        wielded_ = wielded;
+        armour_ = armour;
+        while (child_count() > 0)
+        {
+            static_cast<void>(remove_actor(*child_at(child_count() - 1)));
+        }
+        cards_.clear();
+        for (const auto &f : wielded)
+        {
+            if (f.empty())
+            {
+                continue;
+            }
+            auto card = std::make_unique<sq::gui::Card>(f[0]);
+            card->set_lines(std::vector<std::string>(f.begin() + std::min<std::ptrdiff_t>(2, static_cast<std::ptrdiff_t>(f.size())), f.end()));
+            if (f.size() > 1)
+            {
+                if (sq::gui::DrawablePtr pic = picture_(f[1]))
+                {
+                    card->set_picture(std::move(pic), 48.0F);
+                }
+            }
+            cards_.push_back(card.get());
+            add_actor(std::move(card));
+        }
+        if (!armour.empty())
+        {
+            // Every piece worn: its SDC, DR and ER.
+            std::vector<std::string> lines;
+            for (const auto &f : armour)
+            {
+                if (f.size() < 6)
+                {
+                    continue;
+                }
+                std::string l = f[0];
+                for (std::size_t i = 3; i < 6; ++i)
+                {
+                    if (!f[i].empty())
+                    {
+                        l += "; " + f[i];
+                    }
+                }
+                lines.push_back(std::move(l));
+            }
+            auto card = std::make_unique<sq::gui::Card>(
+                "Armour",
+                [this] { static_cast<void>(stage_.open<ArmourPane>()); });
+            card->set_lines(std::move(lines));
+            cards_.push_back(card.get());
+            add_actor(std::move(card));
+        }
+        invalidate_layout();
+    }
+
+    /// Its cards' heights stacked at `w`.
+    [[nodiscard]] float
+    wanted_height(Painter &painter, const Skin &skin, float w) const
+    {
+        float h = 0.0F;
+        for (const sq::gui::Card *c : cards_)
+        {
+            h += c->height_for_width(painter, skin, w) + 6.0F;
+        }
+        return h;
+    }
+
+    void
+    layout(Painter &painter, const Skin &skin) override
+    {
+        float y = 0.0F;
+        for (sq::gui::Card *c : cards_)
+        {
+            const float h = c->height_for_width(painter, skin, width());
+            c->set_bounds(0.0F, y, width(), h);
+            c->validate_layout(painter, skin);
+            y += h + 6.0F;
+        }
+    }
+
+    [[nodiscard]] const std::vector<sq::gui::Card *> &
+    cards() const
+    {
+        return cards_;
+    }
+
+private:
+    sq::Stage &stage_;
+    Picture picture_;
+    std::vector<sq::gui::Card *> cards_;
+    std::vector<std::vector<std::string>> wielded_;
+    std::vector<std::vector<std::string>> armour_;
+};
+
+class ArmourView;
+/// The armour view on the stage now (tests read it).
+ArmourView *live_armour = nullptr;
+
+/// The armour pane's content: a card a piece worn, outermost
+/// first as the info lists them; a tap on a card shows its
+/// details (every DR and ER, what it covers, coverage,
+/// encumbrance, its description), as CDDA's armour screen
+/// does, and a second tap folds it again.
+class ArmourView final : public sq::gui::Widget
+{
+public:
+    ~ArmourView() override
+    {
+        if (live_armour == this)
+        {
+            live_armour = nullptr;
+        }
+    }
+
+    explicit ArmourView(sq::Stage &stage)
+        : stage_(stage)
+    {
+        auto scroll = std::make_unique<sq::gui::ScrollPane>();
+        auto list = std::make_unique<sq::gui::LinearLayout>();
+        list_ = list.get();
+        scroll->set_content(std::move(list));
+        scroll_ = &static_cast<sq::gui::ScrollPane &>(add_actor(std::move(scroll)));
+    }
+
+    [[nodiscard]] Size
+    preferred_size(Painter & /*p*/, const Skin & /*s*/) const override
+    {
+        return {560.0F, 400.0F};
+    }
+
+    void
+    act(double delta) override
+    {
+        Widget::act(delta);
+        if (const auto shot = stage_.telegraph().snapshot(info_snapshot))
+        {
+            if (shot->sequence != info_.sequence)
+            {
+                info_.sequence = shot->sequence;
+                parse_info_into(
+                    info_.value,
+                    std::string_view(reinterpret_cast<const char *>(shot->bytes.data()), shot->bytes.size()));
+                fill();
+            }
+        }
+    }
+
+    void
+    layout(Painter &painter, const Skin &skin) override
+    {
+        scroll_->set_bounds(0.0F, 0.0F, width(), height());
+        scroll_->validate_layout(painter, skin);
+    }
+
+    /// Each card's title and lines (tests read them).
+    [[nodiscard]] std::vector<std::string>
+    texts() const
+    {
+        std::vector<std::string> out;
+        for (const sq::gui::Card *c : cards_)
+        {
+            std::string t = c->title();
+            for (const std::string &l : c->lines())
+            {
+                t += "\n" + l;
+            }
+            out.push_back(std::move(t));
+        }
+        return out;
+    }
+
+    /// Tap card `i`, as a finger would (tests).
+    void
+    tap(std::size_t i)
+    {
+        toggle(i);
+    }
+
+private:
+    void
+    fill()
+    {
+        const auto &rows = info_.value.rows("armour");
+        if (rows == shown_ && !cards_.empty())
+        {
+            return;
+        }
+        shown_ = rows;
+        open_.resize(rows.size(), false);
+        while (list_->child_count() > 0)
+        {
+            static_cast<void>(list_->remove_actor(*list_->child_at(list_->child_count() - 1)));
+        }
+        cards_.clear();
+        if (rows.empty())
+        {
+            auto card = std::make_unique<sq::gui::Card>("No armour worn.");
+            cards_.push_back(card.get());
+            list_->add(std::move(card));
+            invalidate_layout();
+            return;
+        }
+        for (std::size_t i = 0; i < rows.size(); ++i)
+        {
+            auto card = std::make_unique<sq::gui::Card>(
+                rows[i].empty() ? std::string() : rows[i][0],
+                [this, i] { toggle(i); });
+            cards_.push_back(card.get());
+            list_->add(std::move(card));
+            set_lines(i);
+        }
+        invalidate_layout();
+    }
+
+    void
+    set_lines(std::size_t i)
+    {
+        if (i >= cards_.size() || i >= shown_.size())
+        {
+            return;
+        }
+        const auto &f = shown_[i];
+        std::vector<std::string> lines;
+        // Folded: the layer, SDC, DR and ER above zero;
+        // open: the layer, SDC, every DR and ER, then the rest.
+        const std::array<std::size_t, 4> folded{2, 3, 4, 5};
+        const std::array<std::size_t, 8> open{2, 3, 6, 7, 8, 9, 10, 11};
+        const auto take = [&](std::size_t k)
+        {
+            if (k < f.size() && !f[k].empty())
+            {
+                lines.push_back(f[k]);
+            }
+        };
+        if (i < open_.size() && open_[i])
+        {
+            for (const std::size_t k : open)
+            {
+                take(k);
+            }
+        }
+        else
+        {
+            for (const std::size_t k : folded)
+            {
+                take(k);
+            }
+            lines.push_back("Tap for details");
+        }
+        cards_[i]->set_lines(std::move(lines));
+        invalidate_layout();
+    }
+
+    void
+    toggle(std::size_t i)
+    {
+        if (i < open_.size())
+        {
+            open_[i] = !open_[i];
+            set_lines(i);
+        }
+    }
+
+    sq::Stage &stage_;
+    Follow<Info> info_;
+    sq::gui::ScrollPane *scroll_ = nullptr;
+    sq::gui::LinearLayout *list_ = nullptr;
+    std::vector<sq::gui::Card *> cards_;
+    std::vector<std::vector<std::string>> shown_;
+    std::vector<bool> open_;
+};
+
 /// The attack window (Jesse, 2026-12-24): over the interact
 /// key, spilling left into the open space, never over the pad
 /// ("We dont want to cover the wait button as that is a
@@ -2347,6 +2667,7 @@ public:
         place();
         fit_log(painter, skin);
         place_attack(painter, skin);
+        place_cards(painter, skin);
         send_window();
     }
 
@@ -2419,6 +2740,11 @@ public:
     {
         return *attack_;
     }
+    [[nodiscard]] const HudCards &
+    hud_cards() const
+    {
+        return *cards_;
+    }
     /// Where a window cell is drawn (its top left),
     /// locally.
     [[nodiscard]] std::pair<float, float>
@@ -2448,6 +2774,8 @@ private:
     fit_log(Painter &painter, const Skin &skin);
     void
     place_attack(Painter &painter, const Skin &skin);
+    void
+    place_cards(Painter &painter, const Skin &skin);
     void
     label_controls();
     static void
@@ -2535,6 +2863,7 @@ private:
     DrawerView *drawer_view_ = nullptr;
     InspectView *inspect_ = nullptr;
     AttackWindow *attack_ = nullptr;
+    HudCards *cards_ = nullptr;
     /// the view a held pad's last step was sent from
     std::uint64_t step_view_ = 0;
     bool pad_running_ = false;
@@ -2760,6 +3089,10 @@ PlayView::make_controls()
         [](void *self, std::int32_t tab) noexcept
         { static_cast<PlayView *>(self)->tab_ = tab; },
         [this](Painter &p, Rectangle r) { draw_window_map(p, r); });
+    // The wielded and armour cards, under the look pane.
+    cards_ = &static_cast<HudCards &>(add_actor(std::make_unique<HudCards>(
+        stage_,
+        [this](std::string_view kind_id) { return picture_of(kind_id); })));
     drawer_view_ = &static_cast<DrawerView &>(add_actor(std::move(drawer)));
     drawer_view_->set_visible(false);
     inspect_ = &static_cast<InspectView &>(add_actor(std::make_unique<InspectView>(
@@ -2811,6 +3144,7 @@ PlayView::place_controls()
         k->set_visible(shown);
     }
     log_->set_visible(shown);
+    cards_->set_visible(shown);
     // The attack window covers the interact key (key 1) while
     // aiming; laid out in layout(), which knows its height.
     const bool aiming = shown && info_.value.has("aim");
@@ -2870,6 +3204,18 @@ PlayView::label_controls()
         log_fitted_ = false;
         invalidate_layout();
     }
+}
+
+void
+PlayView::place_cards(Painter &painter, const Skin &skin)
+{
+    // Under the status, where the look pane opens over them;
+    // never down into the keys.
+    const Rectangle pane = rect_of(Part::pane);
+    const float h = std::min(cards_->wanted_height(painter, skin, pane.width),
+                             std::max(0.0F, rect_of(Part::key2).y - pane.y - 8.0F));
+    cards_->set_bounds(pane.x, pane.y, pane.width, h);
+    cards_->validate_layout(painter, skin);
 }
 
 void
@@ -3216,7 +3562,8 @@ PlayView::act(double delta)
             label_controls();
             {
                 const auto &aim = info_.value.rows("aim");
-                attack_->show(info_.value.rows("attacks"),
+                cards_->show(info_.value.rows("wielded"), info_.value.rows("armour"));
+            attack_->show(info_.value.rows("attacks"),
                               !aim.empty() && aim[0].size() > 3 ? std::string_view(aim[0][3]) : std::string_view("attack"));
             }
             if (attack_->visible() != info_.value.has("aim"))
@@ -4491,6 +4838,15 @@ DeathPane::build(sq::gui::LayoutWriter &root)
 }
 
 void
+ArmourPane::build(sq::gui::LayoutWriter &root)
+{
+    root.add_custom("armour_view").grow();
+    root.row();
+    root.add<sq::gui::Button>("Close").fill_x().tap(
+        sq::gui::Navigate::close);
+}
+
+void
 CalendarPane::build(sq::gui::LayoutWriter &root)
 {
     root.add_custom("calendar_view").grow();
@@ -4626,6 +4982,26 @@ seen_play()
     {
         out.attack_texts = v->attack_window().texts();
     }
+    for (const sq::gui::Card *c : v->hud_cards().cards())
+    {
+        std::string t = c->title();
+        for (const std::string &l : c->lines())
+        {
+            t += "\n" + l;
+        }
+        out.hud_cards.push_back(std::move(t));
+        sq::gui::Rectangle r{c->x(), c->y(), c->width(), c->height()};
+        for (const sq::gui::Actor *a = c->parent(); a != nullptr; a = a->parent())
+        {
+            r.x += a->x();
+            r.y += a->y();
+        }
+        out.hud_card_rects.push_back(r);
+    }
+    if (live_armour != nullptr)
+    {
+        out.armour_texts = live_armour->texts();
+    }
     {
         const DrawerView &d = v->drawer_view();
         const sq::gui::Button &c = d.close_button();
@@ -4691,6 +5067,15 @@ install(sq::App &app)
     static_cast<void>(stage.add<DeathPane>());
     static_cast<void>(stage.custom("death_view", make_death));
     static_cast<void>(stage.add<CalendarPane>());
+    static_cast<void>(stage.add<ArmourPane>());
+    static_cast<void>(stage.custom(
+        "armour_view",
+        [](sq::Stage &st) -> std::unique_ptr<sq::gui::Widget>
+        {
+            auto view = std::make_unique<ArmourView>(st);
+            live_armour = view.get();
+            return view;
+        }));
     static_cast<void>(stage.custom("calendar_view", make_calendar));
     static_cast<void>(stage.custom("play", make_play));
 #if defined(SQGAME_CONSOLE)

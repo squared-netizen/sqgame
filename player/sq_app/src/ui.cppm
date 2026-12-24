@@ -129,6 +129,8 @@ struct PlaySeen
     std::size_t inspect_pictures = 0;
     /// the death pane's text, while it is open
     std::string death_text;
+    /// the calendar pane's text, while it is open
+    std::string calendar_text;
     /// where window cells are drawn: (x, y) to the top
     /// left of the cell, on the stage
     std::function<
@@ -198,6 +200,21 @@ struct DeathPane
     static constexpr sq::gui::PanePlace place
         = sq::gui::PanePlace::center;
     static constexpr std::string_view title = "You died";
+    static void
+    build(sq::gui::LayoutWriter &root);
+};
+
+/// The calendar (Jesse, 2026-12-24: the clock "should go to
+/// a calander not the map"): the game's day and time, and its
+/// week. The universe has no months yet, so weeks are of seven
+/// days counted from day 1 (ours); events come with the agent
+/// sprints.
+struct CalendarPane
+{
+    static constexpr std::string_view name = "calendar";
+    static constexpr sq::gui::PanePlace place
+        = sq::gui::PanePlace::center;
+    static constexpr std::string_view title = "Calendar";
     static void
     build(sq::gui::LayoutWriter &root);
 };
@@ -1649,6 +1666,121 @@ make_death(sq::Stage &stage)
     return view;
 }
 
+/// The calendar pane's text: today, its part of the day, and
+/// the week with today marked, from the info's date row.
+[[nodiscard]] std::string
+calendar_text(const Info &info)
+{
+    const auto &date = info.rows("date");
+    if (date.empty() || date[0].size() < 2)
+    {
+        return "No game is running.";
+    }
+    std::int64_t turn = 0;
+    std::from_chars(date[0][1].data(), date[0][1].data() + date[0][1].size(), turn);
+    const std::int64_t day = turn / 86400 + 1;
+    const std::int64_t hour = (turn % 86400) / 3600;
+    const char *part = hour < 5    ? "night"
+                       : hour < 12 ? "morning"
+                       : hour < 17 ? "afternoon"
+                       : hour < 21 ? "evening"
+                                   : "night";
+    const std::int64_t week = (day - 1) / 7 + 1;
+    std::string out = std::format("Today: {}, {}.\nWeek {}:\n", date[0][0], part, week);
+    for (std::int64_t d = (week - 1) * 7 + 1; d <= week * 7; ++d)
+    {
+        out += d == day ? std::format("[{}] ", d) : std::format("{} ", d);
+    }
+    out += "\n\nThe universe has no months yet, so weeks count from day 1. "
+           "Events come with the agent sprints.";
+    return out;
+}
+
+class CalendarView;
+/// The calendar view on the stage now (tests read it).
+CalendarView *live_calendar = nullptr;
+
+/// The calendar pane's content: its text, selectable, in a
+/// scroll, made again as the game's date changes.
+class CalendarView final : public sq::gui::Widget
+{
+public:
+    ~CalendarView() override
+    {
+        if (live_calendar == this)
+        {
+            live_calendar = nullptr;
+        }
+    }
+
+    explicit CalendarView(sq::Stage &stage)
+        : stage_(stage)
+    {
+        auto scroll = std::make_unique<sq::gui::ScrollPane>();
+        auto text = std::make_unique<sq::gui::SelectableText>();
+        text->set_clipboard(stage.clipboard());
+        text_ = text.get();
+        scroll->set_content(std::move(text));
+        scroll_ = &static_cast<sq::gui::ScrollPane &>(add_actor(std::move(scroll)));
+    }
+
+    [[nodiscard]] Size
+    preferred_size(Painter & /*p*/, const Skin & /*s*/) const override
+    {
+        return {520.0F, 220.0F};
+    }
+
+    void
+    act(double delta) override
+    {
+        Widget::act(delta);
+        if (const auto shot = stage_.telegraph().snapshot(info_snapshot))
+        {
+            if (shot->sequence != info_.sequence)
+            {
+                info_.sequence = shot->sequence;
+                parse_info_into(
+                    info_.value,
+                    std::string_view(reinterpret_cast<const char *>(shot->bytes.data()), shot->bytes.size()));
+                std::string t = calendar_text(info_.value);
+                if (t != text_->text())
+                {
+                    text_->set_text(std::move(t));
+                    invalidate_layout();
+                }
+            }
+        }
+    }
+
+    void
+    layout(Painter &painter, const Skin &skin) override
+    {
+        scroll_->set_bounds(0.0F, 0.0F, width(), height());
+        scroll_->validate_layout(painter, skin);
+    }
+
+    /// What it shows (tests read it).
+    [[nodiscard]] const std::string &
+    text() const
+    {
+        return text_->text();
+    }
+
+private:
+    sq::Stage &stage_;
+    Follow<Info> info_;
+    sq::gui::ScrollPane *scroll_ = nullptr;
+    sq::gui::SelectableText *text_ = nullptr;
+};
+
+std::unique_ptr<sq::gui::Widget>
+make_calendar(sq::Stage &stage)
+{
+    auto view = std::make_unique<CalendarView>(stage);
+    live_calendar = view.get();
+    return view;
+}
+
 class InspectView final : public sq::gui::Widget
 {
 public:
@@ -2368,7 +2500,8 @@ PlayView::place()
     };
     at(Part::map, 0.0F, 0.0F, w, h);
     at(Part::log, m, m, 300.0F, 120.0F);
-    at(Part::compass, (w - 96.0F) * 0.5F, m, 96.0F, 48.0F);
+    // The clock: the date and the action points under it.
+    at(Part::compass, (w - 240.0F) * 0.5F, m, 240.0F, 64.0F);
     at(Part::status, w - 300.0F - m, m, 300.0F, 120.0F);
     at(Part::social_tab,
        0.0F,
@@ -3087,6 +3220,10 @@ PlayView::open_screen(std::string_view s)
     {
         static_cast<void>(stage_.open<DeathPane>());
     }
+    else if (s == "calendar")
+    {
+        static_cast<void>(stage_.open<CalendarPane>());
+    }
     else if (s == "console")
     {
 #if defined(SQGAME_CONSOLE)
@@ -3194,6 +3331,9 @@ PlayView::released(Touch &t)
             open_screen("character");
             return;
         case Part::compass:
+            // The clock opens the calendar (Jesse, 2026-12-24).
+            open_screen("calendar");
+            return;
         case Part::minimap:
             open_screen("map");
             return;
@@ -3626,58 +3766,66 @@ PlayView::draw_hud(Painter &p, float ox, float oy) const
         r.y += oy;
         return r;
     };
-    // The status: pools as bars, the light gem.
+    // The status: pools as numbers, current of full (Jesse,
+    // 2026-12-24: "HP, stamina, etc should be in numbers.
+    // Takes less room."), in two columns; a pool at a third or
+    // less in red ("Red for danger"). The armour has its own
+    // card. The panel grows left as its numbers need.
     {
-        const Rectangle r = at(Part::status);
-        panel(p, r);
-        struct Bar
+        Rectangle r = at(Part::status);
+        struct Pool
         {
             std::string_view name;
             std::array<std::int32_t, 2> pool;
-            Color color;
         };
-        const std::array<Bar, 4> bars{{
-            {"HP",
-             v.hud.hp,
-             Color::from_rgba8(210, 60, 60, 255)},
-            {"Stamina",
-             v.hud.stamina,
-             Color::from_rgba8(80, 190, 80, 255)},
-            {"Focus",
-             v.hud.focus,
-             Color::from_rgba8(90, 140, 230, 255)},
-            {"Energy",
-             v.hud.energy,
-             Color::from_rgba8(220, 200, 70, 255)},
+        const std::array<Pool, 5> pools{{
+            {"HP", v.hud.hp},
+            {"PDC", v.hud.pdc},
+            {"Stamina", v.hud.stamina},
+            {"Focus", v.hud.focus},
+            {"Energy", v.hud.energy},
         }};
-        float y = r.y + 8.0F;
-        for (const Bar &b : bars)
+        std::array<std::string_view, 5> texts{};
+        std::array<std::array<char, 40>, 5> store{};
+        float col = 0.0F;
+        std::size_t shown = 0;
+        for (std::size_t i = 0; i < pools.size(); ++i)
         {
-            if (b.pool[1] <= 0)
+            if (pools[i].pool[1] <= 0)
             {
                 continue;
             }
-            const float f = std::clamp(
-                static_cast<float>(b.pool[0])
-                    / static_cast<float>(b.pool[1]),
-                0.0F,
-                1.0F);
-            p.fill_rectangle(
-                Rectangle{
-                    r.x + 90.0F,
-                    y + 6.0F,
-                    (r.width - 140.0F),
-                    12.0F},
-                grey(50));
-            p.fill_rectangle(
-                Rectangle{
-                    r.x + 90.0F,
-                    y + 6.0F,
-                    (r.width - 140.0F) * f,
-                    12.0F},
-                b.color);
-            p.draw_text(b.name, r.x + 8.0F, y, grey(200));
-            y += 26.0F;
+            const auto e = std::format_to_n(store[i].data(), store[i].size() - 1, "{} {}/{}", pools[i].name, pools[i].pool[0], pools[i].pool[1]).out;
+            texts[i] = std::string_view(store[i].data(), static_cast<std::size_t>(e - store[i].data()));
+            col = std::max(col, p.measure_text(texts[i]).width);
+            ++shown;
+        }
+
+        const float line_h = p.measure_text("Ag").height * 1.4F;
+        const float gem = 44.0F;
+        const float need_w = col * 2.0F + 36.0F + gem;
+        const auto rows_needed = static_cast<float>((shown + 1) / 2);
+        if (need_w > r.width)
+        {
+            r.x -= need_w - r.width;
+            r.width = need_w;
+        }
+        r.height = std::max(r.height, rows_needed * line_h + 16.0F);
+        panel(p, r);
+        std::size_t k = 0;
+        for (std::size_t i = 0; i < pools.size(); ++i)
+        {
+            if (texts[i].empty())
+            {
+                continue;
+            }
+            const bool low = pools[i].pool[0] * 3 <= pools[i].pool[1];
+            p.draw_text(
+                texts[i],
+                r.x + 8.0F + static_cast<float>(k % 2) * (col + 20.0F),
+                r.y + 8.0F + static_cast<float>(k / 2) * line_h,
+                low ? Color::from_rgba8(230, 80, 80, 255) : grey(220));
+            ++k;
         }
         // The light gem (hud.md): brighter in light.
         const auto g = static_cast<std::uint8_t>(
@@ -3697,18 +3845,30 @@ PlayView::draw_hud(Painter &p, float ox, float oy) const
                 static_cast<std::uint8_t>(g / 2),
                 255));
     }
-    // The compass: north up, the date.
+    // The clock: the date, and the action points left this
+    // turn under it (Jesse, 2026-12-24: "Ap should be
+    // displayed, maybe under the clock"); debt in red.
     {
-        const Rectangle r = at(Part::compass);
-        panel(p, r);
+        Rectangle r = at(Part::compass);
         const auto &date = info_.value.rows("date");
-        centred(
-            p,
-            date.empty() || date[0].empty()
-                ? std::string("N")
-                : date[0][0],
-            r,
-            grey(220));
+        const std::string_view when = date.empty() || date[0].empty() ? std::string_view("-") : std::string_view(date[0][0]);
+        char ap[48];
+        const auto end = v.hud.debt > 0
+                             ? std::format_to_n(ap, sizeof ap - 1, "AP -{} of {}", v.hud.debt, v.hud.budget).out
+                             : std::format_to_n(ap, sizeof ap - 1, "AP {} of {}", v.hud.points, v.hud.budget).out;
+        const std::string_view ap_text(ap, static_cast<std::size_t>(end - ap));
+        // As wide as its text needs, centred where it stands.
+        const float need = std::max(p.measure_text(when).width, p.measure_text(ap_text).width) + 24.0F;
+        if (need > r.width)
+        {
+            r.x -= (need - r.width) * 0.5F;
+            r.width = need;
+        }
+        panel(p, r);
+        const Rectangle top{r.x, r.y, r.width, r.height * 0.5F};
+        const Rectangle under{r.x, r.y + r.height * 0.5F, r.width, r.height * 0.5F};
+        centred(p, when, top, grey(220));
+        centred(p, ap_text, under, v.hud.debt > 0 ? Color::from_rgba8(230, 80, 80, 255) : grey(200));
     }
     // The drawer tabs.
     for (const Part t :
@@ -4144,6 +4304,15 @@ DeathPane::build(sq::gui::LayoutWriter &root)
 }
 
 void
+CalendarPane::build(sq::gui::LayoutWriter &root)
+{
+    root.add_custom("calendar_view").grow();
+    root.row();
+    root.add<sq::gui::Button>("Close").fill_x().tap(
+        sq::gui::Navigate::close);
+}
+
+void
 PausePane::build(sq::gui::LayoutWriter &root)
 {
     root.add<sq::gui::Button>("Resume").fill_x().tap(
@@ -4254,6 +4423,10 @@ seen_play()
     {
         out.death_text = live_death->text();
     }
+    if (live_calendar != nullptr)
+    {
+        out.calendar_text = live_calendar->text();
+    }
     if (v->inspect_view().visible())
     {
         for (const sq::gui::Card *c : v->inspect_view().cards())
@@ -4326,6 +4499,8 @@ install(sq::App &app)
     static_cast<void>(stage.add<PausePane>());
     static_cast<void>(stage.add<DeathPane>());
     static_cast<void>(stage.custom("death_view", make_death));
+    static_cast<void>(stage.add<CalendarPane>());
+    static_cast<void>(stage.custom("calendar_view", make_calendar));
     static_cast<void>(stage.custom("play", make_play));
 #if defined(SQGAME_CONSOLE)
     static_cast<void>(stage.add<ConsoleScreen>());

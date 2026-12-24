@@ -519,15 +519,32 @@ main()
         CHECK(seen_play().view.turn >= turn + 6);
     }
 
-    // The log panel opens the social drawer; its close box
-    // closes it.
+    // The log panel opens the social drawer, squared's
+    // tabbed pane: its tabs and Close along the bottom
+    // (decision 61); Close closes it.
     {
         const auto [x, y] = centre(seen_play().parts["log"]);
         tap_point(app, x, y);
         pump(platform, app, [&] { return seen_play().drawer == 2; });
         CHECK(seen_play().drawer == 2);
         const auto s = seen_play();
-        tap_point(app, s.x + s.width - 30.0F, s.y + 30.0F);
+        CHECK((s.drawer_tabs == std::vector<std::string>{"Log", "Map", "Quests"}));
+        CHECK(s.drawer_tab.y > s.y + s.height * 0.75F);
+        CHECK(s.drawer_close.y > s.y + s.height * 0.75F
+              && s.drawer_close.x > s.drawer_tab.x);
+        CHECK(tap(app, "Close"));
+        pump(platform, app, [&] { return seen_play().drawer == 0; });
+        CHECK(seen_play().drawer == 0);
+    }
+    // A tap on the Action pane key: the actions drawer, each
+    // binding a button.
+    {
+        const auto [x, y] = centre(seen_play().parts["action_key"]);
+        tap_point(app, x, y);
+        pump(platform, app, [&] { return seen_play().drawer == 3; });
+        CHECK(seen_play().drawer == 3);
+        CHECK((seen_play().drawer_tabs == std::vector<std::string>{"Actions"}));
+        CHECK(tap(app, "Close"));
         pump(platform, app, [&] { return seen_play().drawer == 0; });
         CHECK(seen_play().drawer == 0);
     }

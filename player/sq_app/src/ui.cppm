@@ -94,6 +94,12 @@ struct PlaySeen
     std::string log_text;
     /// each key's tap label (key1-3, Settings, Actions)
     std::array<std::string, 5> key_taps;
+    /// an open drawer's first tab and its Close, on the
+    /// stage
+    sq::gui::Rectangle drawer_tab{};
+    sq::gui::Rectangle drawer_close{};
+    /// the open drawer's tab titles
+    std::vector<std::string> drawer_tabs;
     /// where window cells are drawn: (x, y) to the top
     /// left of the cell, on the stage
     std::function<
@@ -1027,6 +1033,269 @@ enum class Drawer : std::uint8_t
     actions,
 };
 
+/// A drawer's Map page: the window from memory, drawn by
+/// the play view (the game's own picture, not a widget's).
+class MapPage final : public sq::gui::Widget
+{
+public:
+    using Draw = std::function<void(Painter &, Rectangle)>;
+    explicit MapPage(Draw draw)
+        : draw_(std::move(draw))
+    {
+    }
+    void
+    paint(Painter &p, const Skin & /*s*/, float x, float y)
+        const override
+    {
+        draw_(p, Rectangle{x + 16.0F, y + 16.0F, width() - 32.0F, height() - 32.0F});
+    }
+
+private:
+    Draw draw_;
+};
+
+/// The character, social and action drawers (hud.md,
+/// section 6) on squared's widgets
+/// (player-ui-on-squared.md): a TabbedPane, its tabs along
+/// the bottom, with Close beside them for one thumb
+/// (Jesse, 2026-12-23: "tabs and x button need to be along
+/// the bottom"). Text pages are SelectableTexts in scroll
+/// panes, so nothing is cut and anything can be copied.
+class DrawerView final : public sq::gui::Widget
+{
+public:
+    using Closed = void (*)(void *context) noexcept;
+    using Acted = void (*)(
+        void *context,
+        std::int32_t key,
+        std::int32_t slot) noexcept;
+    using Changed = void (*)(void *context, std::int32_t tab) noexcept;
+
+    DrawerView(
+        sq::app::ClipboardService *clipboard,
+        void *context,
+        Closed closed,
+        Acted acted,
+        Changed changed,
+        MapPage::Draw map)
+        : clipboard_(clipboard)
+        , context_(context)
+        , closed_(closed)
+        , acted_(acted)
+        , changed_(changed)
+        , map_(std::move(map))
+    {
+        auto close = std::make_unique<sq::gui::Button>(
+            "Close",
+            [this] { closed_(context_); });
+        close_ = &static_cast<sq::gui::Button &>(add_actor(std::move(close)));
+    }
+
+    /// Opens as `kind`, page `tab`, its pages made anew
+    /// from `info`.
+    void
+    open(Drawer kind, std::int32_t tab, const Info &info)
+    {
+        if (tabs_ != nullptr)
+        {
+            static_cast<void>(remove_actor(*tabs_));
+            tabs_ = nullptr;
+        }
+        texts_.clear();
+        kind_ = kind;
+        auto pane = std::make_unique<sq::gui::TabbedPane>();
+        sq::gui::TabbedPane &tp = *pane;
+        tabs_ = &static_cast<sq::gui::TabbedPane &>(add_actor(std::move(pane)));
+        const auto text_page = [&](std::string title)
+        {
+            auto text = std::make_unique<sq::gui::SelectableText>();
+            text->set_clipboard(clipboard_);
+            texts_.emplace_back(title, text.get());
+            auto scroll = std::make_unique<sq::gui::ScrollPane>();
+            scroll->set_content(std::move(text));
+            tp.add_tab(std::move(title), std::move(scroll));
+        };
+        if (kind == Drawer::character)
+        {
+            for (const char *t : {"Stats", "Conditions", "Skills", "Inventory"})
+            {
+                text_page(t);
+            }
+        }
+        else if (kind == Drawer::social)
+        {
+            text_page("Log");
+            tp.add_tab("Map", std::make_unique<MapPage>(map_));
+            text_page("Quests");
+        }
+        else
+        {
+            auto list = std::make_unique<sq::gui::LinearLayout>();
+            sq::gui::LinearLayout &l = *list;
+            make_actions(l, info);
+            auto scroll = std::make_unique<sq::gui::ScrollPane>();
+            scroll->set_content(std::move(list));
+            tp.add_tab("Actions", std::move(scroll));
+        }
+        refresh(info);
+        tp.select(static_cast<std::size_t>(std::max(tab, 0)));
+        tp.set_on_change(
+            [](void *self, sq::gui::TabbedPane & /*p*/, std::size_t i) noexcept
+            {
+                auto &d = *static_cast<DrawerView *>(self);
+                d.changed_(d.context_, static_cast<std::int32_t>(i));
+            },
+            this);
+        invalidate_layout();
+    }
+
+    /// The text pages from `info` again.
+    void
+    refresh(const Info &info)
+    {
+        for (auto &[title, text] : texts_)
+        {
+            std::string out;
+            const auto add = [&out](std::string_view line)
+            {
+                if (!out.empty())
+                {
+                    out += '\n';
+                }
+                out += line;
+            };
+            if (title == "Log")
+            {
+                for (const auto &row : info.rows("log"))
+                {
+                    if (!row.empty())
+                    {
+                        add(row[0]);
+                    }
+                }
+                if (out.empty())
+                {
+                    out = "Nothing has happened yet.";
+                }
+            }
+            else if (title == "Quests")
+            {
+                out = "No quests yet: they come with the agent sprints.";
+            }
+            else if (title == "Skills")
+            {
+                out = "Skills show here in a later sprint.";
+            }
+            else
+            {
+                for (const auto &f : info.rows("sheet"))
+                {
+                    if (f.size() >= 3 && f[0] == title)
+                    {
+                        add(f[1] + ": " + f[2]);
+                    }
+                }
+                if (out.empty())
+                {
+                    out = title == "Conditions" ? "No conditions." : "Nothing.";
+                }
+            }
+            if (text->text() != out)
+            {
+                text->set_text(std::move(out));
+            }
+        }
+    }
+
+    [[nodiscard]] sq::gui::TabbedPane *
+    tabs() const
+    {
+        return tabs_;
+    }
+    [[nodiscard]] const sq::gui::Button &
+    close_button() const
+    {
+        return *close_;
+    }
+
+    void
+    layout(Painter &painter, const Skin &skin) override
+    {
+        // Close at the bottom right, as tall as the tabs;
+        // the pages and their tabs in the rest.
+        const Size c = close_->preferred_size(painter, skin);
+        const float cw = std::max(c.width + 24.0F, 120.0F);
+        if (tabs_ != nullptr)
+        {
+            tabs_->set_bounds(0.0F, 0.0F, width() - cw, height());
+            tabs_->validate_layout(painter, skin);
+        }
+        float ch = std::max(c.height, 48.0F);
+        if (tabs_ != nullptr && tabs_->tab_count() > 0)
+        {
+            ch = std::max(ch, tabs_->tab_bounds(0).height);
+        }
+        close_->set_bounds(width() - cw, height() - ch, cw, ch);
+        close_->validate_layout(painter, skin);
+    }
+
+    void
+    paint(Painter &p, const Skin &s, float x, float y) const override
+    {
+        p.fill_rectangle(Rectangle{x, y, width(), height()}, s.surface);
+    }
+
+private:
+    void
+    make_actions(sq::gui::LinearLayout &l, const Info &info)
+    {
+        // Each binding of the mode, done as its key would do
+        // it when tapped (hud.md, section 7).
+        static constexpr std::array<std::string_view, 5> names{
+            "Key 1", "Key 2", "Key 3", "Settings key", "Action key"};
+        static constexpr std::array<std::string_view, 9> slots{
+            "tap", "N", "NE", "E", "SE", "S", "SW", "W", "NW"};
+        for (const auto &f : info.rows("keys"))
+        {
+            if (f.size() < 3)
+            {
+                continue;
+            }
+            const std::int32_t key = to_int(f[0]);
+            const std::int32_t slot = to_int(f[1]);
+            if (slot == 0 && key >= 3)
+            {
+                continue; // the menu keys' taps open menus
+            }
+            const auto k = static_cast<std::size_t>(key);
+            const auto sl = static_cast<std::size_t>(slot);
+            l.add(std::make_unique<sq::gui::Button>(
+                std::format(
+                    "{}  ({} {})",
+                    f[2],
+                    k < names.size() ? names[k] : "?",
+                    sl < slots.size() ? slots[sl] : "?"),
+                [this, key, slot] { acted_(context_, key, slot); }));
+        }
+        const auto &mode = info.rows("mode");
+        if (!mode.empty() && mode[0].size() > 1)
+        {
+            l.add(std::make_unique<sq::gui::Label>("Mode: " + mode[0][1]));
+        }
+    }
+
+    sq::app::ClipboardService *clipboard_;
+    void *context_;
+    Closed closed_;
+    Acted acted_;
+    Changed changed_;
+    MapPage::Draw map_;
+    Drawer kind_ = Drawer::closed;
+    sq::gui::TabbedPane *tabs_ = nullptr;
+    sq::gui::Button *close_ = nullptr;
+    std::vector<std::pair<std::string, sq::gui::SelectableText *>> texts_;
+};
+
 class PlayView;
 /// The play view on the stage now (tests read it).
 PlayView *live_play = nullptr;
@@ -1146,6 +1415,11 @@ public:
     {
         return keys_[k]->label(-1);
     }
+    [[nodiscard]] const DrawerView &
+    drawer_view() const
+    {
+        return *drawer_view_;
+    }
     /// Where a window cell is drawn (its top left),
     /// locally.
     [[nodiscard]] std::pair<float, float>
@@ -1197,8 +1471,6 @@ private:
     void
     tap_map(float x, float y);
     void
-    tap_drawer(float x, float y);
-    void
     tap_pane(float x, float y);
     void
     draw_map(Painter &p, float ox, float oy) const;
@@ -1216,7 +1488,7 @@ private:
     void
     draw_pane(Painter &p, float ox, float oy) const;
     void
-    draw_drawer(Painter &p, float ox, float oy) const;
+    draw_window_map(Painter &p, Rectangle r) const;
     [[nodiscard]] std::string
     label(std::int32_t key, std::int32_t slot) const;
     [[nodiscard]] std::pair<std::int32_t, std::int32_t>
@@ -1244,6 +1516,7 @@ private:
     std::array<sq::gui::SwipeKey *, 5> keys_{};
     std::array<KeyHook, 5> key_hooks_{};
     sq::gui::SelectableText *log_ = nullptr;
+    DrawerView *drawer_view_ = nullptr;
     /// the view a held pad's last step was sent from
     std::uint64_t step_view_ = 0;
     bool pad_running_ = false;
@@ -1449,6 +1722,28 @@ PlayView::make_controls()
     log->set_on_tap(&PlayView::on_log_tap, this);
     log_ = &static_cast<sq::gui::SelectableText &>(
         add_actor(std::move(log)));
+    auto drawer = std::make_unique<DrawerView>(
+        stage_.clipboard(),
+        this,
+        [](void *self) noexcept
+        {
+            static_cast<PlayView *>(self)->drawer_ = Drawer::closed;
+            static_cast<PlayView *>(self)->place_controls();
+        },
+        [](void *self, std::int32_t key, std::int32_t slot) noexcept
+        {
+            auto &v = *static_cast<PlayView *>(self);
+            v.drawer_ = Drawer::closed;
+            v.place_controls();
+            static_cast<void>(v.stage_.telegraph().do_(
+                keys::key,
+                std::int64_t{key} * 16 + (slot == 0 ? 15 : slot - 1)));
+        },
+        [](void *self, std::int32_t tab) noexcept
+        { static_cast<PlayView *>(self)->tab_ = tab; },
+        [this](Painter &p, Rectangle r) { draw_window_map(p, r); });
+    drawer_view_ = &static_cast<DrawerView &>(add_actor(std::move(drawer)));
+    drawer_view_->set_visible(false);
     label_controls();
 }
 
@@ -1476,6 +1771,8 @@ PlayView::place_controls()
         put(*keys_[k], key_parts[k]);
     }
     put(*log_, Part::log);
+    drawer_view_->set_bounds(0.0F, 0.0F, width(), height());
+    drawer_view_->set_visible(drawer_ != Drawer::closed);
     // An open drawer covers the HUD: its controls with it.
     const bool shown = drawer_ == Drawer::closed;
     pad_->set_visible(shown);
@@ -1793,6 +2090,10 @@ PlayView::act(double delta)
                 pane_open_line_ = -1;
             }
             label_controls();
+            if (drawer_ != Drawer::closed)
+            {
+                drawer_view_->refresh(info_.value);
+            }
             changed = true;
         }
     }
@@ -1922,6 +2223,13 @@ PlayView::open_screen(std::string_view s)
         drawer_ = Drawer::actions;
         tab_ = 0;
     }
+    if (drawer_ != Drawer::closed && drawer_view_ != nullptr
+        && (s == "inventory" || s == "character" || s == "log"
+            || s == "social" || s == "map" || s == "action_pane"))
+    {
+        drawer_view_->open(drawer_, tab_, info_.value);
+        place_controls();
+    }
     else if (s == "settings")
     {
         if (kept().settings)
@@ -2047,9 +2355,6 @@ PlayView::released(Touch &t)
         case Part::social_tab:
             open_screen("social");
             return;
-        case Part::drawer:
-            tap_drawer(t.x, t.y);
-            return;
         case Part::pane:
             tap_pane(t.x, t.y);
             return;
@@ -2104,58 +2409,6 @@ PlayView::tap_pane(float x, float y)
     {
         pane_open_line_
             = pane_open_line_ == line ? -1 : line;
-    }
-}
-
-void
-PlayView::tap_drawer(float x, float y)
-{
-    const float w = width();
-    // The close box, top right; the tabs along the top.
-    if (x > w - 72.0F && y < 64.0F)
-    {
-        drawer_ = Drawer::closed;
-        return;
-    }
-    if (y < 64.0F)
-    {
-        const auto tab = static_cast<std::int32_t>(
-            (x - 16.0F) / 180.0F);
-        const std::int32_t tabs
-            = drawer_ == Drawer::actions     ? 1
-              : drawer_ == Drawer::character ? 4
-                                             : 3;
-        if (tab >= 0 && tab < tabs)
-        {
-            tab_ = tab;
-        }
-        return;
-    }
-    if (drawer_ == Drawer::actions)
-    {
-        // A tap on an action: done as its key would do it.
-        const auto line = static_cast<std::int32_t>(
-            (y - 80.0F) / 40.0F);
-        const auto &rows = info_.value.rows("keys");
-        if (line >= 0
-            && static_cast<std::size_t>(line) < rows.size()
-            && rows[static_cast<std::size_t>(line)].size()
-                   >= 3)
-        {
-            const auto &f
-                = rows[static_cast<std::size_t>(line)];
-            const std::int32_t key = to_int(f[0]);
-            const std::int32_t slot = to_int(f[1]);
-            drawer_ = Drawer::closed;
-            if (slot == 0 && key >= 3)
-            {
-                return; // the menu keys' taps open menus
-            }
-            static_cast<void>(stage_.telegraph().do_(
-                keys::key,
-                std::int64_t{key} * 16
-                    + (slot == 0 ? 15 : slot - 1)));
-        }
     }
 }
 
@@ -2886,229 +3139,52 @@ PlayView::draw_pane(Painter &p, float ox, float oy) const
 }
 
 void
-PlayView::draw_drawer(Painter &p, float ox, float oy) const
+PlayView::draw_window_map(Painter &p, Rectangle r) const
 {
-    const Rectangle all{ox, oy, width(), height()};
-    p.fill_rectangle(
-        all,
-        Color::from_rgba8(12, 14, 18, 240));
-    static constexpr std::array<std::string_view, 4>
-        character{
-            "Stats",
-            "Conditions",
-            "Skills",
-            "Inventory"};
-    static constexpr std::array<std::string_view, 3> social{
-        "Log",
-        "Map",
-        "Quests"};
-    static constexpr std::array<std::string_view, 1>
-        actions{"Actions"};
-    std::span<const std::string_view> tabs
-        = drawer_ == Drawer::character
-              ? std::span<const std::string_view>(character)
-          : drawer_ == Drawer::social
-              ? std::span<const std::string_view>(social)
-              : std::span<const std::string_view>(actions);
-    for (std::size_t i = 0; i < tabs.size(); ++i)
+    // The window, larger: the full map from memory comes
+    // later (bubble-view.md section 5; decision 37).
+    const View &v = view_.value;
+    if (v.width == 0 || r.width <= 0.0F || r.height <= 0.0F)
     {
-        const Rectangle t{
-            ox + 16.0F + static_cast<float>(i) * 180.0F,
-            oy + 8.0F,
-            170.0F,
-            48.0F};
-        panel(
-            p,
-            t,
-            static_cast<std::int32_t>(i) == tab_ ? 255
-                                                 : 120);
-        centred(
-            p,
-            tabs[i],
-            t,
-            static_cast<std::int32_t>(i) == tab_
-                ? grey(255)
-                : grey(160));
-    }
-    centred(
-        p,
-        "x",
-        Rectangle{
-            ox + width() - 72.0F,
-            oy + 8.0F,
-            64.0F,
-            48.0F},
-        grey(230));
-    float y = oy + 80.0F;
-    auto line = [&](std::string_view s, Color c)
-    {
-        if (y < oy + height() - 30.0F)
-        {
-            p.draw_text(
-                fit(p, s, width() - 64.0F),
-                ox + 32.0F,
-                y,
-                c);
-        }
-        y += 40.0F;
-    };
-    const std::string_view tab
-        = static_cast<std::size_t>(tab_) < tabs.size()
-              ? tabs[static_cast<std::size_t>(tab_)]
-              : "";
-    if (tab == "Log")
-    {
-        const auto &rows = info_.value.rows("log");
-        const std::size_t fits = static_cast<std::size_t>(
-            std::max(1.0F, (height() - 110.0F) / 40.0F));
-        const std::size_t from
-            = rows.size() > fits ? rows.size() - fits : 0;
-        for (std::size_t i = from; i < rows.size(); ++i)
-        {
-            line(
-                rows[i].empty() ? "" : rows[i][0],
-                grey(220));
-        }
-        if (rows.empty())
-        {
-            line("Nothing has happened yet.", grey(150));
-        }
         return;
     }
-    if (tab == "Map")
+    const float s = std::min(
+        r.width / static_cast<float>(v.width),
+        r.height / static_cast<float>(v.height));
+    for (std::int32_t yy = 0; yy < v.height; ++yy)
     {
-        // The window, larger: the full map from memory
-        // comes later (bubble-view.md section 5; decision
-        // 37).
-        const View &v = view_.value;
-        if (v.width == 0)
+        for (std::int32_t xx = 0; xx < v.width; ++xx)
         {
-            return;
-        }
-        const Rectangle r{
-            ox + 32.0F,
-            oy + 72.0F,
-            width() - 64.0F,
-            height() - 96.0F};
-        const float s = std::min(
-            r.width / static_cast<float>(v.width),
-            r.height / static_cast<float>(v.height));
-        for (std::int32_t yy = 0; yy < v.height; ++yy)
-        {
-            for (std::int32_t xx = 0; xx < v.width; ++xx)
-            {
-                const ViewCell &c = v.cell(xx, yy, 0);
-                if (c.seen() == Visibility::unseen)
-                {
-                    continue;
-                }
-                const NameRow *n = names_.value.get(
-                    c.furniture != 0 ? "furniture"
-                                     : "terrain",
-                    c.furniture != 0 ? c.furniture
-                                     : c.terrain);
-                Color col
-                    = n ? color_named(n->color) : grey(120);
-                if (c.seen() == Visibility::remembered)
-                {
-                    col = scaled(col, 6, 10);
-                }
-                p.fill_rectangle(
-                    Rectangle{
-                        r.x + static_cast<float>(xx) * s,
-                        r.y + static_cast<float>(yy) * s,
-                        s,
-                        s},
-                    col);
-            }
-        }
-        const auto [px, py] = self_at();
-        p.fill_rectangle(
-            Rectangle{
-                r.x + static_cast<float>(px) * s,
-                r.y + static_cast<float>(py) * s,
-                s,
-                s},
-            Color::from_rgba8(255, 240, 120, 255));
-        return;
-    }
-    if (tab == "Quests")
-    {
-        line(
-            "No quests yet: they come with the agent "
-            "sprints.",
-            grey(150));
-        return;
-    }
-    if (tab == "Skills")
-    {
-        line(
-            "Skills show here in a later sprint.",
-            grey(150));
-        return;
-    }
-    if (tab == "Actions")
-    {
-        static constexpr std::array<std::string_view, 5>
-            names{
-                "Key 1",
-                "Key 2",
-                "Key 3",
-                "Settings key",
-                "Action key"};
-        static constexpr std::array<std::string_view, 9>
-            slots{
-                "tap",
-                "N",
-                "NE",
-                "E",
-                "SE",
-                "S",
-                "SW",
-                "W",
-                "NW"};
-        const auto &mode = info_.value.rows("mode");
-        for (const auto &f : info_.value.rows("keys"))
-        {
-            if (f.size() < 3)
+            const ViewCell &c = v.cell(xx, yy, 0);
+            if (c.seen() == Visibility::unseen)
             {
                 continue;
             }
-            const auto k
-                = static_cast<std::size_t>(to_int(f[0]));
-            const auto s
-                = static_cast<std::size_t>(to_int(f[1]));
-            line(
-                std::format(
-                    "{}  ({} {})",
-                    f[2],
-                    k < names.size() ? names[k] : "?",
-                    s < slots.size() ? slots[s] : "?"),
-                grey(220));
-        }
-        if (!mode.empty() && mode[0].size() > 1)
-        {
-            line("Mode: " + mode[0][1], grey(150));
-        }
-        return;
-    }
-    // Stats, Conditions, Inventory: the sheet's rows.
-    bool any = false;
-    for (const auto &f : info_.value.rows("sheet"))
-    {
-        if (f.size() >= 3 && f[0] == tab)
-        {
-            line(f[1] + ": " + f[2], grey(220));
-            any = true;
+            const NameRow *n = names_.value.get(
+                c.furniture != 0 ? "furniture" : "terrain",
+                c.furniture != 0 ? c.furniture : c.terrain);
+            Color col = n ? color_named(n->color) : grey(120);
+            if (c.seen() == Visibility::remembered)
+            {
+                col = scaled(col, 6, 10);
+            }
+            p.fill_rectangle(
+                Rectangle{
+                    r.x + static_cast<float>(xx) * s,
+                    r.y + static_cast<float>(yy) * s,
+                    s,
+                    s},
+                col);
         }
     }
-    if (!any)
-    {
-        line(
-            tab == "Conditions" ? "No conditions."
-                                : "Nothing.",
-            grey(150));
-    }
+    const auto [px, py] = self_at();
+    p.fill_rectangle(
+        Rectangle{
+            r.x + static_cast<float>(px) * s,
+            r.y + static_cast<float>(py) * s,
+            s,
+            s},
+        Color::from_rgba8(255, 240, 120, 255));
 }
 
 void
@@ -3120,11 +3196,7 @@ PlayView::paint(
 {
     p.push_clip(Rectangle{x, y, width(), height()});
     draw_map(p, x, y);
-    if (drawer_ != Drawer::closed)
-    {
-        draw_drawer(p, x, y);
-    }
-    else
+    if (drawer_ == Drawer::closed)
     {
         draw_hud(p, x, y);
         draw_pane(p, x, y);
@@ -3372,6 +3444,23 @@ seen_play()
     out.info = v->info();
     out.drawer = static_cast<std::int32_t>(v->drawer());
     out.log_text = v->log_text();
+    {
+        const DrawerView &d = v->drawer_view();
+        const sq::gui::Button &c = d.close_button();
+        out.drawer_close = Rectangle{out.x + c.x(), out.y + c.y(), c.width(), c.height()};
+        if (const sq::gui::TabbedPane *t = d.tabs())
+        {
+            if (t->tab_count() > 0)
+            {
+                const Rectangle r = t->tab_bounds(0);
+                out.drawer_tab = Rectangle{out.x + t->x() + r.x, out.y + t->y() + r.y, r.width, r.height};
+            }
+            for (std::size_t i = 0; i < t->tab_count(); ++i)
+            {
+                out.drawer_tabs.emplace_back(t->title(i));
+            }
+        }
+    }
     for (std::size_t k = 0; k < out.key_taps.size(); ++k)
     {
         out.key_taps[k] = v->key_tap(k);

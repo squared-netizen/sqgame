@@ -1,6 +1,6 @@
 # The sqgame plugin for sqIDE
 
-Version 1. Status: draft 2026-12-24, for Jesse to accept. The plan's
+Version 1. Status: accepted 2026-12-24 (Jesse, "Accept"), including the parts marked ours. The plan's
 Sprint 5 and its task "Write the plugin cartridge (plugin.sqgame) with
 its commands and settings section"; squared's extension plan. Parts
 marked "ours" are our proposals.

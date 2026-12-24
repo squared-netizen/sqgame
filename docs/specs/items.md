@@ -1,7 +1,8 @@
 # Items, pockets and wear
 
-Version 2. Status: draft 2026-12-24, for the inventory, equipment and
-character sheet sprint (after Sprint 5), waiting on Jesse's acceptance.
+Version 2. Status: accepted 2026-12-24 (Jesse, "Accept"), including the
+parts marked "ours", for the inventory, equipment and character sheet
+sprint (after Sprint 5).
 Version 1 was accepted 2026-12-23 (Jesse, "Accept items"); sections 1 to
 3 are version 1's with new fields, sections 4 onwards are new or
 rewritten. Design notes 8, 11, 10; Jesse's "Roles" (2026-12-22); the plan
@@ -170,8 +171,7 @@ default the right arm; ours). The **ambidextrous** quality has no primary
 hand: both work as primary. It is a flag on the being from its species or
 background, not one of the personality traits of
 [behaviour.md](behaviour.md) (ours; Jesse called it a trait, and
-sqgame's traits are personality dimensions, so the name is his to
-settle).
+sqgame's traits are personality dimensions; accepted with the spec).
 
 **Grips** (Jesse, 2026-12-24):
 
@@ -344,7 +344,7 @@ New:
 
 ## 14. Versions
 
-Version 1: accepted 2026-12-23. Version 2 (this draft): pockets by
+Version 1: accepted 2026-12-23. Version 2 (accepted 2026-12-24): pockets by
 number and their rules, best fit, reach time, hands and grips, the off
 hand, held items hit, sides, donning time, layering, loadouts, the action
 list, one place for every item; its save migration (section 12). Adding a

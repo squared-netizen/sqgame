@@ -268,4 +268,5 @@ proposed martial practice sprint sits after Sprint 5.
 5. **Where pickups go.** Answered 2026-12-24 19:59: "Best fit".
 
 All five answered. The two specs of section 5 are drafted (items.md
-version 2, sheets.md version 1), waiting on his acceptance.
+version 2, sheets.md version 1). items.md version 2 accepted 2026-12-24
+20:02 ("Accept"); sheets.md waits on his acceptance.

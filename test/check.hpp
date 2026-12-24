@@ -32,8 +32,10 @@ inline int check_count = 0;
     do                                                      \
     {                                                       \
         ++check_count;                                      \
-        const auto &check_a_ = (a);                         \
-        const auto &check_b_ = (b);                         \
+        /* copies: a reference into a temporary (an */      \
+        /* expected's value()) would dangle here     */      \
+        const auto check_a_ = (a);                          \
+        const auto check_b_ = (b);                          \
         if (!(check_a_ == check_b_))                        \
         {                                                   \
             ++check_failures;                               \

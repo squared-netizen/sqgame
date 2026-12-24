@@ -591,6 +591,15 @@ references to them hold. Changed 2026-12-24 (Jesse, "Sprint 5, sqIDE", then "Onl
 moves"): the order is now Sprints 1 to 4, then 5, then 9 to 11, then 6
 to 8.
 
+Data mining (Jesse, 2026-12-24): "We need to add a data mining sprint or
+a task in several sprints. for example to get the skills and proficiency
+list i was thinking we mine the occupational outlook and book and other
+games. Compile a comprehensive, but coherent list." He picked "A task in
+several sprints": each sprint that needs a list mines it when its system
+is built, by one shared method (a task below). The mining tasks are in
+Sprints 7, 9 and 11; the skills list comes first, in Sprint 9 (ours for
+which lists go where).
+
 Genre (Jesse, 2026-12-22): one genre at a time, starting with space
 science fiction with a colonial plot, the setting of his first colony
 (First Landing, its station and its three planets). Magic, a core system,
@@ -816,6 +825,10 @@ with inheritance, event and dialogue editing with checks from the engine.
 - Repos: sqIDE, sqgame.
 - Done when: a new universe and campaign made only in sqIDE add a creature
   and an item, and both appear in the game started by Run.
+- Data mining (ours, from Jesse's "A task in several sprints"): lists of
+  materials, item kinds and creature types for the first universe, mined
+  from public sources and other games' names and ideas, by the shared
+  method.
 
 ### Sprint 8: Sprite drawing
 
@@ -849,6 +862,14 @@ inspector and history browser in the debug console.
   suspects another, as in the notes) runs, tests check that each agent's
   trust changes for the right reasons, and the inspector shows why.
 - from Jesse: use Dwarf fortress as inspiration.
+- Data mining (Jesse, 2026-12-24, "A task in several sprints"): the
+  skills and proficiency list, mined from the Occupational Outlook
+  Handbook (Jesse: "a good free resource"), the O*NET 31.1 Database (the
+  skills, knowledge and abilities of each job, CC BY 4.0, credited as its
+  licence asks) and other games (names and ideas only, no copied text, so
+  sqgame stays MIT), compiled into one comprehensive but coherent list
+  and sorted into core skills and what a universe adds (skills.md). First,
+  before the agents need it (ours).
 - Successor play (Jesse, 2026-12-24: "Play on as a successor", then
   "Successor in Sprint 9"): when the player character dies, play goes on
   as a successor tied to them, the relationships here deciding who; what
@@ -876,8 +897,20 @@ dialogue acts written as text by grammars that vary with the speaker.
   model as an act, and the trader answers in words built from its own
   grammar.
 - from Jesse: I am actually rather proud of this idea. Agents get a few dialog options based on their personality and the situation. but if the agent or the player doesnt like the options or would rather cut their own path they get a “type your own answer” text edit on the bottom. I was thinking about using shaded tab like completion so the box isnt completely mysterious. adding a little discoverability, but it can be turned off by the campaign writer for specific game styles. so you have to figure it out. Howwver. we need standars verbs like cdda uses. relead, unlead, wear, wield, etc.
+- Data mining (ours, from Jesse's "A task in several sprints"): the
+  standard verbs and the dialogue acts' vocabulary, mined from CDDA's and
+  other games' verb lists (names and ideas only) by the shared method.
 
 ## Tasks
+
+- Write the data mining method (Jesse, 2026-12-24, "A task in several
+  sprints"), in docs/research/: the sources and their licences (the
+  Occupational Outlook Handbook, a US government work; the O*NET
+  Database under CC BY 4.0, credited with its version and the change
+  note its licence asks for; other games for names and ideas only), how
+  a raw list is cut to a coherent one (merge near duplicates, one level
+  of grouping, every entry used by a system), and where each list lives
+  in the cartridges. Each sprint's mining task follows it.
 
 - Replace the template placeholder in
   `cartridge/tree/sq_pkg/sqgame/sqgame.cppm` when Sprint 2 starts. Done

@@ -93,5 +93,5 @@ appropriate sprint"), so their numbers are placeholders.
 
 | Spec | File | Version | Status |
 | --- | --- | --- | --- |
-| Items, pockets, hands and wear | [items.md](items.md) | 2 | draft 2026-12-24 (version 1 accepted 2026-12-23) |
+| Items, pockets, hands and wear | [items.md](items.md) | 2 | accepted 2026-12-24 ("Accept") |
 | The inventory and the character sheets | [sheets.md](sheets.md) | 1 | draft 2026-12-24 |

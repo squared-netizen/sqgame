@@ -108,8 +108,11 @@ allocation counter, idle and walking.
 
 ## Order of work
 
-1. squared: `Joystick` as a pad, `SwipeKey`, `ScreenView` (three PRs).
-2. sqgame: `MapView` and the HUD rebuilt from squared's widgets; messages,
+1. squared: `Joystick` as a pad, `SwipeKey` (squared PR 276), then
+   `ScreenView`.
+2. sqgame: the pad, the keys and the log on them, cells of 48 (decision
+   59, done); then `MapView` and the rest of the HUD from squared's
+   widgets: messages,
    drawers with bottom tabs, inspect cards, bars; bigger default zoom
    (cells of 48 logical units, pinch from 24 to 96).
 3. sqgame: the console on tui through `ScreenView`.

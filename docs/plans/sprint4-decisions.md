@@ -307,3 +307,17 @@ be changed in play.
     against the packed folder, so extra files can't be added beside it;
     a folder per build is the way that keeps the index true. Release APK:
     4.6 MB (Dec 23), all of it the library.
+59. **Pad, keys and log on squared's widgets; bigger cells** (his first
+    play: "need a zoom level", "the directional pad should work like a
+    button and a pad", "Message labels still suck"; and "use squareds
+    widgets instead of rolling our own"): the pad is squared's `Joystick`
+    in pad mode (eight directions, a step at once, a slide steps again,
+    held it repeats each time the model is ready, a tap waits, a hold
+    rests), the three swipe keys, Settings and the Action pane are
+    squared's new `SwipeKey` (labels laid out so none overlaps, held it
+    shows them all), and the log's last lines are a `SelectableText`
+    (wrapped whole, hold to select and copy, a tap opens the log). Cells
+    start at 48 logical units (24 before), and a pinch steps through 24,
+    32, 48, 64 and 96. The rest of the HUD (bars, drawers, inspect pane)
+    follows in the next steps of `player-ui-on-squared.md`.
+

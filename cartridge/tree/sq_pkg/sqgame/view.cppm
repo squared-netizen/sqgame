@@ -197,6 +197,8 @@ struct ViewHud
     std::array<std::int32_t, 2> mana{};
     std::int32_t points = 0;
     std::int32_t debt = 0;
+    /// the turn's budget of action points (points' most)
+    std::int32_t budget = 0;
     std::uint8_t mode = 0;
     std::uint8_t facing = 0;
     std::uint8_t light = 0;
@@ -547,7 +549,7 @@ write_view(const View &v)
     o.u(h.facing, 1);
     o.u(h.light, 1);
     o.u(h.running, 1);
-    o.u(0, 4);
+    o.i(h.budget, 4);
     for (const ViewLog &l : v.log)
     {
         o.u(l.message, 2);
@@ -684,7 +686,7 @@ read_view(std::span<const std::byte> bytes)
     h.facing = static_cast<std::uint8_t>(in.u(1));
     h.light = static_cast<std::uint8_t>(in.u(1));
     h.running = static_cast<std::uint8_t>(in.u(1));
-    in.skip(4);
+    h.budget = static_cast<std::int32_t>(in.i(4));
     v.log.resize(log);
     for (ViewLog &l : v.log)
     {
@@ -1207,6 +1209,7 @@ ViewBuilder::build(
     {
         v.hud.points = std::max(0, a->points);
         v.hud.debt = std::max(0, -a->points);
+        v.hud.budget = a->budget;
         v.hud.running = a->running ? 1 : 0;
         if (a->activity)
         {

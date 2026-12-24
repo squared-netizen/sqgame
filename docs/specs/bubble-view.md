@@ -81,7 +81,7 @@ end of every turn while an activity runs (ours).
 | Entities | each being, vehicle part sprite and large object in view |
 | Items | the top item of each cell in view that has items, with a count |
 | Events | what happened since the last snapshot (section 6) |
-| HUD values | pools as current and full (HP, PDC, Stamina, Focus, Energy, Mana where the universe has it), action points left, debt, the mode, compass facing, game date and time, the light gem's band |
+| HUD values | pools as current and full (HP, PDC, Stamina, Focus, Energy, Mana where the universe has it), action points left, debt, the turn's budget of action points (2026-12-24, for "Ap should be displayed"), the mode, compass facing, game date and time, the light gem's band |
 | Log | new log lines since the last snapshot, as message ids and integer arguments; the UI writes the words |
 
 **A cell, 8 bytes:**

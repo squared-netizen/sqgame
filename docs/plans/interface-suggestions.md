@@ -148,10 +148,14 @@ changes in [../specs/hud.md](../specs/hud.md),
   question 1.
 - **I5. Peek the same way.** Peek takes a direction from the pad, then
   shows what the player character would see from there (verbs.md: 25 AP).
-- **I6. Numbers, not bars.** The status panel shows HP and PDC, Stamina,
+- **I6. Numbers, not bars.** Done 2026-12-24: two columns, current/full,
+  a pool at a third or less in red; the panel grows as its numbers need. The status panel shows HP and PDC, Stamina,
   Focus and Energy as numbers, current over maximum; with armour worn,
   its SDC and DR too (which DR is question 3). Replaces hud.md's bars.
-- **I7. Action points under the clock.** The top centre panel shows the
+- **I7. Action points under the clock.** Done 2026-12-24: "AP 70 of
+  100" under the date (debt in red), and the tap opens a Calendar pane
+  (today, its part of the day, its week of seven days counted from day 1,
+  since the universe has no months yet). The top centre panel shows the
   date, the time and the action points left this turn under it. Tapping
   it opens a calendar, not the map (the minimap still opens the map). The
   calendar's contents (ours, Sprint 4): the month of the game's date, the

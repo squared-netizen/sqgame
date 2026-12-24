@@ -1597,7 +1597,8 @@ GameModel::publish_info(Telegraph &t)
         {
             out += field(log_lines_[i]) + "\n";
         }
-        out += "#date\n" + game_date(g.turn) + "\n";
+        // The date, and the turn for the calendar.
+        out += "#date\n" + game_date(g.turn) + "\t" + std::to_string(g.turn) + "\n";
         if (!time_lines_.empty())
         {
             out += "#time\n";

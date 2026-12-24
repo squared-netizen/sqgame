@@ -406,6 +406,22 @@ main()
     const auto new_ms = std::chrono::duration_cast<std::chrono::milliseconds>(Steady::now() - new_at).count();
     PlaySeen seen = seen_play();
     CHECK(seen.shown);
+    // The clock (Jesse, 2026-12-24): a tap opens the calendar,
+    // not the map; its Close goes back to play.
+    {
+        const auto r = seen.parts["compass"];
+        tap_point(app, r.x + r.width * 0.5F, r.y + r.height * 0.5F);
+        pump(platform, app, [&] { return seen_play().calendar_text.starts_with("Today: day 1"); });
+        CHECK(seen_play().calendar_text.starts_with("Today: day 1"));
+        CHECK(seen_play().calendar_text.find("[1]") != std::string::npos);
+        // Back closes the pane, as every pane's Close does.
+        sq::app::Event back;
+        back.type = sq::app::Event::Type::BackRequested;
+        app.handle_event(back);
+        pump(platform, app, [&] { return seen_play().calendar_text.empty(); });
+        CHECK(seen_play().calendar_text.empty());
+        seen = seen_play();
+    }
     // The measurements' times reach the dev log on the play
     // view's thread (player-ui-on-squared.md, step 4).
     pump(platform, app, [&] { return dev_line_starting("time: new game in "); });

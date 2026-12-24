@@ -2172,6 +2172,8 @@ public:
         list_ = list.get();
         scroll->set_content(std::move(list));
         scroll_ = &static_cast<sq::gui::ScrollPane &>(add_actor(std::move(scroll)));
+        hint_ = &static_cast<sq::gui::Label &>(add_actor(std::make_unique<sq::gui::Label>("")));
+        hint_->set_overflow(sq::gui::TextOverflow::wrap);
         move_ = &static_cast<sq::gui::Button &>(add_actor(std::make_unique<sq::gui::Button>(
             "Move",
             [this] { static_cast<void>(stage_.telegraph().do_(keys::aim_off)); })));
@@ -2180,13 +2182,17 @@ public:
     /// The lines from the info: label, action points, 1 when
     /// it can be thrown, why not; made again when they change.
     void
-    show(const std::vector<std::vector<std::string>> &rows)
+    show(const std::vector<std::vector<std::string>> &rows, std::string_view kind)
     {
-        if (rows == shown_)
+        if (rows == shown_ && kind == kind_)
         {
             return;
         }
         shown_ = rows;
+        kind_ = std::string(kind);
+        hint_->set_text(kind == "inspect" ? "Look: the pad moves the square"
+                        : kind == "peek"  ? "Peek: press a way on the pad"
+                                          : "Aim with the pad, tap an attack");
         while (list_->child_count() > 0)
         {
             static_cast<void>(list_->remove_actor(*list_->child_at(list_->child_count() - 1)));
@@ -2229,7 +2235,8 @@ public:
     [[nodiscard]] float
     wanted_height(Painter &painter, const Skin &skin, float w) const
     {
-        float h = move_->preferred_size(painter, skin).height + 8.0F;
+        float h = move_->preferred_size(painter, skin).height + 8.0F
+                  + hint_->height_for_width(painter, skin, w - 8.0F) + 4.0F;
         for (const sq::gui::Button *b : buttons_)
         {
             h += std::max(b->height_for_width(painter, skin, w - 8.0F), 48.0F);
@@ -2241,8 +2248,11 @@ public:
     layout(Painter &painter, const Skin &skin) override
     {
         const float row = std::max(move_->preferred_size(painter, skin).height, 48.0F);
-        scroll_->set_bounds(4.0F, 4.0F, width() - 8.0F, std::max(0.0F, height() - row - 12.0F));
+        const float head = hint_->height_for_width(painter, skin, width() - 8.0F);
+        hint_->set_bounds(4.0F, 4.0F, width() - 8.0F, head);
+        scroll_->set_bounds(4.0F, head + 8.0F, width() - 8.0F, std::max(0.0F, height() - row - head - 16.0F));
         move_->set_bounds(4.0F, height() - row - 4.0F, width() - 8.0F, row);
+        hint_->validate_layout(painter, skin);
         scroll_->validate_layout(painter, skin);
         move_->validate_layout(painter, skin);
     }
@@ -2271,8 +2281,10 @@ private:
     sq::gui::ScrollPane *scroll_ = nullptr;
     sq::gui::LinearLayout *list_ = nullptr;
     sq::gui::Button *move_ = nullptr;
+    sq::gui::Label *hint_ = nullptr;
     std::vector<sq::gui::Button *> buttons_;
     std::vector<std::vector<std::string>> shown_;
+    std::string kind_;
 };
 
 /// The map and the HUD over it: one widget, so one-handed
@@ -3202,7 +3214,11 @@ PlayView::act(double delta)
                         shot->bytes.data()),
                     shot->bytes.size()));
             label_controls();
-            attack_->show(info_.value.rows("attacks"));
+            {
+                const auto &aim = info_.value.rows("aim");
+                attack_->show(info_.value.rows("attacks"),
+                              !aim.empty() && aim[0].size() > 3 ? std::string_view(aim[0][3]) : std::string_view("attack"));
+            }
             if (attack_->visible() != info_.value.has("aim"))
             {
                 place_controls();

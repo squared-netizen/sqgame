@@ -341,6 +341,16 @@ struct GameModel::Play
     /// moves (Jesse, 2026-12-24: "it should repurpose the
     /// movepad")
     std::optional<TileAbs> aim;
+    /// what the pad aims: an attack, a look at a cell
+    /// (inspect), or a peek's direction (Jesse, 2026-12-24:
+    /// "attack, fire, inspect ... Peek should work in a
+    /// similar manner")
+    enum class AimKind : std::uint8_t
+    {
+        attack,
+        inspect,
+        peek,
+    } aim_kind = AimKind::attack;
     std::uint64_t log_at = 0;
     /// the death screen was asked for (once a game)
     bool death_shown = false;
@@ -1174,13 +1184,36 @@ GameModel::do_action(
                 + " comes in a later sprint");
         return;
     }
+    if ((name == "inspect" || name == "look") && !p.aim)
+    {
+        // Inspect: the pad moves the looked-at cell, the look
+        // pane following; Look (peek): a press on the pad peeks
+        // that way. Move, or the same action again, goes back.
+        Session &s = *p.session;
+        p.aim_kind = name == "inspect" ? Play::AimKind::inspect : Play::AimKind::peek;
+        p.aim = p.inspected && name == "inspect" ? *p.inspected : s.where().cell;
+        if (name == "inspect")
+        {
+            p.inspected = p.aim;
+        }
+        p.choosing.clear();
+        p.choices.clear();
+        publish(t);
+        return;
+    }
+    if ((name == "inspect" || name == "look") && p.aim)
+    {
+        p.aim.reset();
+        publish(t);
+        return;
+    }
     if (name == "attack")
     {
         // The attack window over the interact key: the pad
         // moves the target square; the window's attacks are
         // thrown at it; Attack again (or Move) goes back to
         // moving (Jesse, 2026-12-24).
-        if (p.aim)
+        if (p.aim && p.aim_kind == Play::AimKind::attack)
         {
             p.aim.reset();
             publish(t);
@@ -1199,6 +1232,7 @@ GameModel::do_action(
             }
         }
         p.aim = at;
+        p.aim_kind = Play::AimKind::attack;
         p.choosing.clear();
         p.choices.clear();
         publish(t);
@@ -1256,7 +1290,21 @@ void
 GameModel::on_pad(Telegraph &t, std::int64_t code)
 {
     Play &p = *play_;
-    p.inspected.reset();
+    if (p.aim && p.aim_kind == Play::AimKind::peek && code >= 0 && code < 8)
+    {
+        // Peek that way (verbs.md: 25 points); the window
+        // stays, to peek another way.
+        Act a;
+        a.verb = Verb::peek;
+        a.param = static_cast<std::int32_t>(code);
+        p.aim = p.session->where().cell + headings[static_cast<std::size_t>(code)];
+        after_act(t, p.session->act(a));
+        return;
+    }
+    if (!(p.aim && p.aim_kind == Play::AimKind::inspect))
+    {
+        p.inspected.reset();
+    }
     if (code == -1)
     {
         // Wait stays wait while aiming: "a tactical choice".
@@ -1274,6 +1322,10 @@ GameModel::on_pad(Telegraph &t, std::int64_t code)
             && std::abs(next.y - here.y) <= std::max(1, window_h_ / 2))
         {
             p.aim = next;
+            if (p.aim_kind == Play::AimKind::inspect)
+            {
+                p.inspected = next;
+            }
         }
         publish(t);
         return;
@@ -1323,6 +1375,10 @@ GameModel::on_tap(Telegraph &t, std::int64_t code)
     {
         // Aiming: a tap puts the target square there.
         p.aim = TileAbs{cell.x, cell.y, s.where().cell.z};
+        if (p.aim_kind == Play::AimKind::inspect)
+        {
+            p.inspected = p.aim;
+        }
         publish(t);
         return;
     }
@@ -1366,6 +1422,10 @@ GameModel::on_attack_pick(Telegraph &t, std::int64_t i)
 {
     Play &p = *play_;
     if (!p.aim)
+    {
+        return;
+    }
+    if (p.aim_kind != Play::AimKind::attack)
     {
         return;
     }
@@ -1777,8 +1837,13 @@ GameModel::publish_info(Telegraph &t)
             // The target square and the attack window's lines:
             // label, action points, 1 when it can be thrown,
             // and why not.
-            out += "#aim\n" + local(*p.aim) + "\n#attacks\n";
-            for (const AttackOption &o : attack_options(s, *p.aim))
+            const char *kind = p.aim_kind == Play::AimKind::attack    ? "attack"
+                               : p.aim_kind == Play::AimKind::inspect ? "inspect"
+                                                                       : "peek";
+            out += "#aim\n" + local(*p.aim) + "\t" + kind + "\n#attacks\n";
+            for (const AttackOption &o : p.aim_kind == Play::AimKind::attack
+                                             ? attack_options(s, *p.aim)
+                                             : std::vector<AttackOption>{})
             {
                 out += field(o.label) + "\t" + std::to_string(o.cost) + "\t"
                        + (o.valid ? "1" : "0") + "\t"

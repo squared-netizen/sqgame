@@ -181,11 +181,16 @@ changes in [../specs/hud.md](../specs/hud.md),
   features (another inspection action but one with an ap cost)": a close
   look that costs AP and tells more (ours: 100 AP, the inspect verb's
   skill knowledge, verbs.md). The free look stays free.
-- **I11. Armour card.** A small card like I10 for the armour worn: every
+- **I11. Armour card.** Done 2026-12-24: the card lists each piece worn
+  with its SDC, DR and ER above zero; a tap opens the Armour pane, a card
+  a piece; a tap on a piece shows every DR and ER, what it covers, its
+  coverage, encumbrance and description, and a second tap folds it. A small card like I10 for the armour worn: every
   DR and ER value and the armour's SDC. A tap lists every layer with its
   stats; a tap on a layer shows its full details and flags, as CDDA's
   armour screen does.
-- **I10. Wielded item window.** A small panel like the look pane shows the
+- **I10. Wielded item window.** Done 2026-12-24: a squared Card under the
+  status (the look pane opens over it): name, picture, what it hits for
+  and its AP, rounds loaded, its SDC. A small panel like the look pane shows the
   wielded item(s): name, picture, loaded rounds or condition (ours). The
   look pane may cover it while open.
 

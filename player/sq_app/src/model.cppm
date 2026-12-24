@@ -1952,6 +1952,115 @@ GameModel::publish_info(Telegraph &t)
                 }
             }
         }
+        // The wielded item's card and the armour card (Jesse,
+        // 2026-12-24): name, picture id, then its lines.
+        {
+            const Handle pc_h = s.player();
+            const auto sdc_line = [&](Handle h) -> std::string
+            {
+                if (const Resist *r = g.store.get<Resist>(h); r && r->sdc.max > 0)
+                {
+                    return std::format("SDC {}/{}", r->sdc.cur, r->sdc.max);
+                }
+                return {};
+            };
+            const auto resist_of = [&](Handle h, const ItemType &t)
+            {
+                Resistance r = t.armour ? t.armour->resist : t.resist;
+                if (const Resist *x = g.store.get<Resist>(h))
+                {
+                    r.add(x->extra);
+                }
+                return r;
+            };
+            // "DR bash 2, cut 1" (physical) or "ER heat 1"
+            // (energy); every type when `all`, else the ones
+            // above zero.
+            const auto resist_line = [](const Resistance &r, bool physical, bool all)
+            {
+                std::string line;
+                for (std::size_t i = 0; i < damage_type_count; ++i)
+                {
+                    const auto d = static_cast<DamageType>(i);
+                    if (is_physical(d) != physical || (!all && r[d] == 0))
+                    {
+                        continue;
+                    }
+                    line += (line.empty() ? std::string(physical ? "DR " : "ER ") : std::string(", "))
+                            + std::string(name_of(d)) + " " + std::to_string(r[d]);
+                }
+                return line;
+            };
+            std::string wielded;
+            std::string armour;
+            for (const Held &x : g.store.held_by(pc_h))
+            {
+                const ItemType *t = g.item_of(x.what);
+                if (t == nullptr)
+                {
+                    continue;
+                }
+                const std::string name = field(name_of_entity(x.what));
+                if (x.how == PlaceKind::wielded)
+                {
+                    wielded += name + "\titem:" + field(t->id);
+                    if (t->melee)
+                    {
+                        std::int32_t dmg = 0;
+                        for (const DamageSpec &d : t->melee->damage)
+                        {
+                            dmg += d.amount;
+                        }
+                        wielded += std::format("\tHits for {}, {} AP", dmg, t->melee->ap_cost);
+                    }
+                    if (t->ranged)
+                    {
+                        const Item *it = g.store.get<Item>(x.what);
+                        wielded += std::format("\tLoaded {} of {}", it ? it->charges : 0, t->ranged->magazine);
+                    }
+                    if (const std::string c = sdc_line(x.what); !c.empty())
+                    {
+                        wielded += "\t" + c;
+                    }
+                    wielded += "\n";
+                }
+                else if (x.how == PlaceKind::worn && t->armour)
+                {
+                    const Resistance r = resist_of(x.what, *t);
+                    std::string covers;
+                    for (const std::string &c : t->armour->covers)
+                    {
+                        covers += (covers.empty() ? "" : ", ") + c;
+                    }
+                    // name, picture, layer, SDC, DR, ER (the
+                    // card's lines), then the details a tap
+                    // shows: every DR and ER, covers, coverage,
+                    // encumbrance, description.
+                    armour += std::format(
+                        "{}\titem:{}\t{}\t{}\t{}\t{}\t{}\t{}\tCovers {}\tCoverage {} per 1000\tEncumbrance {}\t{}\n",
+                        name,
+                        field(t->id),
+                        field("Layer: " + std::string(name_of(t->armour->layer))),
+                        field(sdc_line(x.what)),
+                        field(resist_line(r, true, false)),
+                        field(resist_line(r, false, false)),
+                        field(resist_line(r, true, true)),
+                        field(resist_line(r, false, true)),
+                        field(covers),
+                        t->armour->coverage,
+                        t->armour->encumbrance,
+                        field(t->description));
+                }
+            }
+            if (!wielded.empty())
+            {
+                out += "#wielded\n" + wielded;
+            }
+            if (!armour.empty())
+            {
+                out += "#armour\n" + armour;
+            }
+        }
         // The sheets: stats, conditions, inventory.
         out += "#sheet\n";
         const Handle pc_h = s.player();

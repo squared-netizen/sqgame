@@ -14,7 +14,19 @@
 --                            debug command (its symbols, read after linking)
 --
 -- sq/build/template.lua says every setting. The engine comes from this
--- repository (sq/build/package_sqgame.lua), squared from the SDK.
+-- repository (sq/build/package_sqgame.lua). Which squared, as the engine's
+-- tests find it (../build.lua): $SQUARED (its squared/ folder), else
+-- squared's repository beside sqgame's (~/squared beside ~/sqgame), else
+-- the SDK (pkg install squared). The game tests squared's widgets
+-- (docs/plans/player-ui-on-squared.md), so a change made in squared for it
+-- reaches the phone from a clone before a release of the SDK.
+local function local_squared()
+  local wanted = os.getenv("SQUARED")
+  if wanted and wanted ~= "" then return wanted end
+  local beside = "../../squared/packages/package.squared-core/tree/squared"
+  if #glob(beside .. "/build/squared.lua") > 0 then return beside end
+  return nil
+end
 app = {
   name = "sqgame",
   package = "dev.squared.sqgame",
@@ -28,7 +40,9 @@ app = {
   -- line tables (-g), so the Console's crash traces and allocation sites
   -- resolve with llvm-addr2line against build/debug/libsqgame.so.
   flags = mode.debug and {"-g"} or {"-O3"},
+  squared = local_squared(),
 }
+if app.squared then print("build.lua: squared from " .. app.squared) end
 
 -- The assets each build packs (tileset.md, section 1; decisions 18, 49, 51
 -- and 58): sq_app/assets copied into a folder of the build's own,

@@ -119,12 +119,17 @@ struct AttackOption
 {
     /// what the window shows ("Fist", "Power kick", "Fire")
     std::string label;
+    /// the same line from turn to turn, for the player's
+    /// order and hiding (the label without "(now)")
+    std::string key;
     Act act;
     /// its action points
     std::int32_t cost = 0;
     /// the verb's check passes at that cell now
     bool valid = false;
     Reason reason = Reason::none;
+    /// the player hid it from the window
+    bool hidden = false;
 };
 
 /// The player character's attacks at a cell: the wielded
@@ -508,6 +513,10 @@ attack_options(Session &s, TileAbs at)
     };
     const auto check = [&](AttackOption o)
     {
+        if (o.key.empty())
+        {
+            o.key = o.label;
+        }
         const ActCheck k = can(g, o.act);
         o.cost = k.cost;
         o.valid = k.ok();
@@ -583,6 +592,32 @@ attack_options(Session &s, TileAbs at)
         o.act.point = at;
         o.act.param = 1;
         check(std::move(o));
+    }
+    // The stances (Jesse, 2026-12-24: "Attacks and stances can
+    // be rearranged and hidden"): how the player character
+    // reacts when attacked; the one now marked.
+    const ActorState *st = g.store.get<ActorState>(pc);
+    for (const Reaction r : {Reaction::dodge, Reaction::roll, Reaction::counter, Reaction::none})
+    {
+        AttackOption o;
+        o.key = "Stance: " + std::string(name_of(r));
+        o.label = o.key + (st != nullptr && st->stance == r ? " (now)" : "");
+        o.act = base(s, Verb::stance);
+        o.act.param = static_cast<std::int32_t>(r);
+        check(std::move(o));
+    }
+    // The player's order and hiding (saved with the game):
+    // the ordered ones first, in that order, the rest after.
+    const auto place = [&](const AttackOption &o)
+    {
+        const auto it = std::ranges::find(s.attack_view.order, o.key);
+        return it == s.attack_view.order.end() ? s.attack_view.order.size()
+                                               : static_cast<std::size_t>(it - s.attack_view.order.begin());
+    };
+    std::ranges::stable_sort(out, [&](const AttackOption &x, const AttackOption &y) { return place(x) < place(y); });
+    for (AttackOption &o : out)
+    {
+        o.hidden = std::ranges::find(s.attack_view.hidden, o.key) != s.attack_view.hidden.end();
     }
     return out;
 }

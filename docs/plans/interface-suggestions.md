@@ -141,7 +141,10 @@ changes in [../specs/hud.md](../specs/hud.md),
   reactions (dodge, roll with it, counter; resolution.md, section 6). The
   other keys get their own windows later; social acts become large dialogs
   over the centre of the screen.
-- **I3. Rearrange and hide attacks and stances.** A list in the attack
+- **I3. Rearrange and hide attacks and stances.** Done 2026-12-24: the
+  stances are lines in the attack window too (the one now marked);
+  Arrange lists every line with Up, Down and Hide or Show, and the order
+  and hidden lines are saved with the game (entities/attack_view.txt). A list in the attack
   options (and in Settings) where the player orders the options and hides
   some, saved with the character (ours: per character, since each has
   different attacks).

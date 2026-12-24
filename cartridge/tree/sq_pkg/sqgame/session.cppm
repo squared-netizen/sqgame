@@ -98,6 +98,64 @@ struct Answer
     std::string text;
 };
 
+/// How the attack window lists the player character's
+/// attacks and stances (Jesse, 2026-12-24: "Attacks and stances
+/// can be rearranged and hidden (so a long game with a lot of
+/// opens doesnt clutter the interface)"): their order and the
+/// hidden ones, by label, kept in the save
+/// (entities/attack_view.txt).
+struct AttackView
+{
+    std::vector<std::string> order;
+    std::vector<std::string> hidden;
+
+    [[nodiscard]] std::vector<std::byte>
+    write() const
+    {
+        std::string text;
+        for (const std::string &l : order)
+        {
+            text += "order\t" + l + "\n";
+        }
+        for (const std::string &l : hidden)
+        {
+            text += "hidden\t" + l + "\n";
+        }
+        std::vector<std::byte> out(text.size());
+        std::memcpy(out.data(), text.data(), text.size());
+        return out;
+    }
+
+    [[nodiscard]] static AttackView
+    read(std::span<const std::byte> bytes)
+    {
+        AttackView v;
+        const std::string_view text(reinterpret_cast<const char *>(bytes.data()), bytes.size());
+        std::size_t at = 0;
+        while (at < text.size())
+        {
+            const std::size_t nl = text.find('\n', at);
+            const std::string_view line = text.substr(at, nl == std::string_view::npos ? std::string_view::npos : nl - at);
+            at = nl == std::string_view::npos ? text.size() : nl + 1;
+            const std::size_t tab = line.find('\t');
+            if (tab == std::string_view::npos)
+            {
+                continue;
+            }
+            const std::string label(line.substr(tab + 1));
+            if (line.substr(0, tab) == "order")
+            {
+                v.order.push_back(label);
+            }
+            else if (line.substr(0, tab) == "hidden")
+            {
+                v.hidden.push_back(label);
+            }
+        }
+        return v;
+    }
+};
+
 /// The player character's life in numbers, for the death
 /// screen and its export (death.md, section 2): tallied from
 /// the event log as it is read, and kept in the save
@@ -287,6 +345,9 @@ public:
     // -- the view -----------------------------------------
 
     ViewBuilder views;
+    /// the attack window's order and hidden lines (the
+    /// player's choice, saved with the game)
+    AttackView attack_view;
 
     /// The view now: look, remember, build.
     [[nodiscard]] View
@@ -936,6 +997,11 @@ Session::load(const Catalog &catalog, const Save &save)
         }
     }
     (void)s->memory_.take_changed();
+    if (const auto av = s->world_.blobs.find("entities/attack_view.txt");
+        av != s->world_.blobs.end())
+    {
+        s->attack_view = AttackView::read(av->second);
+    }
     if (const auto life = s->world_.blobs.find("entities/life.bin");
         life != s->world_.blobs.end())
     {
@@ -965,6 +1031,7 @@ Session::prepare_write()
     world_.blobs["entities/store.bin"] = g.store.write();
     tally();
     world_.blobs["entities/life.bin"] = life_.write();
+    world_.blobs["entities/attack_view.txt"] = attack_view.write();
     world_.blobs["entities/game.bin"]
         = game_bytes(g, player_);
     for (const auto &[grid, rx, ry] :

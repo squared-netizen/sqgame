@@ -71,6 +71,9 @@ constexpr Key<void, do_> aim_off{"game.aim_off"};
 /// a look pane card's action button: the thing's place in
 /// the pane * 16 + the action's place on its card
 constexpr Key<std::int64_t, do_> inspect_do{"game.inspect_do"};
+/// the attack window's arranging: "up", "down", "hide" or
+/// "show", a tab, and the line's key
+constexpr Key<std::string_view, do_> attack_arrange{"game.attack_arrange"};
 
 // What the model says.
 constexpr Key<bool, state> playing{"game.playing"};
@@ -182,6 +185,8 @@ private:
     on_attack_pick(sq::messaging::Telegraph &t, std::int64_t i);
     void
     on_inspect_do(sq::messaging::Telegraph &t, std::int64_t code);
+    void
+    on_attack_arrange(sq::messaging::Telegraph &t, std::string_view line);
     void
     on_tap(sq::messaging::Telegraph &t, std::int64_t code);
     void
@@ -796,6 +801,10 @@ GameModel::handle(Telegraph &t, const Received &r)
     else if (to == keys::inspect_do.name())
     {
         on_inspect_do(t, r.telegram.as_integer());
+    }
+    else if (to == keys::attack_arrange.name())
+    {
+        on_attack_arrange(t, text_of(r));
     }
     else if (to == keys::key.name())
     {
@@ -1483,6 +1492,51 @@ GameModel::on_attack_pick(Telegraph &t, std::int64_t i)
 }
 
 void
+GameModel::on_attack_arrange(Telegraph &t, std::string_view line)
+{
+    Play &p = *play_;
+    const std::size_t tab = line.find('\t');
+    if (!p.aim || tab == std::string_view::npos)
+    {
+        return;
+    }
+    const std::string_view what = line.substr(0, tab);
+    const std::string key(line.substr(tab + 1));
+    AttackView &v = p.session->attack_view;
+    if (what == "hide" || what == "show")
+    {
+        std::erase(v.hidden, key);
+        if (what == "hide")
+        {
+            v.hidden.push_back(key);
+        }
+    }
+    else if (what == "up" || what == "down")
+    {
+        // The whole order as shown now, with the one moved.
+        std::vector<std::string> order;
+        for (const AttackOption &o : attack_options(*p.session, *p.aim))
+        {
+            order.push_back(o.key);
+        }
+        const auto it = std::ranges::find(order, key);
+        if (it != order.end())
+        {
+            if (what == "up" && it != order.begin())
+            {
+                std::iter_swap(it, it - 1);
+            }
+            else if (what == "down" && it + 1 != order.end())
+            {
+                std::iter_swap(it, it + 1);
+            }
+        }
+        v.order = std::move(order);
+    }
+    publish(t);
+}
+
+void
 GameModel::on_inspect_do(Telegraph &t, std::int64_t code)
 {
     Play &p = *play_;
@@ -1930,9 +1984,12 @@ GameModel::publish_info(Telegraph &t)
                                              ? attack_options(s, *p.aim)
                                              : std::vector<AttackOption>{})
             {
+                // label, action points, can be thrown, why not,
+                // hidden, the line's key
                 out += field(o.label) + "\t" + std::to_string(o.cost) + "\t"
                        + (o.valid ? "1" : "0") + "\t"
-                       + field(o.valid ? std::string() : std::string(name_of(o.reason))) + "\n";
+                       + field(o.valid ? std::string() : std::string(name_of(o.reason))) + "\t"
+                       + (o.hidden ? "1" : "0") + "\t" + field(o.key) + "\n";
             }
         }
         if (p.inspected)

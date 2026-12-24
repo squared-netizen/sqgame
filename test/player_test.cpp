@@ -863,6 +863,23 @@ main()
             });
             CHECK(seen_play().info.rows("log").size() != log_before || seen_play().view.turn != turn);
             CHECK(!seen_play().attack_texts.empty()); // the window stays
+            // The stances are lines too; arranging hides one and
+            // moves another, kept with the game.
+            CHECK(std::ranges::any_of(seen_play().attack_texts,
+                                      [](const std::string &t) { return t.starts_with("Stance: dodge"); }));
+            static_cast<void>(app.telegraph().do_(keys::attack_arrange, std::string_view("hide\tKick")));
+            pump(platform, app, [&] {
+                return std::ranges::none_of(seen_play().attack_texts, [](const std::string &t) { return t.starts_with("Kick"); });
+            });
+            CHECK(std::ranges::none_of(seen_play().attack_texts, [](const std::string &t) { return t.starts_with("Kick"); }));
+            static_cast<void>(app.telegraph().do_(keys::attack_arrange, std::string_view("up\tFist")));
+            pump(platform, app, [&] { return !seen_play().attack_texts.empty() && seen_play().attack_texts[0].starts_with("Fist"); });
+            CHECK(!seen_play().attack_texts.empty() && seen_play().attack_texts[0].starts_with("Fist"));
+            static_cast<void>(app.telegraph().do_(keys::attack_arrange, std::string_view("show\tKick")));
+            pump(platform, app, [&] {
+                return std::ranges::any_of(seen_play().attack_texts, [](const std::string &t) { return t.starts_with("Kick"); });
+            });
+            CHECK(std::ranges::any_of(seen_play().attack_texts, [](const std::string &t) { return t.starts_with("Kick"); }));
             static_cast<void>(app.telegraph().do_(keys::aim_off));
             pump(platform, app, [&] { return seen_play().attack_texts.empty(); });
             CHECK(seen_play().attack_texts.empty());

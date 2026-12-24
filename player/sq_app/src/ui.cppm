@@ -2525,13 +2525,24 @@ public:
         scroll_ = &static_cast<sq::gui::ScrollPane &>(add_actor(std::move(scroll)));
         hint_ = &static_cast<sq::gui::Label &>(add_actor(std::make_unique<sq::gui::Label>("")));
         hint_->set_overflow(sq::gui::TextOverflow::wrap);
+        // Arrange: order and hide the lines (Jesse, 2026-12-24:
+        // "Attacks and stances can be rearranged and hidden").
+        arrange_ = &static_cast<sq::gui::Button &>(add_actor(std::make_unique<sq::gui::Button>(
+            "Arrange",
+            [this]
+            {
+                arranging_ = !arranging_;
+                arrange_->set_text(arranging_ ? "Done" : "Arrange");
+                rebuild();
+            })));
         move_ = &static_cast<sq::gui::Button &>(add_actor(std::make_unique<sq::gui::Button>(
             "Move",
             [this] { static_cast<void>(stage_.telegraph().do_(keys::aim_off)); })));
     }
 
     /// The lines from the info: label, action points, 1 when
-    /// it can be thrown, why not; made again when they change.
+    /// it can be thrown, why not, 1 when hidden, its key; made
+    /// again when they change.
     void
     show(const std::vector<std::vector<std::string>> &rows, std::string_view kind)
     {
@@ -2543,21 +2554,119 @@ public:
         kind_ = std::string(kind);
         hint_->set_text(kind == "inspect" ? "Look: the pad moves the square"
                         : kind == "peek"  ? "Peek: press a way on the pad"
+                        : arranging_      ? "Order and hide the lines"
                                           : "Aim with the pad, tap an attack");
+        arrange_->set_visible(kind == "attack");
+        rebuild();
+    }
+
+    /// How tall its buttons want to be at `width`.
+    [[nodiscard]] float
+    wanted_height(Painter &painter, const Skin &skin, float w) const
+    {
+        const float row = std::max(move_->preferred_size(painter, skin).height, 48.0F);
+        float h = row + 8.0F + hint_->height_for_width(painter, skin, w - 8.0F) + 4.0F;
+        h += list_->height_for_width(painter, skin, w - 8.0F);
+        return h + 16.0F;
+    }
+
+    void
+    layout(Painter &painter, const Skin &skin) override
+    {
+        const float row = std::max(move_->preferred_size(painter, skin).height, 48.0F);
+        const float head = hint_->height_for_width(painter, skin, width() - 8.0F);
+        hint_->set_bounds(4.0F, 4.0F, width() - 8.0F, head);
+        scroll_->set_bounds(4.0F, head + 8.0F, width() - 8.0F, std::max(0.0F, height() - row - head - 16.0F));
+        const float half = (width() - 12.0F) * 0.5F;
+        if (arrange_->visible())
+        {
+            arrange_->set_bounds(4.0F, height() - row - 4.0F, half, row);
+            move_->set_bounds(8.0F + half, height() - row - 4.0F, half, row);
+        }
+        else
+        {
+            move_->set_bounds(4.0F, height() - row - 4.0F, width() - 8.0F, row);
+        }
+        for (sq::gui::Widget *w : {static_cast<sq::gui::Widget *>(hint_), static_cast<sq::gui::Widget *>(scroll_),
+                                   static_cast<sq::gui::Widget *>(arrange_), static_cast<sq::gui::Widget *>(move_)})
+        {
+            w->validate_layout(painter, skin);
+        }
+    }
+
+    void
+    paint(Painter &p, const Skin &s, float x, float y) const override
+    {
+        p.fill_rectangle(Rectangle{x, y, width(), height()}, s.surface);
+        p.stroke_rectangle(Rectangle{x, y, width(), height()}, s.border, 2.0F);
+    }
+
+    /// Arranging now (tests).
+    [[nodiscard]] bool
+    arranging() const
+    {
+        return arranging_;
+    }
+
+    /// Tap Arrange (or Done), as a finger would (tests).
+    void
+    toggle_arrange()
+    {
+        arranging_ = !arranging_;
+        arrange_->set_text(arranging_ ? "Done" : "Arrange");
+        rebuild();
+    }
+
+private:
+    /// The list made again: a button a shown line (a tap
+    /// throws it), or, arranging, every line with Up, Down and
+    /// Hide or Show.
+    void
+    rebuild()
+    {
         while (list_->child_count() > 0)
         {
             static_cast<void>(list_->remove_actor(*list_->child_at(list_->child_count() - 1)));
         }
         buttons_.clear();
-        for (std::size_t i = 0; i < rows.size(); ++i)
+        hint_->set_text(kind_ == "inspect" ? "Look: the pad moves the square"
+                        : kind_ == "peek"  ? "Peek: press a way on the pad"
+                        : arranging_       ? "Order and hide the lines"
+                                           : "Aim with the pad, tap an attack");
+        const auto send = [this](std::string_view what, const std::string &key)
         {
-            const auto &f = rows[i];
+            const std::string line = std::string(what) + "\t" + key;
+            static_cast<void>(stage_.telegraph().do_(keys::attack_arrange, std::string_view(line)));
+        };
+        for (std::size_t i = 0; i < shown_.size(); ++i)
+        {
+            const auto &f = shown_[i];
             if (f.empty())
             {
                 continue;
             }
+            const bool hidden = f.size() > 4 && f[4] == "1";
+            const std::string key = f.size() > 5 ? f[5] : f[0];
+            if (arranging_)
+            {
+                auto row = std::make_unique<sq::gui::LinearLayout>(sq::gui::Direction::horizontal);
+                auto name = std::make_unique<sq::gui::Label>(hidden ? f[0] + " (hidden)" : f[0]);
+                name->set_overflow(sq::gui::TextOverflow::wrap);
+                row->add(std::move(name), 1.0F);
+                row->add(std::make_unique<sq::gui::Button>("Up", [send, key] { send("up", key); }));
+                row->add(std::make_unique<sq::gui::Button>("Down", [send, key] { send("down", key); }));
+                row->add(std::make_unique<sq::gui::Button>(
+                    hidden ? "Show" : "Hide",
+                    [send, key, hidden] { send(hidden ? "show" : "hide", key); }));
+                list_->add(std::move(row));
+                continue;
+            }
+            if (hidden)
+            {
+                continue;
+            }
             std::string text = f[0];
-            if (f.size() > 1)
+            if (f.size() > 1 && f[1] != "0")
             {
                 text += "  " + f[1] + " AP";
             }
@@ -2570,7 +2679,7 @@ public:
                 [this, i] {
                     static_cast<void>(stage_.telegraph().do_(keys::attack_pick, static_cast<std::int64_t>(i)));
                 });
-            // A blocked attack shows greyed; a tap still says why
+            // A blocked attack shows plain; a tap still says why
             // (hud.md, section 6).
             if (f.size() > 2 && f[2] != "1")
             {
@@ -2582,40 +2691,8 @@ public:
         invalidate_layout();
     }
 
-    /// How tall its buttons want to be at `width`.
-    [[nodiscard]] float
-    wanted_height(Painter &painter, const Skin &skin, float w) const
-    {
-        float h = move_->preferred_size(painter, skin).height + 8.0F
-                  + hint_->height_for_width(painter, skin, w - 8.0F) + 4.0F;
-        for (const sq::gui::Button *b : buttons_)
-        {
-            h += std::max(b->height_for_width(painter, skin, w - 8.0F), 48.0F);
-        }
-        return h + 16.0F;
-    }
-
-    void
-    layout(Painter &painter, const Skin &skin) override
-    {
-        const float row = std::max(move_->preferred_size(painter, skin).height, 48.0F);
-        const float head = hint_->height_for_width(painter, skin, width() - 8.0F);
-        hint_->set_bounds(4.0F, 4.0F, width() - 8.0F, head);
-        scroll_->set_bounds(4.0F, head + 8.0F, width() - 8.0F, std::max(0.0F, height() - row - head - 16.0F));
-        move_->set_bounds(4.0F, height() - row - 4.0F, width() - 8.0F, row);
-        hint_->validate_layout(painter, skin);
-        scroll_->validate_layout(painter, skin);
-        move_->validate_layout(painter, skin);
-    }
-
-    void
-    paint(Painter &p, const Skin &s, float x, float y) const override
-    {
-        p.fill_rectangle(Rectangle{x, y, width(), height()}, s.surface);
-        p.stroke_rectangle(Rectangle{x, y, width(), height()}, s.border, 2.0F);
-    }
-
-    /// Each button's text (tests read them).
+public:
+/// Each button's text (tests read them).
     [[nodiscard]] std::vector<std::string>
     texts() const
     {
@@ -2632,10 +2709,12 @@ private:
     sq::gui::ScrollPane *scroll_ = nullptr;
     sq::gui::LinearLayout *list_ = nullptr;
     sq::gui::Button *move_ = nullptr;
+    sq::gui::Button *arrange_ = nullptr;
     sq::gui::Label *hint_ = nullptr;
     std::vector<sq::gui::Button *> buttons_;
     std::vector<std::vector<std::string>> shown_;
     std::string kind_;
+    bool arranging_ = false;
 };
 
 /// The map and the HUD over it: one widget, so one-handed

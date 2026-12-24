@@ -56,7 +56,7 @@ if root then
   -- repository's root, where test/data/ is.
   for _, src in ipairs(glob("test/*_test.cpp")) do
     local t = src:match("([^/]+)%.cpp$")
-    if t ~= "player_test" and t ~= "test_play_test" then
+    if t ~= "player_test" and t ~= "test_play_test" and t ~= "plugin_tool_test" then
       engine_tests[#engine_tests + 1] = exe{name = "test/" .. t, srcs = {src}, deps = {engine},
                                             flags = engine_flags, default = false}
     end
@@ -80,6 +80,27 @@ if root then
                                         deps = {player}, flags = engine_flags, default = false}
   engine_tests[#engine_tests + 1] = exe{name = "test/test_play_test", srcs = {"test/test_play_test.cpp"},
                                         deps = {player}, flags = engine_flags, default = false}
+  -- The sqgame plugin's program (plugin/, sqgame-plugin.md): an SDK tool
+  -- sqIDE calls, build/<mode>/sqgame. `sqmake tool` builds it, `sqmake
+  -- install-tool` puts it in $PREFIX/bin, and `sqmake plugin` writes the
+  -- plugin cartridge's manifest (plugins/plugin.sqgame) and packs it.
+  local tool_lib = library{name = "sqgame_plugin_tool", srcs = {"plugin/tool.cppm", "plugin/tool.cpp"},
+                           deps = {engine}, flags = engine_flags, default = false}
+  local tool = exe{name = "sqgame", srcs = {"plugin/main.cpp"}, deps = {tool_lib},
+                   flags = engine_flags, default = false}
+  engine_tests[#engine_tests + 1] = exe{name = "test/plugin_tool_test", srcs = {"test/plugin_tool_test.cpp"},
+                                        deps = {tool_lib}, flags = engine_flags, default = false}
+  action{name = "tool", desc = "the plugin's program, " .. tool, needs = {tool},
+         cmd = {"sh", "-c", "echo built " .. tool}}
+  action{name = "install-tool", desc = "the plugin's program into $PREFIX/bin (sqterm's prefix)",
+         needs = {tool}, cmd = {"sh", "-c", "cp " .. tool .. " \"${PREFIX:?run in sqterm}/bin/sqgame\" && echo installed sqgame in $PREFIX/bin"}}
+  action{name = "plugin", desc = "the plugin cartridge's manifest written and packed (dist/plugin.sqgame.sq)",
+         needs = {tool}, cmds = {
+           {"sh", "-c", tool .. " manifest > plugins/plugin.sqgame/SQ-INF/manifest.json"},
+           {"mkdir", "-p", "dist"},
+           {"rm", "-f", "dist/plugin.sqgame.sq"},
+           {"sqdrive", "pack", "plugins/plugin.sqgame", "dist/plugin.sqgame.sq"},
+         }}
 end
 
 verb("test", {needs = engine_tests, call = function()

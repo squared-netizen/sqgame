@@ -55,3 +55,18 @@ says otherwise; any of them changes on Jesse's word.
     workspace's folders packed into the play folder by the sqgame tool before
     each Run (sqdrive's pack, quick for a campaign); the start file names
     packed files.
+78. **The cartridge is `plugins/plugin.sqgame/`**, the workspace's own
+    plugins folder (Jesse, "Top-level plugins/"), so sqIDE reads it straight
+    from sqgame's repository; `plugin/` holds the program's sources. Its
+    manifest is written by the program (`sqmake plugin`), from the debug
+    registry's commands, and a test fails when the committed one is stale.
+79. **The powers setting is three switches** (god, reveal, walk through
+    walls): squared's Settings draws no list.
+80. **Run here takes four arguments**, a site and then x, y and storey, each
+    its own word, since sqIDE reads a command's words by type.
+81. **The packed cartridges go in the plugin's own folder** (the `data` a call
+    names), or `build/plugin/` of the workspace for a workspace's own plugin,
+    which has no folder of its own.
+82. **Until pkg has an sqgame package, `sqmake install-tool`** puts the
+    program on PATH ($PREFIX/bin) from the workspace, the way sqIDE finds a
+    plugin's program.

@@ -1,0 +1,384 @@
+{
+  "consumers": {
+    "squared": {
+      "declares": {
+        "command": [
+          {
+            "id": "run",
+            "summary": "Run the open campaign from its start in the play window"
+          },
+          {
+            "arguments": [
+              {
+                "name": "site",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "name": "x",
+                "required": false,
+                "type": "integer"
+              },
+              {
+                "name": "y",
+                "required": false,
+                "type": "integer"
+              },
+              {
+                "name": "z",
+                "required": false,
+                "type": "integer"
+              }
+            ],
+            "id": "run.here",
+            "summary": "Run the open campaign at a site, and a cell from its corner (x y storey)"
+          },
+          {
+            "id": "stop",
+            "summary": "End the game in the play window"
+          },
+          {
+            "id": "log",
+            "summary": "Show the last game's crash log, if it crashed"
+          },
+          {
+            "id": "validate",
+            "summary": "Load the workspace's universe and campaign and list every problem"
+          },
+          {
+            "arguments": [
+              {
+                "game_type": "id:species",
+                "name": "species",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "game_type": "int",
+                "name": "count",
+                "required": false,
+                "type": "integer"
+              },
+              {
+                "game_type": "cell",
+                "name": "cell",
+                "required": false,
+                "type": "string"
+              }
+            ],
+            "console": "spawn",
+            "form": "spawn <id:species> [count:int] [cell]",
+            "id": "spawn",
+            "runs_in": "play",
+            "summary": "make beings: a species, how many, where (beside you)"
+          },
+          {
+            "arguments": [
+              {
+                "game_type": "id:item",
+                "name": "item",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "game_type": "int",
+                "name": "count",
+                "required": false,
+                "type": "integer"
+              },
+              {
+                "game_type": "being",
+                "name": "being",
+                "required": false,
+                "type": "string"
+              }
+            ],
+            "console": "give",
+            "form": "give <id:item> [count:int] [being]",
+            "id": "give",
+            "runs_in": "play",
+            "summary": "put items in a being's pockets (yours unless named)"
+          },
+          {
+            "arguments": [
+              {
+                "game_type": "cell",
+                "name": "cell",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "game_type": "being",
+                "name": "being",
+                "required": false,
+                "type": "string"
+              }
+            ],
+            "console": "teleport",
+            "form": "teleport <cell> [being]",
+            "id": "teleport",
+            "runs_in": "play",
+            "summary": "move a being (you unless named) to a cell"
+          },
+          {
+            "arguments": [
+              {
+                "game_type": "being",
+                "name": "being",
+                "required": true,
+                "type": "string"
+              }
+            ],
+            "console": "kill",
+            "form": "kill <being>",
+            "id": "kill",
+            "runs_in": "play",
+            "summary": "kill a being"
+          },
+          {
+            "arguments": [
+              {
+                "game_type": "being",
+                "name": "being",
+                "required": false,
+                "type": "string"
+              }
+            ],
+            "console": "heal",
+            "form": "heal [being]",
+            "id": "heal",
+            "runs_in": "play",
+            "summary": "fill a being's pools and clear its conditions"
+          },
+          {
+            "arguments": [
+              {
+                "game_type": "being",
+                "name": "being",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "game_type": "choice",
+                "name": "what",
+                "required": true,
+                "type": "string"
+              },
+              {
+                "game_type": "int",
+                "name": "value",
+                "required": true,
+                "type": "integer"
+              }
+            ],
+            "console": "set",
+            "form": "set <being> <what:choice> <value:int>",
+            "id": "set",
+            "runs_in": "play",
+            "summary": "set an attribute (its current score) or a pool"
+          },
+          {
+            "arguments": [],
+            "console": "time",
+            "form": "time",
+            "id": "time",
+            "runs_in": "play",
+            "summary": "the game's date and time"
+          },
+          {
+            "arguments": [
+              {
+                "game_type": "int",
+                "name": "turn",
+                "required": true,
+                "type": "integer"
+              }
+            ],
+            "console": "time_set",
+            "form": "time_set <turn:int>",
+            "id": "time.set",
+            "runs_in": "play",
+            "summary": "set the clock to a turn (seconds since the first day began)"
+          },
+          {
+            "arguments": [
+              {
+                "game_type": "int",
+                "name": "turns",
+                "required": true,
+                "type": "integer"
+              }
+            ],
+            "console": "time_step",
+            "form": "time_step <turns:int>",
+            "id": "time.step",
+            "runs_in": "play",
+            "summary": "let turns pass, everyone acting (you wait)"
+          },
+          {
+            "arguments": [
+              {
+                "game_type": "int",
+                "name": "radius",
+                "required": false,
+                "type": "integer"
+              }
+            ],
+            "console": "reveal",
+            "form": "reveal [radius:int]",
+            "id": "reveal",
+            "runs_in": "play",
+            "summary": "add the cells within a radius to your memory (none: the whole site the game began in)"
+          },
+          {
+            "arguments": [
+              {
+                "game_type": "being",
+                "name": "being",
+                "required": true,
+                "type": "string"
+              }
+            ],
+            "console": "fov",
+            "form": "fov <being>",
+            "id": "fov",
+            "runs_in": "play",
+            "summary": "what a being sees now: how many cells, and the hostiles among them"
+          },
+          {
+            "arguments": [
+              {
+                "game_type": "being or cell",
+                "name": "thing",
+                "required": true,
+                "type": "string"
+              }
+            ],
+            "console": "inspect",
+            "form": "inspect <thing>",
+            "id": "inspect",
+            "runs_in": "play",
+            "summary": "every component of a being, or what a cell holds"
+          },
+          {
+            "arguments": [
+              {
+                "game_type": "being",
+                "name": "being",
+                "required": true,
+                "type": "string"
+              }
+            ],
+            "console": "mind",
+            "form": "mind <being>",
+            "id": "mind",
+            "runs_in": "play",
+            "summary": "a being's last decisions (turns tracing on)"
+          },
+          {
+            "arguments": [],
+            "console": "god",
+            "form": "god",
+            "id": "god",
+            "runs_in": "play",
+            "summary": "you take no damage (again: you do)"
+          },
+          {
+            "arguments": [],
+            "console": "walk_through",
+            "form": "walk_through",
+            "id": "walk.through",
+            "runs_in": "play",
+            "summary": "you walk through walls and closed doors (again: you don't)"
+          },
+          {
+            "arguments": [],
+            "console": "stats",
+            "form": "stats",
+            "id": "stats",
+            "runs_in": "play",
+            "summary": "memory and the game's size"
+          },
+          {
+            "arguments": [],
+            "console": "commands",
+            "form": "commands",
+            "id": "commands",
+            "runs_in": "play",
+            "summary": "every command, as JSON, for sqIDE (editor-link.md)"
+          },
+          {
+            "arguments": [],
+            "console": "save",
+            "form": "save",
+            "id": "save",
+            "runs_in": "play",
+            "summary": "save the game at the next boundary"
+          }
+        ],
+        "setting": [
+          {
+            "choices": [
+              "workspace",
+              "pkg"
+            ],
+            "default": "workspace",
+            "id": "library",
+            "title": "Game library from",
+            "type": "choice"
+          },
+          {
+            "default": true,
+            "id": "build_first",
+            "title": "Build the game library first when its sources changed",
+            "type": "boolean"
+          },
+          {
+            "default": false,
+            "id": "power_god",
+            "title": "Run with god mode",
+            "type": "boolean"
+          },
+          {
+            "default": false,
+            "id": "power_reveal",
+            "title": "Run with the site revealed",
+            "type": "boolean"
+          },
+          {
+            "default": false,
+            "id": "power_walk_through",
+            "title": "Run walking through walls",
+            "type": "boolean"
+          },
+          {
+            "default": 0,
+            "id": "link_port",
+            "least": 0,
+            "most": 65535,
+            "step": 1,
+            "title": "Editor link port (0: a free one each Run)",
+            "type": "integer"
+          }
+        ]
+      },
+      "plugin": {
+        "apps": [
+          "dev.squared.sqide"
+        ],
+        "play": "sqgame-play",
+        "program": "sqgame",
+        "versions": ">=0.1 <0.2"
+      }
+    }
+  },
+  "description": "sqgame's editor in sqIDE: Run and Run here in the play window, and the game's debug commands while it runs.",
+  "format": "squared-cartridge",
+  "format_version": 3,
+  "id": "plugin.sqgame",
+  "kind": "plugin",
+  "license": "MIT",
+  "title": "sqgame",
+  "tree": "tree/",
+  "version": "0.1.0"
+}

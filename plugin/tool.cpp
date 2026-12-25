@@ -186,6 +186,29 @@ struct Context
     const JsonValue *settings = nullptr;
 };
 
+/// The sqgame repository the open workspace is in: the workspace
+/// itself, or the nearest folder above it with player/build.lua and
+/// cartridge/tree (the player is a workspace of its own inside it, and
+/// Run from there plays the repository's game); else the workspace.
+std::filesystem::path
+game_root(const std::filesystem::path &workspace)
+{
+    std::error_code ec;
+    for (std::filesystem::path p = workspace; !p.empty(); p = p.parent_path())
+    {
+        if (std::filesystem::exists(p / "player" / "build.lua", ec)
+            && std::filesystem::exists(p / "cartridge" / "tree", ec))
+        {
+            return p;
+        }
+        if (p == p.parent_path())
+        {
+            break;
+        }
+    }
+    return workspace;
+}
+
 /// The campaign Run plays (sqgame-plugin.md, section 2):
 /// the one holding the file shown, else the first by id.
 std::expected<Found, std::string>
@@ -664,6 +687,15 @@ handle(const JsonValue &request)
     c.workspace = text_at(context, "workspace");
     c.file = text_at(context, "file");
     c.data = text_at(context, "data");
+    // Opened at the player (or deeper): the repository it is in.
+    if (const auto root = game_root(c.workspace); root != c.workspace)
+    {
+        if (!c.file.empty())
+        {
+            c.file = std::filesystem::relative(c.workspace / c.file, root).string();
+        }
+        c.workspace = root;
+    }
     if (c.data.empty())
     {
         // No plugin folder (a workspace's own plugin): the

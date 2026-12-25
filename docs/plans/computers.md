@@ -175,7 +175,9 @@ Extension options:
 - Logic parts with no code (compare, latch, counter), Factorio style.
 - Wire ratings and overloads (ONI), transformers.
 - Wireless: radios, antennas, ship to ship and ship to station networks.
-- Pixel screens and a windowed GUI inside the OS.
+- Add-ons, only if they ever seem necessary (Jesse, C5): pixel screens
+  and a windowed GUI inside the OS; an editor and screens built as
+  programs inside the machine.
 - Remote control of robots and drones (Duskers), and turrets with friend
   lists the player edits.
 - Program sharing between players as share packs ("Only new art" style
@@ -259,11 +261,12 @@ Extension options:
   for integer division, 4/5 for turning a program's decimal into a whole
   number. Negative halves, settled 9:49 AM: away from zero, so -2.5
   becomes -3 and 2.5 becomes 3 (his words: "Away from zero").
-- **C5. Who draws the screens and the editor.** Options: (a) the engine
-  shows a screen of text cells the program writes, and the code editor
-  is a squared text area for readability on a phone (pick); (b)
-  everything, editor included, is a program inside the machine; (c)
-  pixel screens with a GUI from the start.
+- **C5, settled 9:50 AM**: engine text screens. Programs write to a grid
+  of text cells and the engine draws them; the code editor is squared's
+  own text area, readable and selectable on the phone. Screens and an
+  editor built inside the machine, and pixel screens with windows, are
+  add-ons only if they ever seem necessary. His words: "Lets do engines
+  now. The other options will be addons if they ever seem necessary."
 - **C6. Game time at a computer.** Options: (a) using a computer is an
   activity: each command or save costs turns, cancellable like CDDA's
   (pick); (b) reading and typing are free, only running and acting cost

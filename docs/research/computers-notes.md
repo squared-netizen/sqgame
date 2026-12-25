@@ -156,3 +156,11 @@ reading of "drama material" is still waiting on him.
 > Away from zero
 
 So -2.5 rounds to -3, and 2.5 to 3.
+
+## 2026-12-25, 9:50 AM (question C5: who draws screens and the editor)
+
+> Lets do engines now. The other options will be addons if they ever seem
+> necessary .
+
+Read as option 1, engine text screens, with squared's text area as the
+code editor.

@@ -2008,7 +2008,6 @@ class ConsoleView final : public sq::gui::Widget
 {
 public:
     explicit ConsoleView(sq::Stage &stage)
-        : stage_(stage)
     {
         // The process's glyphs, made the first time (on the UI
         // thread), kept while screens come and go.
@@ -2236,7 +2235,6 @@ private:
              { return static_cast<const sq::tui::Screen *>(self)->row(r); }});
     }
 
-    sq::Stage &stage_;
     sq::code::CellView *cells_ = nullptr;
     sq::gui::TextField *field_ = nullptr;
     sq::gui::Button *run_ = nullptr;

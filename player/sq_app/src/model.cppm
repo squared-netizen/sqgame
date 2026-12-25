@@ -1584,7 +1584,7 @@ GameModel::on_tap(Telegraph &t, std::int64_t code)
             publish(t);
             return;
         }
-        after_act(t, Answer{true, false, Reason::none, 0});
+        after_act(t, Answer{.done = true});
         return;
     }
     p.inspected = cell;

@@ -1,0 +1,25 @@
+{
+  "format": "squared-cartridge",
+  "format_version": 3,
+  "kind": "workspace",
+  "id": "local.sqgame.player",
+  "version": "0.1.0",
+  "title": "player",
+  "consumers": {
+    "square": {
+      "made_from": {
+        "template": "template.android.cpp@0.11.0",
+        "kits": [],
+        "packages": [],
+        "framework": "1.0.0"
+      },
+      "roles": {
+        "app": "sq_app",
+        "android": "sq_android",
+        "assets": "sq_app/assets",
+        "build": "build",
+        "docs": "docs"
+      }
+    }
+  }
+}

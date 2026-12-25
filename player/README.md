@@ -3,6 +3,8 @@
 The program that runs a universe and a campaign on the phone: title, new
 game, play, save, load ([../docs/specs/player-app.md](../docs/specs/player-app.md)).
 A workspace of squared's Android template (`template.android.cpp` 0.11.0),
+held by sqgame's workspace (its `SQ-INF/manifest.json` lists `player` under
+`holds`, so `square find` and sqIDE's Workspaces show it under sqgame),
 built with sqmake; the engine comes from this repository
 (`../cartridge/tree`, through `sq/build/package_sqgame.lua`). Which
 squared: `$SQUARED`, else squared's repository cloned beside sqgame

@@ -21,3 +21,39 @@ this design session).
   a time.
 - "There is a ton of system that need work" is read as a general remark
   on sqgame's systems, not as a request about computers alone.
+
+## 2026-12-25, 9:13 AM
+
+> i was thinking we emulate a tiny actual computer with fake os systems,
+> command line interfaces, gui, etc. and allow actual programming. what do
+> you think? and if we are doing this we need to clarify the electrical
+> systems a little.
+
+## 2026-12-25, 9:14 AM (first design question)
+
+Asked whether "actual programming" means an emulated tiny CPU, a
+sandboxed Lua, or no code at all:
+
+> A sandboxed lua. We can always add the "real" deal later.
+
+## What we took (9:13 and 9:14 AM)
+
+- Computers are real machines inside the game: an operating system that
+  is made up for the game, command lines, graphical screens, and
+  programs the player writes.
+- The programming language is a sandboxed Lua (decision C1 in
+  [../plans/computers.md](../plans/computers.md)). An emulated CPU with
+  its own instruction set (the "real" deal) is an extension option for
+  later.
+- The electrical systems need to be made clear for computers to work:
+  power (sources, wires, storage, draw, outages) and signals (how a
+  computer reads sensors and drives doors, lights and turrets). Both are
+  planned with computers.
+- Ambiguities pointed out (his standing rule): "emulate a tiny actual
+  computer" and "a sandboxed lua" pull two ways, since emulating means a
+  machine with its own instructions and Lua runs on the engine's own
+  interpreter. His 9:14 answer settles it for now: Lua first, the
+  emulated machine later. "gui" does not yet say who draws the screens
+  (the engine, or programs inside the machine), and "a little" does not
+  say how deep the electrical model goes; both are questions in the
+  plan.

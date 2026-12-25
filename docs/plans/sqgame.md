@@ -832,6 +832,15 @@ to Sprints 7, 8 and 9 and the martial practice sprint, as the plan lists.
   primary, sees each move's AP before doing it, and the inventory, body
   view and conditions sheet show where everything is.
 
+### Proposed: Power and signals, then computers
+
+Jesse (2026-12-25): "I want tonadd computers like fallout4, where they
+can actually control things in the game", "allow actual programming",
+"A sandboxed lua", and "we need to clarify the electrical systems a
+little." Design session and plan: docs/plans/computers.md (research:
+docs/research/computers.md). Proposed as two sprints right after the
+inventory sprint; the placement is question C10 there, not yet answered.
+
 ### Sprint 6: The tile map editor screen
 
 The Dec 16 screen over sqgame's own map format, with z-levels.

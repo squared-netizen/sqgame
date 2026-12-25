@@ -211,6 +211,19 @@ main()
                                        context)))
           == "bad_request");
 
+    // Opened at the player, a workspace of its own: the repository's game.
+    {
+        const JsonValue from_player = tool::handle(request(
+            "run", {},
+            {{"workspace", JsonValue((ws / "player").string())}, {"data", JsonValue(data.string())}}));
+        CHECK(is_ok(from_player));
+        if (is_ok(from_player))
+        {
+            const JsonValue &start = *from_player.find("result")->find("start");
+            CHECK(str(start.find("library")) == (ws / "player/build/debug/libsqgame-play.so").string());
+            CHECK_EQ(start.find("cartridges")->array_if()->size(), std::size_t{2});
+        }
+    }
     // A library older than its sources: built first.
     const auto stale = workspace(false);
     const JsonValue building = tool::handle(request(

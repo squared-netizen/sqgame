@@ -78,3 +78,10 @@ says otherwise; any of them changes on Jesse's word.
     296) serves Internal from that folder. Run builds first when the dev
     art, the app's assets or the console fonts are newer than what is
     staged, since the build is what stages them.
+84. **Run works with the player opened as its own workspace.** Jesse opens
+    `player` (sqgame's player program) as the workspace, and the nested
+    workspaces plan in sqIDE makes it one. The plugin looks for the nearest
+    folder at or above the open workspace that holds `player/build.lua` and
+    `cartridge/tree`, and runs that repository's game; the shown file is
+    taken relative to it, so "the campaign holding the file shown" still
+    holds.

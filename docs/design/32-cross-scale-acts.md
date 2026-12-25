@@ -58,6 +58,8 @@ reaches them; dramas are only among elites.
   deltas plus a response.
 - Start or feed responses: elites through dramas (31), everyone else
   through the scaled level's catch-up rules and counts (28).
+- Make new elites from serious and severe acts (Jesse, 2026-12-25), so
+  the world does not start with every possible elite.
 - Write a history event (22) for each act above trivial, with its cause.
 
 It must never: make the bubble wait for a response; let a level record and
@@ -138,9 +140,15 @@ bands, elites respond through dramas and everyone else through catch-up.
 
 ## 11. Open questions
 
-1. Waiting on Jesse: "drama material" is read as dramas for the elites an
-   act touches and catch-up for everyone else, since note 31 keeps dramas
-   among elites. He may have meant dramas for everyone.
+1. Settled 2026-12-25, 9:47 AM, his words: "Powerful events can generate
+   elites. We dont need every possible elite added and simulated at
+   start. They can be generated from some in game events." So the
+   elites-only reading stands, and a serious or severe act can also make
+   new elites: the agent who leads the response, a survivor with a
+   grudge, the person whose research was stolen. A new elite joins the
+   Cast (note 31) and may start a drama. This widens note 31's ways to
+   become an elite (until now, a recognized opponent of an elite); which
+   acts make elites is the act kind's data.
 
 ## 12. End goal and extension options
 

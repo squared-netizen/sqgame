@@ -249,10 +249,16 @@ Extension options:
   [32](../design/32-cross-scale-acts.md). His words: "Its own note 32".
   Still waiting on him: whether "drama material" means dramas only for
   the elites an act touches (our reading) or dramas for everyone.
-- **C4. Numbers inside programs.** Lua 5.4 has integers and floats.
-  Options: (a) integers at the edges: anything sent to a device, screen
-  or file is an integer, floats stay inside a program (pick); (b)
-  integers only: floats removed from the sandbox.
+- **C4, settled 9:47 AM**: whole numbers at the edges. A program may use
+  decimals in its own math; anything it sends to a device or keeps in
+  saved memory is rounded to a whole number with 4/5 rounding (half up:
+  2.5 becomes 3). His words: "Whole numbers at the edges. use 4/5
+  rounding." Point raised: the data format spec (section 8) gives the
+  engine one rounding rule, floor, for integer division, because
+  coordinates need -1 / 16 to be -1. So the game now has two rules: floor
+  for integer division, 4/5 for turning a program's decimal into a whole
+  number. Negative halves are asked: until he answers, -2.5 becomes -3
+  (away from zero, the usual 4/5 reading).
 - **C5. Who draws the screens and the editor.** Options: (a) the engine
   shows a screen of text cells the program writes, and the code editor
   is a squared text area for readability on a phone (pick); (b)

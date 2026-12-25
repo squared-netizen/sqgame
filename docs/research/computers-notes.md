@@ -80,3 +80,20 @@ sandboxed Lua, or no code at all:
   in his other notes "pc" means the player character. Waiting on his
   confirmation. "save what we can" is read as everything but the paused
   line, which Lua can't save.
+
+## 2026-12-25, 9:34 AM (question C3: machines outside the bubble)
+
+> outside the bubble they get scaled like the rest of the sim. If its a
+> lone compter it gets caught up when the reality bubble return. if its a
+> network it gets scaled. So that if the pc has remote access to the
+> network, say through a sat link. they can still access the network and
+> request data, etc from nodes, terminals on the network.
+
+## What we took (C3)
+
+- Lone computers sleep and catch up; networks are scaled and stay
+  reachable by remote link.
+- Remote requests are answered asynchronously, so the bubble never waits.
+- Ambiguity pointed out: "scaled" for a network doesn't say whether its
+  programs run. Note 28 forbids detail outside the bubble, and a running
+  program is detail. Asked as C3b.

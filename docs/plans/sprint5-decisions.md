@@ -70,3 +70,11 @@ says otherwise; any of them changes on Jesse's word.
 82. **Until pkg has an sqgame package, `sqmake install-tool`** puts the
     program on PATH ($PREFIX/bin) from the workspace, the way sqIDE finds a
     plugin's program.
+83. **The play window reads the game's assets from the debug build's
+    staged folder** (`player/build/debug-assets`), named in the start file
+    as `assets`: the play process's APK is sqIDE's, so Internal from the
+    asset manager found sqIDE's assets, not the game's (no dev art, no
+    console font). squared's `AndroidStorageRoots::assets_root` (squared PR
+    296) serves Internal from that folder. Run builds first when the dev
+    art, the app's assets or the console fonts are newer than what is
+    staged, since the build is what stages them.

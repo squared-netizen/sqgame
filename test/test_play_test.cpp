@@ -173,6 +173,12 @@ start_file_fields()
     refused(without(R"("powers": ["god", "reveal", "walk_through"])", R"("powers": ["fly"])"), "powers");
     refused(without(R"("save": "none")", R"("save": "yes")"), "save");
     refused(without(R"("port": 30123)", R"("port": 0)"), "bridge");
+    // The game's assets folder: optional, absolute.
+    CHECK(read_start_file(base).has_value() && read_start_file(base)->assets.empty());
+    const auto with_assets = read_start_file(
+        without(R"("save": "none")", R"("save": "none", "assets": "/w/player/build/debug-assets")"));
+    CHECK(with_assets.has_value() && with_assets->assets == "/w/player/build/debug-assets");
+    refused(without(R"("save": "none")", R"("save": "none", "assets": "build/debug-assets")"), "assets");
     refused(without(R"("secret": "0123456789abcdef0123456789abcdef")", R"("secret": "short")"), "bridge");
     refused("[1, 2]", "the start file");
     refused("not json", "the start file");

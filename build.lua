@@ -92,7 +92,7 @@ if root then
                                         deps = {tool_lib}, flags = engine_flags, default = false}
   action{name = "tool", desc = "the plugin's program, " .. tool, needs = {tool},
          cmd = {"sh", "-c", "echo built " .. tool}}
-  action{name = "install-tool", desc = "the plugin's program into $PREFIX/bin (sqterm's prefix)",
+  action{name = "install-tool", desc = "the plugin's program into $PREFIX/bin (the prefix of the app whose terminal runs it)",
          needs = {tool}, cmd = {"sh", "-c", "cp " .. tool .. " \"${PREFIX:?run in sqterm}/bin/sqgame\" && echo installed sqgame in $PREFIX/bin"}}
   action{name = "plugin", desc = "the plugin cartridge's manifest written and packed (dist/plugin.sqgame.sq)",
          needs = {tool}, cmds = {

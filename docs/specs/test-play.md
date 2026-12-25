@@ -93,6 +93,7 @@ it. JSON (data-format.md), every number a whole number:
 | `powers` | the test powers to turn on (section 6) |
 | `save` | `"none"`: test play starts fresh and never writes a save unless `save` is typed (ours) |
 | `bridge` | the port and the secret for the editor link ([editor-link.md](editor-link.md)) |
+| `assets` | optional: the absolute path of the game's own assets folder (the debug build's `player/build/debug-assets`); the play process's APK is sqIDE's, so the game reads its assets, the dev art among them, from here (decision 83) |
 
 - **Cartridges as folders:** test play reads a campaign straight from the
   workspace's folder, unpacked, so a change needs no pack step (ours;

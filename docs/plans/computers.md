@@ -294,11 +294,12 @@ Extension options:
   rule ("No dice", "as little chance as we can get away with"): the
   friction is a skill test against the machine's security, with the
   outcome band set by the gap and circumstances such as an active
-  administrator or logging, not a random roll (ours).
-- **C8. How deep power goes, for "a little".** Options: (a) powered or
-  not, as Fallout 4; (b) watts and joules with batteries and priority
-  shedding (pick); (c) (b) plus wire ratings and overloads. Also: the
-  Energy pool counts joules (ours, his pool).
+  administrator or logging, not a random roll (ours). Both readings were
+  put to him at 9:58 AM and are unconfirmed.
+- **C8, settled 10:09 AM**: watts and joules with batteries and priority
+  shedding (section 5); wire ratings and overloads stay an extension. His
+  words: "Watts and batteries". The Energy pool for implants counting
+  joules is still ours, not asked separately.
 - **C9. Cables.** Options: (a) one cable carries power and data, as
   Stationeers (pick, less on screen); (b) separate power and data cables,
   as ONI.

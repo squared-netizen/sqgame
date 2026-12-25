@@ -9,16 +9,49 @@
     "hp_base": 12,
     "pdc_base": 24,
     "natural_attacks": [
-      { "name": "fist", "specialization": "unarmed", "ap_cost": 30,
-        "damage": [ { "type": "bash", "amount": 4 } ] },
-      { "name": "kick", "specialization": "unarmed", "ap_cost": 45,
-        "damage": [ { "type": "bash", "amount": 6 } ] }
+      {
+        "name": "fist",
+        "specialization": "unarmed",
+        "ap_cost": 30,
+        "damage": [
+          {
+            "type": "bash",
+            "amount": 4
+          }
+        ]
+      },
+      {
+        "name": "kick",
+        "specialization": "unarmed",
+        "ap_cost": 45,
+        "damage": [
+          {
+            "type": "bash",
+            "amount": 6
+          }
+        ]
+      }
     ],
     "stages": [
-      { "id": "child", "start_days": 0, "stamina_tolerance": -1, "focus_tolerance": -1 },
-      { "id": "adolescent", "start_days": 4380 },
-      { "id": "adult", "start_days": 6570 },
-      { "id": "elder", "start_days": 23725, "stamina_tolerance": -1 }
+      {
+        "id": "child",
+        "start_days": 0,
+        "stamina_tolerance": -1,
+        "focus_tolerance": -1
+      },
+      {
+        "id": "adolescent",
+        "start_days": 4380
+      },
+      {
+        "id": "adult",
+        "start_days": 6570
+      },
+      {
+        "id": "elder",
+        "start_days": 23725,
+        "stamina_tolerance": -1
+      }
     ]
   },
   {
@@ -30,16 +63,36 @@
     "size": "small",
     "hp_base": 6,
     "pdc_base": 10,
-    "attributes": { "iq": 4, "will": 8, "strength": 8, "endurance": 12, "dexterity": 12, "speed": 14, "beauty": 6, "affinity": 6 },
+    "attributes": {
+      "iq": 4,
+      "will": 8,
+      "strength": 8,
+      "endurance": 12,
+      "dexterity": 12,
+      "speed": 14,
+      "beauty": 6,
+      "affinity": 6
+    },
     "sight": 40,
     "hearing": 60,
     "natural_attacks": [
-      { "name": "bite", "specialization": "unarmed", "ap_cost": 30,
-        "damage": [ { "type": "cut", "amount": 5 } ] }
+      {
+        "name": "bite",
+        "specialization": "unarmed",
+        "ap_cost": 30,
+        "damage": [
+          {
+            "type": "cut",
+            "amount": 5
+          }
+        ]
+      }
     ],
     "behaviour": "hunt",
     "behaviour_radius": 20,
-    "prey": ["human"],
+    "prey": [
+      "human"
+    ],
     "flee_below": 250
   },
   {
@@ -51,9 +104,22 @@
     "size": "small",
     "hp_base": 10,
     "pdc_base": 30,
-    "attributes": { "iq": 6, "will": 10, "strength": 8, "endurance": 10, "dexterity": 10, "speed": 8 },
-    "absent": ["beauty", "affinity"],
-    "dr": { "bash": 1, "cut": 1 },
+    "attributes": {
+      "iq": 6,
+      "will": 10,
+      "strength": 8,
+      "endurance": 10,
+      "dexterity": 10,
+      "speed": 8
+    },
+    "absent": [
+      "beauty",
+      "affinity"
+    ],
+    "dr": {
+      "bash": 1,
+      "cut": 1
+    },
     "behaviour": "wander",
     "behaviour_radius": 4
   },
@@ -66,7 +132,41 @@
     "size": "large",
     "hp_base": 30,
     "pdc_base": 40,
-    "attributes": { "iq": 3, "strength": 18, "endurance": 16, "speed": 12 },
+    "attributes": {
+      "iq": 3,
+      "strength": 18,
+      "endurance": 16,
+      "speed": 12
+    },
     "behaviour": "graze"
+  },
+  {
+    "kind": "species",
+    "id": "loader",
+    "name": "loader drone",
+    "subtype": "drone",
+    "body_plan": "construct.loader",
+    "size": "small",
+    "hp_base": 10,
+    "pdc_base": 30,
+    "attributes": {
+      "iq": 6,
+      "will": 10,
+      "strength": 8,
+      "endurance": 10,
+      "dexterity": 10,
+      "speed": 8
+    },
+    "absent": [
+      "beauty",
+      "affinity"
+    ],
+    "dr": {
+      "bash": 1,
+      "cut": 1
+    },
+    "behaviour": "wander",
+    "behaviour_radius": 4,
+    "description": "A four-armed cargo frame (a test of four hands)."
   }
 ]

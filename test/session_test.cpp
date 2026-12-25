@@ -207,6 +207,13 @@ doors_on_every_storey()
         num("terrain", "universe.colony:door.wood"));
     const ActionInfo *close = action("close");
     CHECK(close != nullptr);
+    // The pipe in one hand, so no door shifts it from both
+    // and runs a turn into debt (items.md version 2, section
+    // 6): this test is about storeys.
+    if (const Handle pipe = g.wielded(pc))
+    {
+        g.store.get<Item>(pipe)->second = 255;
+    }
     for (const std::int8_t z : {std::int8_t{0}, std::int8_t{1}, std::int8_t{2}})
     {
         CHECK(g.store.move(pc, on_grid(grid, at(10, 6, z)))

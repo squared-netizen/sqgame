@@ -273,21 +273,29 @@ enum class Verb : std::uint8_t
     drive,
     first_aid,
     order,
+    /// items.md version 2: an item to a named pocket or
+    /// hand; a two-handed item back into both hands; a
+    /// sided item to the other side; a loadout switched in
+    move_to,
+    regrip,
+    change_side,
+    switch_loadout,
 };
 
-inline constexpr std::size_t verb_count = 26;
+inline constexpr std::size_t verb_count = 30;
 
 template <>
 struct Names<Verb>
 {
-    static constexpr std::array<std::string_view, 26> all{
+    static constexpr std::array<std::string_view, 30> all{
         "move",      "wait",    "attack", "fire",
         "throw",     "aim",     "reload", "unload",
         "wield",     "unwield", "wear",   "take_off",
         "pick_up",   "drop",    "put",    "take",
         "open",      "close",   "stance", "inspect",
         "peek",      "board",   "leave",  "drive",
-        "first_aid", "order"};
+        "first_aid", "order",   "move_to", "regrip",
+        "change_side", "switch_loadout"};
 };
 
 /// Where an offer comes from (behaviour.md, section 3).

@@ -14,6 +14,7 @@ import sqgame.catalog;
 import sqgame.coords;
 import sqgame.entities;
 import sqgame.game;
+import sqgame.inventory;
 import sqgame.lists;
 import sqgame.map;
 import sqgame.rules;
@@ -102,6 +103,9 @@ struct Harm
     std::int32_t pdc = 0;
     /// taken by worn armour's SDC
     std::int32_t armour = 0;
+    /// taken by what the hit arm held (items.md version 2,
+    /// section 7)
+    std::int32_t held = 0;
     /// a projectile out the other side (amount 0: none)
     Hit exit;
     bool killed = false;
@@ -194,6 +198,10 @@ struct Maneuver
     /// else the first (Jesse, 2026-12-24: the attack window
     /// offers what the being has)
     std::int32_t natural = -1;
+    /// the hand that strikes: what it holds, or its own
+    /// blow (-1: the primary's weapon; Jesse, 2026-12-24:
+    /// "punch and kicks can be combined left + right")
+    std::int32_t hand = -1;
 };
 
 /// What an attack came to.
@@ -245,6 +253,11 @@ smash(
     std::uint32_t grid,
     TileAbs t,
     Maneuver m = {});
+
+/// An item's resistance: its record's and its own (the
+/// armour pane's DR and ER).
+[[nodiscard]] Resistance
+item_resistance(const Game &g, Handle item);
 
 /// A melee attack: with `weapon` in hand, or the body's
 /// first natural attack when none.
@@ -581,8 +594,77 @@ pick_part(Game &g, Handle target)
     return static_cast<std::int32_t>(g.rng.weighted(w));
 }
 
+namespace
+{
+
+Harm
+hit_being_body(
+    Game &g,
+    Handle target,
+    std::int32_t part,
+    Hit hit,
+    HitTier tier,
+    WorldId by);
+
+} // namespace
+
 Harm
 hit_being(
+    Game &g,
+    Handle target,
+    std::int32_t part,
+    Hit hit,
+    HitTier tier,
+    WorldId by)
+{
+    // 0. What the hit arm holds meets it first, by its share
+    // of the part (items.md version 2, section 7; ours: 300
+    // per-mille). Jesse, 2026-12-24: "So the flashlight or
+    // smart phone in an agents offhand can be damaged when
+    // appropriate."
+    std::int32_t on_held = 0;
+    if (!hit.ongoing && part >= 0 && hit.amount > 0)
+    {
+        const Handle item = g.in_hand(target, part);
+        if (item && g.store.get<Resist>(item) != nullptr
+            && !g.store.get<Resist>(item)->broken
+            && static_cast<std::int32_t>(g.rng.below(1000)) < 300)
+        {
+            const std::int32_t before = g.store.get<Resist>(item)->sdc.cur;
+            const Split sp = hit_object(g, item, hit, by);
+            const std::int32_t on = before - g.store.get<Resist>(item)->sdc.cur;
+            on_held += on;
+            std::int32_t through = sp.carry + std::max(0, sp.taken - on);
+            if (sp.effective >= 0 && sp.taken - on <= 0)
+            {
+                through = 0;
+            }
+            hit.amount = through;
+            if (sp.carry > 0)
+            {
+                hit.pv = sp.carry_pv;
+            }
+        }
+    }
+    Harm out;
+    if (hit.amount > 0)
+    {
+        out = hit_being_body(g, target, part, hit, tier, by);
+    }
+    out.held = on_held;
+    // A lost hand drops what it held.
+    if (g.store.alive(target) && g.store.get<Body>(target) != nullptr)
+    {
+        settle_hands(g, target);
+    }
+    return out;
+}
+
+namespace
+{
+
+Harm
+hit_being_body(
     Game &g,
     Handle target,
     std::int32_t part,
@@ -597,13 +679,6 @@ hit_being(
         return out;
     }
     const WorldId whom = g.store.id(target);
-    const BodyPlan *plan = g.plan_of(target);
-    const std::string part_id
-        = plan && part >= 0
-              ? plan->parts[static_cast<std::size_t>(part)]
-                    .id
-              : "";
-
     // 1. Worn armour on the part, outermost first.
     if (!hit.ongoing)
     {
@@ -616,10 +691,9 @@ hit_being(
             }
             const ItemType *t = g.item_of(x.what);
             if (t && t->armour
-                && std::ranges::find(
-                       t->armour->covers,
-                       part_id)
-                       != t->armour->covers.end())
+                && std::ranges::contains(
+                    covered_parts(g, target, x.what),
+                    part))
             {
                 worn.emplace_back(t->armour->layer, x.what);
             }
@@ -803,6 +877,8 @@ hit_being(
     }
     return out;
 }
+
+} // namespace
 
 Split
 hit_object(Game &g, Handle target, Hit hit, WorldId by)
@@ -1408,6 +1484,13 @@ melee_attack(
               spec->specialization)
           + ap->stamina.modifier()
           + condition_term(g, attacker) + spec->accuracy;
+    // The grip and the hand (items.md version 2, section 6):
+    // a weapon's own attack, not a natural one.
+    if (const ItemType *wt = g.item_of(weapon);
+        wt != nullptr && wt->melee && spec == &*wt->melee)
+    {
+        attack += grip_terms(g, attacker, weapon).accuracy;
+    }
     switch (m.kind)
     {
         case ManeuverKind::called:
@@ -1934,7 +2017,15 @@ ranged_attack(
     {
         return out;
     }
-    const RangedSpec &r = *gt->ranged;
+    // The grip and the hand: a rifle in one hand loses
+    // accuracy and range (Jesse, 2026-12-24: "their
+    // effective range drops").
+    RangedSpec r = *gt->ranged;
+    {
+        const GripTerms terms = grip_terms(g, shooter, gun);
+        r.accuracy += terms.accuracy;
+        r.range_increment = std::max(1, r.range_increment - terms.range);
+    }
     const WorldId by = g.store.id(shooter);
     // Component tables are dense: a hit can destroy a
     // component and move another, so look these up anew
@@ -2150,6 +2241,12 @@ ledger(const Game &g, WorldId whom)
         }
     }
     return l;
+}
+
+Resistance
+item_resistance(const Game &g, Handle item)
+{
+    return resistance_of(g, item);
 }
 
 } // namespace sqgame

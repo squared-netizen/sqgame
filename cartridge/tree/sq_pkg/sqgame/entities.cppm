@@ -149,6 +149,75 @@ struct Item
     /// for a gun: the ammunition record loaded (0: none)
     std::uint32_t ammo = 0;
     std::uint8_t grade = 0;
+    /// held in two hands: the second hand's part (the
+    /// first is its Location's slot); 255 when it isn't
+    /// (items.md version 2, section 6)
+    std::uint8_t second = 255;
+};
+
+/// One pocket's rules, the player's own (items.md version
+/// 2, section 4: CDDA's pocket settings, saved with the
+/// item in the world).
+struct PocketRule
+{
+    /// higher fills first when the engine picks
+    std::int32_t priority = 0;
+    /// item record ids or categories: only these go in on
+    /// their own
+    std::vector<std::string> allow;
+    /// item record ids or categories that never go in on
+    /// their own
+    std::vector<std::string> block;
+    /// the engine never fills it on its own
+    bool manual = false;
+
+    friend bool
+    operator==(const PocketRule &, const PocketRule &)
+        = default;
+};
+
+/// An item's pockets' rules, by pocket number.
+struct PocketRules
+{
+    std::vector<PocketRule> pockets;
+};
+
+/// A loadout's hand: what it holds and how.
+struct LoadoutHand
+{
+    WorldId item = 0;
+    /// the hand's part index
+    std::uint8_t hand = 0;
+    /// held in both hands
+    bool both = false;
+};
+
+/// Where an item goes when a loadout is switched in.
+struct LoadoutHome
+{
+    WorldId item = 0;
+    WorldId holder = 0;
+    std::uint8_t pocket = 0;
+};
+
+/// A named set of what the hands hold (items.md version
+/// 2, section 9).
+struct Loadout
+{
+    std::string name;
+    std::vector<LoadoutHand> hands;
+    std::vector<LoadoutHome> put_away;
+};
+
+/// A being's hands: its primary hand, whether both work
+/// as one, its loadouts (items.md version 2, sections 6
+/// and 9).
+struct Hands
+{
+    /// its primary hand's part; -1: its body plan's
+    std::int8_t primary = -1;
+    bool ambidextrous = false;
+    std::vector<Loadout> loadouts;
 };
 
 /// What resists a hit (damage.md, section 3).
@@ -344,6 +413,9 @@ enum class Proficiency : std::uint8_t
 {
     combat_reflexes,
     warning_sensor,
+    /// off-hand weapons: no off-hand penalty (items.md
+    /// version 2, section 6)
+    off_hand,
 };
 
 struct Sheet
@@ -379,6 +451,18 @@ enum class Controller : std::uint8_t
     none,
 };
 
+/// One move of a planned activity: an item to a place,
+/// at its cost (items.md version 2, sections 8 and 9).
+struct PlanStep
+{
+    Verb verb = Verb::wait;
+    WorldId item = 0;
+    Location to;
+    /// held in both hands: the second hand (255: none)
+    std::uint8_t second = 255;
+    std::int32_t cost = 0;
+};
+
 /// An act running past its actor's turn (verbs.md,
 /// section 2).
 struct Activity
@@ -388,6 +472,12 @@ struct Activity
     std::uint8_t part = 0;
     /// action points still to spend
     std::int32_t remaining = 0;
+    /// a planned activity's moves (putting on under an
+    /// outer layer, a loadout's switch), done in order as
+    /// their points are spent
+    std::vector<PlanStep> plan;
+    /// moves of the plan done
+    std::uint8_t done = 0;
 };
 
 struct ActorState
@@ -852,6 +942,8 @@ private:
     using Tables = std::tuple<
         detail::Table<Footprint>,
         detail::Table<Item>,
+        detail::Table<PocketRules>,
+        detail::Table<Hands>,
         detail::Table<Resist>,
         detail::Table<Body>,
         detail::Table<Pools>,
@@ -1238,6 +1330,15 @@ Store::move(Handle h, Location to)
                 [&](const Held &x) { return x.what == h; });
         }
     }
+    // Out of the hands: no second hand (items.md version
+    // 2, section 6).
+    if (to.kind != PlaceKind::wielded)
+    {
+        if (Item *it = get<Item>(h))
+        {
+            it->second = 255;
+        }
+    }
     // Into the new one.
     places_[h.slot] = to;
     if (to.kind == PlaceKind::grid)
@@ -1454,10 +1555,18 @@ enum class Tag : std::uint8_t
     simple_mind = 9,
     mind = 10,
     vehicle = 11,
+    /// version 2: an item held in both hands' second hand
+    grip = 12,
+    pocket_rules = 13,
+    hands = 14,
+    /// an activity's planned moves, after its actor's
+    plan = 15,
 };
 
 constexpr std::uint32_t store_magic = 0x53514554; // "TEQS"
-constexpr std::uint16_t store_version = 1;
+/// 2: grips, pocket rules, hands, planned activities
+/// (items.md version 2); version 1 stores read as they are.
+constexpr std::uint16_t store_version = 2;
 
 } // namespace
 
@@ -1598,6 +1707,54 @@ Store::write() const
             w.u32(x->charges);
             w.u32(x->ammo);
             w.u8(x->grade);
+            if (x->second != 255)
+            {
+                w.u8(static_cast<std::uint8_t>(Tag::grip));
+                w.u8(x->second);
+            }
+        }
+        if (const PocketRules *x = get<PocketRules>(h))
+        {
+            w.u8(static_cast<std::uint8_t>(Tag::pocket_rules));
+            w.u8(static_cast<std::uint8_t>(x->pockets.size()));
+            for (const PocketRule &p : x->pockets)
+            {
+                w.i32(p.priority);
+                w.u8(p.manual ? 1 : 0);
+                for (const auto *list : {&p.allow, &p.block})
+                {
+                    w.u8(static_cast<std::uint8_t>(list->size()));
+                    for (const std::string &e : *list)
+                    {
+                        w.text(e);
+                    }
+                }
+            }
+        }
+        if (const Hands *x = get<Hands>(h))
+        {
+            w.u8(static_cast<std::uint8_t>(Tag::hands));
+            w.i8(x->primary);
+            w.u8(x->ambidextrous ? 1 : 0);
+            w.u8(static_cast<std::uint8_t>(x->loadouts.size()));
+            for (const Loadout &l : x->loadouts)
+            {
+                w.text(l.name);
+                w.u8(static_cast<std::uint8_t>(l.hands.size()));
+                for (const LoadoutHand &e : l.hands)
+                {
+                    w.u64(e.item);
+                    w.u8(e.hand);
+                    w.u8(e.both ? 1 : 0);
+                }
+                w.u8(static_cast<std::uint8_t>(l.put_away.size()));
+                for (const LoadoutHome &e : l.put_away)
+                {
+                    w.u64(e.item);
+                    w.u64(e.holder);
+                    w.u8(e.pocket);
+                }
+            }
         }
         if (const Resist *x = get<Resist>(h))
         {
@@ -1714,6 +1871,21 @@ Store::write() const
             }
             w.u64(x->leader);
             w.u16(x->faction);
+            if (x->activity && !x->activity->plan.empty())
+            {
+                w.u8(static_cast<std::uint8_t>(Tag::plan));
+                w.u8(x->activity->done);
+                w.u8(static_cast<std::uint8_t>(
+                    x->activity->plan.size()));
+                for (const PlanStep &p : x->activity->plan)
+                {
+                    w.u8(static_cast<std::uint8_t>(p.verb));
+                    w.u64(p.item);
+                    put_place(w, p.to);
+                    w.u8(p.second);
+                    w.i32(p.cost);
+                }
+            }
         }
         if (const SimpleMind *x = get<SimpleMind>(h))
         {
@@ -1790,7 +1962,7 @@ Store::read(std::span<const std::byte> bytes)
         return std::unexpected("not an entity store");
     }
     const std::uint16_t version = r.u16();
-    if (version != store_version)
+    if (version < 1 || version > store_version)
     {
         return std::unexpected(
             std::format(
@@ -1841,6 +2013,83 @@ Store::read(std::span<const std::byte> bytes)
                     x.ammo = r.u32();
                     x.grade = r.u8();
                     s.add(h, x);
+                    break;
+                }
+                case Tag::grip:
+                {
+                    const std::uint8_t second = r.u8();
+                    if (Item *x = s.get<Item>(h))
+                    {
+                        x->second = second;
+                    }
+                    break;
+                }
+                case Tag::pocket_rules:
+                {
+                    PocketRules x;
+                    x.pockets.resize(r.u8());
+                    for (PocketRule &p : x.pockets)
+                    {
+                        p.priority = r.i32();
+                        p.manual = r.u8() != 0;
+                        for (auto *list : {&p.allow, &p.block})
+                        {
+                            const std::uint8_t m = r.u8();
+                            for (std::uint8_t e = 0; e < m && r.ok(); ++e)
+                            {
+                                list->push_back(r.text());
+                            }
+                        }
+                    }
+                    s.add(h, std::move(x));
+                    break;
+                }
+                case Tag::hands:
+                {
+                    Hands x;
+                    x.primary = r.i8();
+                    x.ambidextrous = r.u8() != 0;
+                    x.loadouts.resize(r.u8());
+                    for (Loadout &l : x.loadouts)
+                    {
+                        l.name = r.text();
+                        l.hands.resize(r.u8());
+                        for (LoadoutHand &e : l.hands)
+                        {
+                            e.item = r.u64();
+                            e.hand = r.u8();
+                            e.both = r.u8() != 0;
+                        }
+                        l.put_away.resize(r.u8());
+                        for (LoadoutHome &e : l.put_away)
+                        {
+                            e.item = r.u64();
+                            e.holder = r.u64();
+                            e.pocket = r.u8();
+                        }
+                    }
+                    s.add(h, std::move(x));
+                    break;
+                }
+                case Tag::plan:
+                {
+                    ActorState *x = s.get<ActorState>(h);
+                    const std::uint8_t done = r.u8();
+                    const std::uint8_t m = r.u8();
+                    std::vector<PlanStep> plan(m);
+                    for (PlanStep &p : plan)
+                    {
+                        p.verb = static_cast<Verb>(r.u8());
+                        p.item = r.u64();
+                        p.to = get_place(r);
+                        p.second = r.u8();
+                        p.cost = r.i32();
+                    }
+                    if (x != nullptr && x->activity)
+                    {
+                        x->activity->done = done;
+                        x->activity->plan = std::move(plan);
+                    }
                     break;
                 }
                 case Tag::resist:

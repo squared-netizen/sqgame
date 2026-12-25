@@ -474,6 +474,10 @@ items()
     // Reloading moves rounds from an ammo stack, and the
     // gun fires that ammunition's damage.
     begin_turn(g, m);
+    // Somewhere for unloaded rounds to go (items.md version
+    // 2: every item in one place; a pocket, else a hand, else
+    // the ground).
+    static_cast<void>(g.spawn_item(num("item", "bag.small"), held(PlaceKind::worn, me)));
     const Handle gun = g.spawn_item(
         num("item", "pistol.9mm"),
         held(PlaceKind::carried, me));
@@ -545,6 +549,13 @@ items()
     const Handle pipe = g.spawn_item(
         num("item", "pipe"),
         held(PlaceKind::carried, g.store.id(n)));
+    // Version 2: a two-handed item can be held in the
+    // primary alone (two-handed in one), not in both.
+    Act both = a.act(Verb::wield, n, pipe);
+    both.param2 = 2;
+    CHECK(can(g, both).reason == Reason::no_free_hand);
+    CHECK(can(g, a.act(Verb::wield, n, pipe)).ok());
+    g.store.get<Body>(n)->set(3, TissueState::severed);
     CHECK(
         can(g, a.act(Verb::wield, n, pipe)).reason
         == Reason::no_free_hand);

@@ -194,3 +194,16 @@ code editor.
 > Watts and batteries
 
 Option 2: watts, joules, batteries and priority shedding.
+
+## 2026-12-25, 10:14 AM (question C9: cables)
+
+> I was thinking separate. its just tile features added to the floor,
+> wall, or roof section of a tile. Which just means the file. seems an
+> easy flag. A little like minecraft.
+
+## What we took (C9)
+
+- Separate power and data cables on a tile's floor, wall or roof.
+- Points raised: "the file" read as "the tile". The cell has no sections
+  yet; proposed a sparse cable layer instead of using 6 of the cell's 16
+  flag bits.

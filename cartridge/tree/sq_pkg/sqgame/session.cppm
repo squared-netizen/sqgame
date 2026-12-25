@@ -95,7 +95,7 @@ struct Answer
     Reason reason = Reason::none;
     std::int32_t cost = 0;
     /// what the act told (an inspection's description)
-    std::string text;
+    std::string text{};
 };
 
 /// How the attack window lists the player character's

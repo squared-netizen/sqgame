@@ -267,10 +267,11 @@ Extension options:
   editor built inside the machine, and pixel screens with windows, are
   add-ons only if they ever seem necessary. His words: "Lets do engines
   now. The other options will be addons if they ever seem necessary."
-- **C6. Game time at a computer.** Options: (a) using a computer is an
-  activity: each command or save costs turns, cancellable like CDDA's
-  (pick); (b) reading and typing are free, only running and acting cost
-  time; (c) the world pauses while you use it.
+- **C6, settled 9:52 AM**: using a computer is an activity that costs
+  turns. Each command run and each file saved costs turns, sized by the
+  work and charged when it goes through, not per keystroke; it can be
+  cancelled like CDDA's activities, and the world goes on meanwhile. His
+  words: "Activity costs turns".
 - **C7. Player skill against character skill.** Options: (a) the
   character's skill gates breaking in, reading others' code and the
   largest machine they can use; what the player writes is the player's

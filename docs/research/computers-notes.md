@@ -164,3 +164,7 @@ So -2.5 rounds to -3, and 2.5 to 3.
 
 Read as option 1, engine text screens, with squared's text area as the
 code editor.
+
+## 2026-12-25, 9:52 AM (question C6: game time at a computer)
+
+> Activity costs turns

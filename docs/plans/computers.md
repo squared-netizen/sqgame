@@ -208,12 +208,32 @@ Extension options:
   waiting on his confirmation, since elsewhere "pc" means the player
   character. "save what we can" read as memory, files and checkpoints,
   not the paused line itself, which Lua cannot save without option 3.
-- **C3. The budget, and machines outside the bubble.** Each machine gets
-  its CPU's instructions per turn, and all machines together get a fixed
-  slice of the turn on the phone; if the slice runs out, machines run
-  slower, never the bubble. Outside the bubble: (a) machines sleep and
-  timers fire once on return (pick); (b) they run on a background thread
-  at a low rate; (c) they don't exist until seen.
+- **C3, settled 9:34 AM**: machines outside the bubble are scaled like
+  the rest of the simulation (note 28). A lone computer sleeps and catches
+  up when the bubble returns (timers fire once, its grid settles, a long
+  job resumes from its checkpoint). A network is scaled: it stays
+  reachable, so a player character with remote access (a satellite link,
+  for example) can reach the network and request data from its nodes and
+  terminals. Inside the bubble each machine gets its CPU's instructions
+  per turn, and all machines share a fixed slice of the turn; when it runs
+  out machines slow down, never the bubble. Remote requests are answered
+  asynchronously, a turn or more later, so the bubble never waits on a
+  scaled network (ours). His words: "outside the bubble they get scaled
+  like the rest of the sim. If its a lone compter it gets caught up when
+  the reality bubble return. if its a network it gets scaled. So that if
+  the pc has remote access to the network, say through a sat link. they
+  can still access the network and request data, etc from nodes,
+  terminals on the network."
+- **C3b. What runs on a scaled network.** Note 28 says the world must
+  never "simulate detail outside the bubble", and a running Lua program
+  is detail. Options: (a) a scaled network answers from its saved state
+  (files, logs, last device values plus catch-up rules such as battery
+  charge) and its stock services; player programs on it wait until it is
+  back in detail (pick); (b) its programs keep running at a low rate in
+  the aggregate, which breaks note 28's rule; (c) logging in remotely
+  brings the machine you log into to detail as a small bubble of its own,
+  machines only and no tiles, so its programs run while you are
+  connected (costs RAM and a share of the machines' slice).
 - **C4. Numbers inside programs.** Lua 5.4 has integers and floats.
   Options: (a) integers at the edges: anything sent to a device, screen
   or file is an integer, floats stay inside a program (pick); (b)

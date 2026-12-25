@@ -224,16 +224,33 @@ Extension options:
   the pc has remote access to the network, say through a sat link. they
   can still access the network and request data, etc from nodes,
   terminals on the network."
-- **C3b. What runs on a scaled network.** Note 28 says the world must
-  never "simulate detail outside the bubble", and a running Lua program
-  is detail. Options: (a) a scaled network answers from its saved state
-  (files, logs, last device values plus catch-up rules such as battery
-  charge) and its stock services; player programs on it wait until it is
-  back in detail (pick); (b) its programs keep running at a low rate in
-  the aggregate, which breaks note 28's rule; (c) logging in remotely
-  brings the machine you log into to detail as a small bubble of its own,
-  machines only and no tiles, so its programs run while you are
-  connected (costs RAM and a share of the machines' slice).
+- **C3b, settled 9:44 AM**: a scaled network answers from its saved
+  state (files, logs, last device values plus catch-up rules) and its
+  stock services; player programs on it wait until it is back in detail.
+  Added by Jesse: an act taken through a scaled network that affects the
+  rest of the simulation becomes catch-up or drama material. A missile
+  launched from a site outside the bubble at a target in the bubble
+  really fires: it appears in the bubble, and the site has one fewer.
+  Most remote acts need little detail (buying a book off the Net, a map,
+  blueprints, formulas, gear); some are serious enough to earn more
+  simulation time off screen (a nuclear mining charge in a crowded city,
+  firing an orbital defence platform at a monster on the surface,
+  stealing classified research), and must draw an equally dramatic
+  response across scales. His words: "as 1 but actions taken that effect
+  the rest of the sim get added to the catchup or drama material. So
+  launching a missile at an enemy in the local bubble actually fires the
+  missile. It appear in the reality bubble and now there is one less
+  missile at the point outside the bubble. Some event like the missile
+  launch are dramatic and serious enough to warrant more sim time, but
+  its off screen so it can go into some background work. [...] These
+  things should be possible but should also be able to cross scales."
+  Proposed rule in section 9.
+- **C3c. Where the cross-scale rule lives.** The rule in section 9 is not
+  only about computers: a nuclear charge set by hand crosses scales with
+  no computer involved. Options: (a) its own design note, 32, beside notes
+  28 and 31, which this plan points to (pick); (b) inside this plan,
+  limited to acts through computers; (c) as amendments to notes 28 and
+  31.
 - **C4. Numbers inside programs.** Lua 5.4 has integers and floats.
   Options: (a) integers at the edges: anything sent to a device, screen
   or file is an integer, floats stay inside a program (pick); (b)
@@ -278,3 +295,36 @@ Recommendation (ours): two sprints.
 Each sprint gets its specs (device values and networks, power grids,
 the machine sandbox and API, the stock OS) before code, as the other
 sprints do.
+
+## 9. Acts that cross scales (proposal, from C3b)
+
+Ours, built on Jesse's C3b answer and notes 6, 22, 28 and 31.
+
+- **Two directions.** Down: something at a scaled level lands in the
+  bubble (the missile). It is reduced into the bubble at the boundary
+  when it arrives, as an ordinary entity, and the level record it left
+  is debited at the same handover. Up: something done in or from the
+  bubble lands at a scaled level (the nuke, the stolen research, a
+  purchase over the Net). It writes a delta to that level's record and
+  a history event (22).
+- **A weight on every such act.** Each act carries an integer weight from
+  its kind and size (a book bought: trivial; a death: small; a city
+  struck: severe). Trivial and small acts are only deltas to level
+  records, applied at the turn boundary. Above a threshold the act also
+  starts or feeds a response, worked in background time on the Social or
+  Aggregate thread, and it lands only through the handover. The bubble
+  never waits for it.
+- **Who responds.** Dramas are among elites only (note 31), so a severe
+  act splits in two. The elites it touches (the Commander of Colonial
+  Security, the owner of the stolen research) react through dramas,
+  started or fed by the event. Everyone else (a city's people, a
+  faction's mood, prices) reacts through the scaled level's catch-up
+  rules and counts. This is a point to check with Jesse: "drama material"
+  in his words could mean dramas for everyone, which note 31's elite rule
+  does not allow.
+- **Surfacing.** Responses reach the player as note 31 surfaces dramas:
+  news, rumours, arrivals, changed places, a bounty.
+- **Computers' part.** A remote command through a scaled network is one
+  source of such acts. The network's stock services check what the
+  machine could do (a launcher with missiles, a platform with power),
+  then hand the act to this rule.

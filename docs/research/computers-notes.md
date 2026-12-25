@@ -97,3 +97,32 @@ sandboxed Lua, or no code at all:
 - Ambiguity pointed out: "scaled" for a network doesn't say whether its
   programs run. Note 28 forbids detail outside the bubble, and a running
   program is detail. Asked as C3b.
+
+## 2026-12-25, 9:44 AM (question C3b: what runs on a scaled network)
+
+> as 1 but actions taken that effect the rest of the sim get added to the
+> catchup or drama material. So launching a missile at an enemy in the
+> local bubble actually fires the missile. It appear in the reality bubble
+> and now there is one less missile at the point outside the bubble.
+>
+> Some event like the missile launch are dramatic and serious enough to
+> warrant more sim time, but its off screen so it can go into some
+> background work. What do you think? for the most part i see only bying a
+> book of the Net or a map, or blueprints or formulas, gear, etc. Thibgs
+> that dont need a lot of detail. But what if the pc detonates a nuclear
+> mining charge in a crowded city? that has to illicit a equally dramatic
+> response. What if the pc hacks into the orbital defense platforms an
+> fires on a monster on the surface? or steals Classified research data.
+> These things should be possible but should also be able to cross scales.
+
+## What we took (C3b)
+
+- Option 1 (saved state and stock services), plus a rule for acts that
+  cross scales: proposed in the plan's section 9, with a weight per act;
+  light acts are level-record deltas, severe ones earn background
+  simulation.
+- Point raised: dramas are elite-only (note 31), so "drama material" for
+  a city's response is read as elites through dramas and everyone else
+  through the scaled level's catch-up.
+- The rule reaches beyond computers (a nuclear charge needs none), so
+  where it lives is asked as C3c.

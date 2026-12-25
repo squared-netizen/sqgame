@@ -257,8 +257,8 @@ Extension options:
   engine one rounding rule, floor, for integer division, because
   coordinates need -1 / 16 to be -1. So the game now has two rules: floor
   for integer division, 4/5 for turning a program's decimal into a whole
-  number. Negative halves are asked: until he answers, -2.5 becomes -3
-  (away from zero, the usual 4/5 reading).
+  number. Negative halves, settled 9:49 AM: away from zero, so -2.5
+  becomes -3 and 2.5 becomes 3 (his words: "Away from zero").
 - **C5. Who draws the screens and the editor.** Options: (a) the engine
   shows a screen of text cells the program writes, and the code editor
   is a squared text area for readability on a phone (pick); (b)

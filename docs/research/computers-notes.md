@@ -150,3 +150,9 @@ reading of "drama material" is still waiting on him.
   integer division, so the game now has two rules. Negative halves asked;
   -2.5 to -3 until he answers.
 - Note 32: serious and severe acts can make new elites.
+
+## 2026-12-25, 9:49 AM (negative halves in 4/5 rounding)
+
+> Away from zero
+
+So -2.5 rounds to -3, and 2.5 to 3.

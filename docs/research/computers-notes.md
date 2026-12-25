@@ -57,3 +57,26 @@ sandboxed Lua, or no code at all:
   (the engine, or programs inside the machine), and "a little" does not
   say how deep the electrical model goes; both are questions in the
   plan.
+
+## 2026-12-25, 9:29 AM (question C2: how programs run, what a save keeps)
+
+> I like 2 becuase long activities are a thing in this game. Even though
+> a turn is 1 sec a pc or agent can spend min or hours doing a task. If
+> the player shuts the game down mid run and they lose work thats their
+> problem. The app has a shutdown sequence for a reason. As to a save
+> while a program is running, such as a port scanner or turret defense
+> program, we save what we can, so progress on a necessarily long op isnt
+> lost, and doesnt have to start over. However, i dobt think it
+> unreasonable to require pc's to deal with their own state. What do you
+> think, am i making sense.
+
+## What we took (C2)
+
+- Long jobs that pause at their budget and resume next turn (option 2).
+- A save keeps memory, files and `checkpoint()` progress; a job restarts
+  from the top after a load and resumes from its checkpoint.
+- A hard kill loses unsaved work; the shutdown sequence saves.
+- Ambiguity pointed out: "pc's" is read as the in-game computers, though
+  in his other notes "pc" means the player character. Waiting on his
+  confirmation. "save what we can" is read as everything but the paused
+  line, which Lua can't save.

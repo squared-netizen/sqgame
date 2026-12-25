@@ -187,14 +187,27 @@ Extension options:
 - **C1, settled 9:14 AM**: "actual programming" is a sandboxed Lua, the
   emulated CPU later. His words: "A sandboxed lua. We can always add the
   "real" deal later."
-- **C2. How a program runs, and what a save keeps.** Lua cannot save a
-  program that is halfway through running without a serializer we would
-  write ourselves. Options: (a) event handlers only: each run ends inside
-  its budget; a `memory` table and files survive saves (Stormworks,
-  Space Engineers); (b) long jobs too: a job pauses at its budget and
-  goes on next turn, like a slow CPU, but after a load it starts again
-  from the top with its memory kept; (c) save everything, by writing our
-  own Lua state serializer (most work, most RAM). Pick: (b).
+- **C2, settled 9:29 AM**: long jobs. Each program runs as a coroutine;
+  when it uses up its budget it pauses and carries on from the same line
+  next turn; handlers ("on turn", "on signal", "on key") are short jobs.
+  A save keeps what Lua lets us keep: the machine's memory table, its
+  files, and the progress a program writes with `checkpoint()`. After a
+  load a job starts again from the top and reads its checkpoint, so a long
+  job (a port scanner, a turret defence program) picks up where it last
+  checkpointed, not from nothing. The app's shutdown sequence saves like
+  any save; a hard kill loses what was not saved. His words: "I like 2
+  becuase long activities are a thing in this game. Even though a turn is
+  1 sec a pc or agent can spend min or hours doing a task. If the player
+  shuts the game down mid run and they lose work thats their problem. The
+  app has a shutdown sequence for a reason. As to a save while a program
+  is running, such as a port scanner or turret defense program, we save
+  what we can, so progress on a necessarily long op isnt lost, and doesnt
+  have to start over. However, i dobt think it unreasonable to require
+  pc's to deal with their own state." Read as: "pc's" are the in-game
+  computers (their programs keep their own state through checkpoints);
+  waiting on his confirmation, since elsewhere "pc" means the player
+  character. "save what we can" read as memory, files and checkpoints,
+  not the paused line itself, which Lua cannot save without option 3.
 - **C3. The budget, and machines outside the bubble.** Each machine gets
   its CPU's instructions per turn, and all machines together get a fixed
   slice of the turn on the phone; if the slice runs out, machines run

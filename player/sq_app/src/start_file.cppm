@@ -50,6 +50,10 @@ struct TestStart
     bool save = false;
     std::uint16_t bridge_port = 0;
     std::string bridge_secret;
+    /// the folder of the game's own assets (the debug build's
+    /// staged ones, build/debug-assets), absolute; empty: none
+    /// named, and the play window reads the host APK's
+    std::string assets;
 };
 
 /// The powers a start can turn on (test-play.md, section 6).
@@ -276,6 +280,16 @@ read_start_file(std::string_view text)
         return std::unexpected("bridge: secret is 16 to 64 letters and digits");
     }
     out.bridge_secret = *secret->string_if();
+    // assets (optional)
+    if (const JsonValue *assets = field("assets"); assets != nullptr)
+    {
+        if (assets->string_if() == nullptr || assets->string_if()->empty()
+            || assets->string_if()->front() != '/')
+        {
+            return std::unexpected("assets: not an absolute path");
+        }
+        out.assets = *assets->string_if();
+    }
     return out;
 }
 

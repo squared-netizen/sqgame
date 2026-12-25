@@ -270,6 +270,8 @@ struct Library
 {
     std::string path;
     std::vector<std::string> build;
+    /// the game's own assets, a folder; empty: none
+    std::string assets;
 };
 
 std::expected<Library, std::string>
@@ -286,6 +288,10 @@ library_for(const Context &c)
         // built first when a source is newer.
         Library l;
         l.path = (player / "build" / "debug" / "libsqgame-play.so").string();
+        // What the debug build staged for its APK, the dev art among it
+        // (player/build.lua): the play window reads the game's assets
+        // from here, as sqIDE's APK is not the game's.
+        l.assets = (player / "build" / "debug-assets").string();
         const bool there = std::filesystem::exists(l.path, ec);
         bool stale = !there;
         if (there)
@@ -294,6 +300,14 @@ library_for(const Context &c)
             for (const char *dir : {"player/sq_app", "player/sq_android", "cartridge/tree/sq_pkg"})
             {
                 stale = stale || newest_under(c.workspace / dir) > built;
+            }
+            // The assets the build stages, the dev art `sqmake dev-tiles`
+            // makes among them: newer than what is staged means a build
+            // (which stages them, even when the library is up to date).
+            const auto staged = newest_under(l.assets);
+            for (const char *dir : {"player/sq_app/assets", "player/console-fonts", "dev/tiles"})
+            {
+                stale = stale || newest_under(c.workspace / dir) > staged;
             }
         }
         if (stale && flag_at(c.settings, "build_first", true))
@@ -318,7 +332,11 @@ library_for(const Context &c)
         return std::unexpected("the game library is not installed (" + installed.string() +
                                "): pkg install sqgame");
     }
-    return Library{installed.string(), {}};
+    // An installed library's assets beside it in the prefix, if any.
+    const std::filesystem::path assets =
+        std::filesystem::path(prefix != nullptr ? prefix : "") / "share" / "sqgame" / "assets";
+    return Library{installed.string(), {},
+                   std::filesystem::is_directory(assets, ec) ? assets.string() : std::string()};
 }
 
 JsonValue
@@ -387,6 +405,10 @@ run(const Context &c, const JsonValue *args, bool here)
         }
     }
     start.emplace("library", text(library->path));
+    if (!library->assets.empty())
+    {
+        start.emplace("assets", text(library->assets));
+    }
     start.emplace("cartridges", JsonValue(std::move(cartridges)));
     start.emplace("character", text("campaign"));
     start.emplace("powers", JsonValue(std::move(powers)));

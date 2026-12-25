@@ -502,6 +502,9 @@ struct TestPlay {
     std::array<char, 512> root{};
     std::uint16_t port{0};
     std::array<char, 65> secret{};
+    /// The game's own assets, a folder (the start file's): the process's
+    /// APK is sqIDE's, so the game's are read from there. Empty: none named.
+    std::array<char, 512> assets{};
 };
 TestPlay test_play;
 
@@ -537,7 +540,8 @@ sq::files::AndroidStorageRoots storage_roots(const android_app* native) {
         .local_root = private_root(activity) != nullptr
                           ? private_root(activity) : "",
         .external_root = activity->externalDataPath != nullptr
-                             ? activity->externalDataPath : ""};
+                             ? activity->externalDataPath : "",
+        .assets_root = test_play.active ? test_play.assets.data() : ""};
 }
 
 // ---------------------------------------------------------------------------
@@ -2529,6 +2533,8 @@ void play_on_create(void* activity_pointer, const void* saved_state,
         test_play.port = read->bridge_port;
         std::snprintf(test_play.secret.data(), test_play.secret.size(), "%s",
                       read->bridge_secret.c_str());
+        std::snprintf(test_play.assets.data(), test_play.assets.size(), "%s",
+                      read->assets.c_str());
     } else {
         // The game says why on its own screen (the model reads it again).
         __android_log_print(ANDROID_LOG_WARN, kTag, "test play: %s", read.error().c_str());

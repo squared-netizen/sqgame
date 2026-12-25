@@ -177,6 +177,7 @@ main()
         const JsonValue &start = *result.find("start");
         CHECK(str(start.find("start")) == "campaign");
         CHECK(str(start.find("library")) == (ws / "player/build/debug/libsqgame-play.so").string());
+        CHECK(str(start.find("assets")) == (ws / "player/build/debug-assets").string());
         CHECK(start.find("build") == nullptr);
         const auto &carts = *start.find("cartridges")->array_if();
         CHECK_EQ(carts.size(), std::size_t{2});
@@ -219,6 +220,27 @@ main()
     {
         const JsonValue *build = building.find("result")->find("start")->find("build");
         CHECK(build != nullptr && build->find("argv") != nullptr);
+    }
+    // Dev art newer than what the build staged: built first (the build
+    // stages it), though the library is newer than its sources.
+    {
+        const auto art = workspace(true);
+        const auto lib = art / "player" / "build" / "debug" / "libsqgame-play.so";
+        std::filesystem::create_directories(art / "player" / "build" / "debug-assets");
+        std::ofstream(art / "player" / "build" / "debug-assets" / "a.txt") << "staged\n";
+        std::filesystem::last_write_time(art / "player" / "build" / "debug-assets" / "a.txt",
+                                         std::filesystem::last_write_time(lib));
+        std::filesystem::create_directories(art / "dev" / "tiles" / "ultica");
+        std::ofstream(art / "dev" / "tiles" / "ultica" / "tileset.json") << "{}\n";
+        std::filesystem::last_write_time(art / "dev" / "tiles" / "ultica" / "tileset.json",
+                                         std::filesystem::last_write_time(lib) + std::chrono::seconds{5});
+        const JsonValue r = tool::handle(request(
+            "run", {}, {{"workspace", JsonValue(art.string())}, {"data", JsonValue(data.string())}}));
+        CHECK(is_ok(r));
+        if (is_ok(r))
+        {
+            CHECK(r.find("result")->find("start")->find("build") != nullptr);
+        }
     }
     // Build first off, and nothing built: said.
     const JsonValue unbuilt = tool::handle(request(

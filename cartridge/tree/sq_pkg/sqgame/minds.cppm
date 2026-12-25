@@ -489,6 +489,28 @@ think(Game &g, Handle agent)
         return out;
     }
     perceive(g, agent);
+    // A two-handed item left in one hand (a door opened
+    // with a rifle): back into both when it next has points
+    // (items.md version 2, section 6).
+    for (const Held &x : g.store.held_by(agent))
+    {
+        const ItemType *t = g.item_of(x.what);
+        const Item *i = g.store.get<Item>(x.what);
+        if (x.how == PlaceKind::wielded && t && t->hands >= 2 && i && i->second == 255)
+        {
+            Act a;
+            a.verb = Verb::regrip;
+            a.actor = g.store.id(agent);
+            a.target = g.store.id(x.what);
+            if (can(g, a).ok())
+            {
+                g.note(Event{0, EventKind::decided, a.actor, a.target,
+                             static_cast<std::int32_t>(a.verb), 0, PoolHit::none, -1, "regrip"});
+                out.act = a;
+                return out;
+            }
+        }
+    }
     const auto seen_hostiles
         = hostiles_known(g, agent, true);
     const auto known_hostiles

@@ -218,6 +218,22 @@
         {
           "item": "universe.colony:bag.small",
           "place": "worn"
+        },
+        {
+          "item": "universe.colony:trousers.cargo",
+          "place": "worn"
+        },
+        {
+          "item": "universe.colony:belt.tool",
+          "place": "worn"
+        },
+        {
+          "item": "universe.colony:flashlight",
+          "place": "carried"
+        },
+        {
+          "item": "universe.colony:phone",
+          "place": "carried"
         }
       ]
     },
@@ -290,6 +306,62 @@
           -2
         ],
         "count": 3
+      },
+      {
+        "item": "universe.colony:shirt",
+        "at": [
+          12,
+          4,
+          0
+        ]
+      },
+      {
+        "item": "universe.colony:watch",
+        "at": [
+          12,
+          4,
+          0
+        ]
+      },
+      {
+        "item": "universe.colony:backpack",
+        "at": [
+          12,
+          4,
+          0
+        ]
+      },
+      {
+        "item": "universe.colony:suit.riot",
+        "at": [
+          12,
+          4,
+          0
+        ]
+      },
+      {
+        "item": "universe.colony:can.beans",
+        "at": [
+          12,
+          4,
+          0
+        ]
+      },
+      {
+        "item": "universe.colony:dagger.parrying",
+        "at": [
+          12,
+          4,
+          0
+        ]
+      },
+      {
+        "item": "universe.colony:pipe.short",
+        "at": [
+          12,
+          4,
+          0
+        ]
       }
     ]
   }

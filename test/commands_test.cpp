@@ -86,11 +86,12 @@ every_command()
     CHECK(!run(r, *s, "spawn").ok);
     CHECK(!run(r, *s, "spawn hound many").ok);
     // give
+    // It goes where it fits: a pocket (items.md version 2).
     const std::size_t things
-        = g.store.held_by(s->player()).size();
+        = possessions(g, s->player()).size();
     CHECK(run(r, *s, "give knife.combat").ok);
     CHECK_EQ(
-        g.store.held_by(s->player()).size() + 0,
+        possessions(g, s->player()).size() + 0,
         things + 1);
     CHECK(!run(r, *s, "give nothing.such").ok);
     // teleport

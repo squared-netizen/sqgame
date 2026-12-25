@@ -22,6 +22,7 @@ import sqgame.catalog;
 import sqgame.coords;
 import sqgame.entities;
 import sqgame.game;
+import sqgame.inventory;
 import sqgame.lists;
 import sqgame.map;
 import sqgame.memory;
@@ -852,10 +853,14 @@ debug_commands()
                                : 1);
                 const Handle it = g.spawn_item(
                     v[0].record,
-                    held(
-                        PlaceKind::carried,
-                        g.store.id(who)),
+                    g.store.place(g.store.outermost(who)),
                     n);
+                // Where it fits (items.md version 2: every
+                // item in one place), else at their feet.
+                if (const auto to = stow_spot(g, who, it))
+                {
+                    g.store.move(it, to->to);
+                }
                 ctx.say(
                     std::format(
                         "gave {} {} (#{})",

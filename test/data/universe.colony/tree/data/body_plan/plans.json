@@ -92,7 +92,8 @@
             "material": "bone",
             "thickness_mm": 20
           }
-        ]
+        ],
+        "pair": "arm.right"
       },
       {
         "id": "arm.right",
@@ -118,7 +119,8 @@
             "material": "bone",
             "thickness_mm": 20
           }
-        ]
+        ],
+        "pair": "arm.left"
       },
       {
         "id": "leg.left",
@@ -143,7 +145,8 @@
             "material": "bone",
             "thickness_mm": 25
           }
-        ]
+        ],
+        "pair": "leg.right"
       },
       {
         "id": "leg.right",
@@ -168,9 +171,11 @@
             "material": "bone",
             "thickness_mm": 25
           }
-        ]
+        ],
+        "pair": "leg.left"
       }
-    ]
+    ],
+    "primary": "arm.right"
   },
   {
     "kind": "body_plan",
@@ -265,7 +270,8 @@
             "material": "bone",
             "thickness_mm": 15
           }
-        ]
+        ],
+        "pair": "leg.front.right"
       },
       {
         "id": "leg.front.right",
@@ -290,7 +296,8 @@
             "material": "bone",
             "thickness_mm": 15
           }
-        ]
+        ],
+        "pair": "leg.front.left"
       },
       {
         "id": "leg.hind.left",
@@ -315,7 +322,8 @@
             "material": "bone",
             "thickness_mm": 15
           }
-        ]
+        ],
+        "pair": "leg.hind.right"
       },
       {
         "id": "leg.hind.right",
@@ -340,7 +348,8 @@
             "material": "bone",
             "thickness_mm": 15
           }
-        ]
+        ],
+        "pair": "leg.hind.left"
       }
     ]
   },
@@ -388,5 +397,103 @@
         ]
       }
     ]
+  },
+  {
+    "kind": "body_plan",
+    "id": "construct.loader",
+    "name": "four-armed loader frame",
+    "parts": [
+      {
+        "id": "chassis",
+        "size": 800,
+        "vital": true,
+        "functions": [
+          "see",
+          "think",
+          "walk"
+        ],
+        "layers": [
+          {
+            "layer": "skin",
+            "material": "polymer",
+            "thickness_mm": 5
+          },
+          {
+            "layer": "organs",
+            "material": "steel",
+            "thickness_mm": 20
+          }
+        ]
+      },
+      {
+        "id": "arm.upper.left",
+        "attached_to": "chassis",
+        "size": 50,
+        "functions": [
+          "manipulate",
+          "grip"
+        ],
+        "layers": [
+          {
+            "layer": "bone",
+            "material": "steel",
+            "thickness_mm": 10
+          }
+        ],
+        "pair": "arm.upper.right"
+      },
+      {
+        "id": "arm.upper.right",
+        "attached_to": "chassis",
+        "size": 50,
+        "functions": [
+          "manipulate",
+          "grip"
+        ],
+        "layers": [
+          {
+            "layer": "bone",
+            "material": "steel",
+            "thickness_mm": 10
+          }
+        ],
+        "pair": "arm.upper.left"
+      },
+      {
+        "id": "arm.lower.left",
+        "attached_to": "chassis",
+        "size": 50,
+        "functions": [
+          "manipulate",
+          "grip"
+        ],
+        "layers": [
+          {
+            "layer": "bone",
+            "material": "steel",
+            "thickness_mm": 10
+          }
+        ],
+        "pair": "arm.lower.right"
+      },
+      {
+        "id": "arm.lower.right",
+        "attached_to": "chassis",
+        "size": 50,
+        "functions": [
+          "manipulate",
+          "grip"
+        ],
+        "layers": [
+          {
+            "layer": "bone",
+            "material": "steel",
+            "thickness_mm": 10
+          }
+        ],
+        "pair": "arm.lower.left"
+      }
+    ],
+    "primary": "arm.upper.right"
   }
 ]

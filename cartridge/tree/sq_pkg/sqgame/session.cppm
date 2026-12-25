@@ -20,6 +20,7 @@ import sqgame.combat;
 import sqgame.coords;
 import sqgame.entities;
 import sqgame.game;
+import sqgame.inventory;
 import sqgame.lists;
 import sqgame.map;
 import sqgame.memory;
@@ -297,6 +298,15 @@ public:
     std::expected<void, std::string>
     place_player(TileAbs cell);
 
+    /// What loading the save changed (items.md version 2,
+    /// section 12: loose items given one place), a line
+    /// each.
+    [[nodiscard]] const std::vector<std::string> &
+    load_notes() const noexcept
+    {
+        return load_notes_;
+    }
+
     /// Every cell of the site, on each of its storeys, into
     /// the player character's memory (test play's reveal);
     /// how many.
@@ -419,6 +429,7 @@ private:
     Memory memory_;
     SiteBox site_;
     WorldId player_ = 0;
+    std::vector<std::string> load_notes_;
     std::int64_t saved_turn_ = 0;
 
     // The turn in progress.
@@ -931,6 +942,8 @@ Session::start(
     {
         return std::unexpected(pc.error());
     }
+    // A site's "carried" things go where they fit.
+    settle_loose(*s->game_);
     if (!s->game_->store.alive(*pc))
     {
         return std::unexpected(
@@ -1079,6 +1092,9 @@ Session::load(const Catalog &catalog, const Save &save)
         return std::unexpected("entities: " + read.error());
     }
     g.store = std::move(*read);
+    // Version 1's loose items: one place each (items.md
+    // version 2, section 12).
+    settle_loose(g, &s->load_notes_);
     const auto state
         = s->world_.blobs.find("entities/game.bin");
     if (state == s->world_.blobs.end())

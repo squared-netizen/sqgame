@@ -103,17 +103,56 @@ struct ArmourSpec
     std::int32_t encumbrance = 0;
     Resistance resist;
     std::int32_t sdc = 0;
+    /// covers one of a pair of parts (a watch); `covers`
+    /// names the left one (items.md version 2, section 8)
+    bool sided = false;
+    /// action points to put it on and take it off (0: the
+    /// engine's cost from its size, mass and layer)
+    std::int32_t don_ap = 0;
+    std::int32_t doff_ap = 0;
 };
 
 struct PocketSpec
 {
     PocketType type = PocketType::container;
+    /// what the player sees ("left trouser pocket")
+    std::string name;
     std::int64_t max_volume_ml = 0;
     std::int64_t max_weight_g = 0;
     std::int64_t max_length_mm = 0;
     bool rigid = false;
+    bool watertight = false;
+    bool airtight = false;
     std::vector<std::string> ammo_types;
     std::int32_t capacity = 0;
+    /// a holster's or well's limit: only these item
+    /// records (numbers) or categories go in
+    std::vector<std::uint32_t> item_kinds;
+    std::vector<std::string> categories;
+    /// action points to take an item out at best (CDDA's
+    /// `moves`)
+    std::int32_t reach_ap = 50;
+    /// per-mille of the contents' volume that adds to the
+    /// wearer's encumbrance
+    std::int32_t volume_encumbrance = 1000;
+};
+
+/// How an item sits in the hands (items.md version 2,
+/// section 6): `hands`, and the integer terms for the off
+/// hand and for a two-handed item in one hand.
+struct WieldSpec
+{
+    std::int32_t hands = 1;
+    /// a light weapon: a smaller off-hand penalty
+    bool light = false;
+    /// made for the off hand: these cut its penalty
+    std::int32_t off_hand_accuracy = 0;
+    std::int32_t off_hand_ap_pct = 0;
+    /// a two-handed item held in one hand loses these
+    std::int32_t one_hand_accuracy = 2;
+    std::int32_t one_hand_reach = 0;
+    std::int32_t one_hand_range = 0;
+    std::int32_t one_hand_ap = 20;
 };
 
 struct PartSpec
@@ -168,6 +207,11 @@ struct ItemType
     std::optional<ArmourSpec> armour;
     std::vector<PocketSpec> pockets;
     std::int32_t hands = 0;
+    /// the wield role's terms (hands mirrored above)
+    WieldSpec wield;
+    /// what kind of thing it is, for pocket rules
+    /// ("weapon", "ammo", "clothing", ...)
+    std::string category;
     std::optional<PartSpec> part;
     /// its own resistance and SDC: the record's, or its
     /// main material's
@@ -192,6 +236,8 @@ struct BodyPart
     std::uint16_t functions = 0;
     std::vector<LayerSpec> layers;
     bool vital = false;
+    /// its pair (a left arm's right arm), or -1
+    std::int32_t pair = -1;
 
     [[nodiscard]] bool
     does(BodyFunction f) const noexcept
@@ -215,6 +261,8 @@ struct BodyPlan
 {
     std::string id;
     std::vector<BodyPart> parts;
+    /// the primary hand's part, or -1 when it has no hand
+    std::int32_t primary = -1;
 
     /// The index of part `id`, or -1.
     [[nodiscard]] std::int32_t
@@ -253,6 +301,9 @@ struct Species
     std::uint32_t prey = 0;
     std::int32_t flee_below = 0;
     std::vector<Stage> stages;
+    /// both hands work as the primary (items.md version 2,
+    /// section 6)
+    bool ambidextrous = false;
 };
 
 struct SkillInfo
@@ -901,6 +952,64 @@ Catalog::of(const Content &content)
                     "part sizes add up to {}, not 1000",
                     total));
         }
+        // Pairs and the primary hand (items.md version 2,
+        // sections 6 and 8): named after every part is in.
+        std::size_t k = 0;
+        for (const JsonValue &j :
+             arr_of(&r.fields, "parts"))
+        {
+            const std::string pair = str_of(&j, "pair");
+            if (!pair.empty() && k < p.parts.size())
+            {
+                p.parts[k].pair = p.part(pair);
+                if (p.parts[k].pair < 0)
+                {
+                    problem(
+                        r,
+                        "part " + p.parts[k].id
+                            + " pairs with " + pair
+                            + ", which is missing");
+                }
+            }
+            ++k;
+        }
+        const std::string primary
+            = str_of(&r.fields, "primary");
+        if (!primary.empty())
+        {
+            p.primary = p.part(primary);
+            if (p.primary < 0
+                || !p.parts[static_cast<std::size_t>(
+                              p.primary)]
+                        .does(BodyFunction::manipulate))
+            {
+                problem(
+                    r,
+                    "primary " + primary
+                        + " is not a hand of the plan");
+                p.primary = -1;
+            }
+        }
+        if (p.primary < 0)
+        {
+            // Ours: the right arm, else the first hand.
+            const std::int32_t right = p.part("arm.right");
+            if (right >= 0
+                && p.parts[static_cast<std::size_t>(right)]
+                       .does(BodyFunction::manipulate))
+            {
+                p.primary = right;
+            }
+            for (std::size_t i = 0;
+                 p.primary < 0 && i < p.parts.size();
+                 ++i)
+            {
+                if (p.parts[i].does(BodyFunction::manipulate))
+                {
+                    p.primary = static_cast<std::int32_t>(i);
+                }
+            }
+        }
     }
 
     // Species.
@@ -975,6 +1084,8 @@ Catalog::of(const Content &content)
                 = i32(&j, "focus_tolerance", 0);
             s.stages.push_back(std::move(st));
         }
+        s.ambidextrous
+            = bool_of(&r.fields, "ambidextrous", false);
     }
 
     // Items.
@@ -1063,6 +1174,9 @@ Catalog::of(const Content &content)
             s.coverage = i32(a, "coverage", 1000);
             s.encumbrance = i32(a, "encumbrance", 0);
             s.sdc = i32(a, "sdc", 0);
+            s.sided = bool_of(a, "sided", false);
+            s.don_ap = i32(a, "don_ap", 0);
+            s.doff_ap = i32(a, "doff_ap", 0);
             if (has_resist(a))
             {
                 s.resist = resist_of(a);
@@ -1093,18 +1207,86 @@ Catalog::of(const Content &content)
             s.max_length_mm
                 = int_of(&p, "max_length_mm", 0);
             s.rigid = bool_of(&p, "rigid", false);
+            s.watertight = bool_of(&p, "watertight", false);
+            s.airtight = bool_of(&p, "airtight", false);
             for (const JsonValue &a :
                  arr_of(&p, "ammo_types"))
             {
                 s.ammo_types.push_back(*a.string_if());
             }
             s.capacity = i32(&p, "capacity", 0);
+            for (const JsonValue &a :
+                 arr_of(&p, "item_kinds"))
+            {
+                s.item_kinds.push_back(
+                    content.number("item", *a.string_if()));
+            }
+            for (const JsonValue &a :
+                 arr_of(&p, "categories"))
+            {
+                s.categories.push_back(*a.string_if());
+            }
+            // Reach by type, ours (items.md version 2,
+            // section 4): a holster 20, a pocket 50, a
+            // pack's main compartment (10 litres or more)
+            // 100.
+            const std::int32_t reach
+                = s.type == PocketType::holster ? 20
+                  : s.max_volume_ml >= 10000    ? 100
+                                                : 50;
+            s.reach_ap = i32(&p, "reach_ap", 0);
+            if (s.reach_ap == 0)
+            {
+                s.reach_ap = reach;
+            }
+            s.volume_encumbrance = i32(
+                &p,
+                "volume_encumbrance",
+                s.rigid ? 0 : 1000);
+            s.name = str_of(&p, "name");
+            if (s.name.empty())
+            {
+                s.name = s.type == PocketType::holster
+                             ? "holster"
+                         : s.type == PocketType::container
+                             ? "pocket"
+                             : std::string(name_of(s.type));
+            }
             t.pockets.push_back(std::move(s));
         }
         if (const JsonValue *w = r.field("wield");
             w && !w->is_null())
         {
             t.hands = i32(w, "hands", 1);
+            t.wield.hands = t.hands;
+            t.wield.light = bool_of(w, "light", false);
+            if (const JsonValue *o = w->find("off_hand");
+                o && o->object_if() != nullptr)
+            {
+                t.wield.off_hand_accuracy
+                    = i32(o, "accuracy", 0);
+                t.wield.off_hand_ap_pct = i32(o, "ap_pct", 0);
+            }
+            if (const JsonValue *o = w->find("one_hand");
+                o && o->object_if() != nullptr)
+            {
+                t.wield.one_hand_accuracy
+                    = i32(o, "accuracy", 2);
+                t.wield.one_hand_reach = i32(o, "reach", 0);
+                t.wield.one_hand_range = i32(o, "range", 0);
+                t.wield.one_hand_ap = i32(o, "ap", 20);
+            }
+        }
+        t.category = str_of(&r.fields, "category");
+        if (t.category.empty())
+        {
+            // Ours: from its roles.
+            t.category = t.ammo      ? "ammo"
+                         : t.ranged  ? "gun"
+                         : t.melee   ? "weapon"
+                         : t.armour  ? "clothing"
+                         : !t.pockets.empty() ? "container"
+                                              : "other";
         }
         if (const JsonValue *v = r.field("vehicle_part");
             v && !v->is_null())

@@ -16,6 +16,7 @@ import sqgame.combat;
 import sqgame.coords;
 import sqgame.entities;
 import sqgame.game;
+import sqgame.inventory;
 import sqgame.lists;
 import sqgame.map;
 import sqgame.rules;
@@ -54,12 +55,16 @@ enum class Reason : std::uint8_t
     not_beside_corner,
     nothing_to_treat,
     door_closed,
+    nowhere_to_put,
+    needs_primary,
+    not_sided,
+    no_loadout,
 };
 
 template <>
 struct Names<Reason>
 {
-    static constexpr std::array<std::string_view, 26> all{
+    static constexpr std::array<std::string_view, 30> all{
         "",
         "can't act",
         "not enough action points",
@@ -86,6 +91,10 @@ struct Names<Reason>
         "not beside a corner",
         "nothing to treat",
         "the door is closed: open it first",
+        "nowhere to put it",
+        "a two-handed item in one hand: only the primary hand",
+        "not worn on a side",
+        "no such loadout",
     };
 };
 
@@ -195,45 +204,6 @@ refuse(CheckKind k, Reason r)
     return c;
 }
 
-/// Hands it has: parts that manipulate, not severed or
-/// broken.
-std::int32_t
-hands(const Game &g, Handle h)
-{
-    const BodyPlan *plan = g.plan_of(h);
-    const Body *b = g.store.get<Body>(h);
-    if (plan == nullptr || b == nullptr)
-    {
-        return 0;
-    }
-    std::int32_t n = 0;
-    for (std::size_t i = 0; i < plan->parts.size(); ++i)
-    {
-        if (plan->parts[i].does(BodyFunction::manipulate)
-            && !b->is(i, TissueState::severed)
-            && !b->is(i, TissueState::bone_broken))
-        {
-            ++n;
-        }
-    }
-    return n;
-}
-
-std::int32_t
-hands_used(const Game &g, Handle h)
-{
-    std::int32_t n = 0;
-    for (const Held &x : g.store.held_by(h))
-    {
-        if (x.how == PlaceKind::wielded)
-        {
-            const ItemType *t = g.item_of(x.what);
-            n += t ? std::max(1, t->hands) : 1;
-        }
-    }
-    return n;
-}
-
 bool
 holds(const Game &g, Handle actor, Handle item)
 {
@@ -295,64 +265,6 @@ step_points(const Game &g, Handle actor, bool run)
 {
     const Derived d = g.derived(actor);
     return step_cost(d.ap, run ? d.run_mm : d.walk_mm);
-}
-
-/// Things a container holds, and their totals.
-struct Fill
-{
-    std::int64_t volume = 0;
-    std::int64_t weight = 0;
-};
-
-Fill
-fill_of(const Game &g, Handle container)
-{
-    Fill f;
-    for (const Held &x : g.store.held_by(container))
-    {
-        f.volume += g.volume_ml(x.what);
-        f.weight += g.mass_g(x.what);
-    }
-    return f;
-}
-
-/// Room for `item` in some pocket of `container`.
-bool
-room_for(const Game &g, Handle container, Handle item)
-{
-    const ItemType *ct = g.item_of(container);
-    const ItemType *it = g.item_of(item);
-    if (ct == nullptr || it == nullptr
-        || ct->pockets.empty())
-    {
-        return false;
-    }
-    const Fill f = fill_of(g, container);
-    for (const PocketSpec &p : ct->pockets)
-    {
-        if (p.type != PocketType::container)
-        {
-            continue;
-        }
-        if (p.max_length_mm > 0
-            && it->length_mm > p.max_length_mm)
-        {
-            continue;
-        }
-        if (p.max_volume_ml > 0
-            && f.volume + g.volume_ml(item)
-                   > p.max_volume_ml)
-        {
-            continue;
-        }
-        if (p.max_weight_g > 0
-            && f.weight + g.mass_g(item) > p.max_weight_g)
-        {
-            continue;
-        }
-        return true;
-    }
-    return false;
 }
 
 Handle
@@ -651,35 +563,6 @@ with_points(const Game &g, Handle actor, std::int32_t cost,
 namespace
 {
 
-/// Picking an item up, in action points (verbs.md): CDDA's
-/// handling cost (Character::item_handling_cost: a base, its
-/// volume, a hand's encumbrance; Pickup::cost_to_move_item:
-/// more with no free hand) for our one-second turn, with its
-/// mass too. Jesse, 2026-12-24: "picking up an item should
-/// take reasonable time based on its size, weight, and maybe
-/// flags like slippery, extremely small, etc. So picking up a
-/// pipe should take less than turn." Placeholders, as every
-/// cost: a pipe (800 ml, 1.5 kg) is 67.
-[[nodiscard]] std::int32_t
-pick_up_points(const ItemType &t, bool hands_full)
-{
-    std::int32_t p = 20 + static_cast<std::int32_t>(std::min<std::int64_t>(80, t.volume_ml / 25))
-                     + static_cast<std::int32_t>(std::min<std::int64_t>(80, t.mass_g / 100));
-    if (t.slippery)
-    {
-        p *= 2;
-    }
-    if (t.tiny)
-    {
-        p += 20;
-    }
-    if (hands_full)
-    {
-        p += 15;
-    }
-    return p;
-}
-
 /// Putting a piece of armour on, in action points: CDDA's
 /// Character::item_wear_cost (its handling, then by layer:
 /// skin-tight 3/2, outer 2/3, strapped 1/2, then by its
@@ -711,6 +594,469 @@ wear_points(const ItemType &t)
         p = p * std::max(10, t.armour->encumbrance) / 10;
     }
     return p;
+}
+
+/// Putting it on and taking it off: the item's own time
+/// when its record gives one (items.md version 2, section
+/// 8), else the engine's from its size, mass and layer.
+[[nodiscard]] std::int32_t
+don_points(const ItemType &t)
+{
+    return t.armour && t.armour->don_ap > 0 ? t.armour->don_ap : wear_points(t);
+}
+
+[[nodiscard]] std::int32_t
+doff_points(const ItemType &t)
+{
+    return t.armour && t.armour->doff_ap > 0 ? t.armour->doff_ap : wear_points(t) / 2;
+}
+
+/// Ours, placeholders: grasping an item (on top of its
+/// reach), shifting a grip, turning a sided item round.
+constexpr std::int32_t grasp_ap = 25;
+constexpr std::int32_t shift_ap = 10;
+constexpr std::int32_t regrip_ap = 10;
+constexpr std::int32_t change_side_ap = 25;
+
+/// An act that needs a free hand while both hands hold one
+/// two-handed item first shifts it to one hand (items.md
+/// version 2, section 6; Jesse, 2026-12-24: "some items
+/// need to be wielded in two hands, but could be moved to
+/// an offhand while the agents opens a door"). The item to
+/// shift, or none.
+[[nodiscard]] Handle
+shift_for_hand(const Game &g, Handle actor)
+{
+    if (!free_hands(g, actor).empty())
+    {
+        return {};
+    }
+    for (const Held &x : g.store.held_by(actor))
+    {
+        const ItemType *t = g.item_of(x.what);
+        const Item *i = g.store.get<Item>(x.what);
+        if (x.how == PlaceKind::wielded && t && t->hands >= 2 && i && i->second != 255)
+        {
+            return x.what;
+        }
+    }
+    return {};
+}
+
+/// The shift's points on top of an act that can be done:
+/// like a step's, they may run into debt, paid next turn
+/// (ours), so a door still opens in a turn.
+[[nodiscard]] ActCheck
+with_shift(const Game &g, Handle actor, ActCheck c)
+{
+    if (c.ok() && shift_for_hand(g, actor))
+    {
+        c.cost += shift_ap;
+    }
+    return c;
+}
+
+/// Shift it to the hand that works as the primary.
+void
+shift_to_one_hand(Game &g, Handle actor, Handle item)
+{
+    Item *i = g.store.get<Item>(item);
+    if (i == nullptr || i->second == 255)
+    {
+        return;
+    }
+    const std::uint8_t keep
+        = is_primary(g, actor, g.store.place(item).slot) ? g.store.place(item).slot : i->second;
+    g.store.move(item, held(PlaceKind::wielded, g.store.id(actor), keep));
+    g.store.get<Item>(item)->second = 255;
+}
+
+/// Where a wield puts it: a hand, a second hand, its cost.
+struct WieldPlan
+{
+    Reason reason = Reason::none;
+    std::int32_t hand = -1;
+    std::uint8_t second = 255;
+    std::int32_t cost = 0;
+};
+
+/// `want`: the hand (-1: the primary if free, else any);
+/// `grip`: 0 the item's own (both hands for a two-handed
+/// one when two are free), 1 one hand, 2 both hands.
+[[nodiscard]] WieldPlan
+wield_plan(
+    const Game &g,
+    Handle actor,
+    Handle item,
+    std::int32_t want,
+    std::int32_t grip)
+{
+    WieldPlan out;
+    const ItemType *t = g.item_of(item);
+    if (t == nullptr || !holds(g, actor, item))
+    {
+        out.reason = Reason::not_holding;
+        return out;
+    }
+    const std::vector<std::int32_t> hands = g.hand_parts(actor);
+    if (hands.empty())
+    {
+        out.reason = Reason::no_free_hand;
+        return out;
+    }
+    const bool already = g.store.place(item).kind == PlaceKind::wielded
+                         && g.store.place(item).holder == g.store.id(actor);
+    // Free: holds nothing, or holds this item.
+    std::vector<std::int32_t> free;
+    for (const std::int32_t h : hands)
+    {
+        const Handle in = g.in_hand(actor, h);
+        if (!in || in == item)
+        {
+            free.push_back(h);
+        }
+    }
+    std::ranges::stable_sort(free, {}, [&](std::int32_t h) { return is_primary(g, actor, h) ? 0 : 1; });
+    const bool two = t->hands >= 2;
+    if (want >= 0)
+    {
+        if (std::ranges::find(free, want) == free.end())
+        {
+            out.reason = Reason::no_free_hand;
+            return out;
+        }
+        out.hand = want;
+    }
+    else if (!free.empty())
+    {
+        out.hand = free.front();
+    }
+    else
+    {
+        out.reason = Reason::no_free_hand;
+        return out;
+    }
+    const bool both = grip == 2 || (grip == 0 && two);
+    if (both)
+    {
+        for (const std::int32_t h : free)
+        {
+            if (h != out.hand)
+            {
+                out.second = static_cast<std::uint8_t>(h);
+                break;
+            }
+        }
+        if (out.second == 255 && (grip == 2 || !two))
+        {
+            out.reason = Reason::no_free_hand;
+            return out;
+        }
+    }
+    if (two && out.second == 255 && !is_primary(g, actor, out.hand))
+    {
+        // Jesse, 2026-12-24: "be used with only the primary".
+        out.reason = Reason::needs_primary;
+        return out;
+    }
+    out.cost = already ? regrip_ap : reach_out(g, actor, item) + grasp_ap;
+    return out;
+}
+
+/// The moves of putting on `item` on side `side`, with
+/// what is worn over it taken off first and put back on
+/// after (items.md version 2, section 8; Jesse,
+/// 2026-12-24: "Game handles it").
+struct WearPlan
+{
+    Reason reason = Reason::none;
+    std::vector<PlanStep> steps;
+    std::int32_t cost = 0;
+};
+
+/// At the actor's own feet: a layer taken off with nowhere
+/// to put it lies there, and goes back on from there.
+[[nodiscard]] bool
+at_feet(const Game &g, Handle actor, Handle item)
+{
+    const Location &p = g.store.place(item);
+    const Location &me = g.store.place(g.store.outermost(actor));
+    return g.store.alive(item) && p.kind == PlaceKind::grid && me.kind == PlaceKind::grid
+           && p.grid == me.grid && p.cell == me.cell;
+}
+
+[[nodiscard]] WearPlan
+wear_plan(const Game &g, Handle actor, Handle item, std::int32_t side)
+{
+    WearPlan out;
+    const ItemType *t = g.item_of(item);
+    if (t == nullptr || !t->armour || !(holds(g, actor, item) || at_feet(g, actor, item))
+        || g.store.place(item).kind == PlaceKind::worn)
+    {
+        out.reason = Reason::not_holding;
+        return out;
+    }
+    const BodyPlan *plan = g.plan_of(actor);
+    if (side != 0 && !t->armour->sided)
+    {
+        out.reason = Reason::not_sided;
+        return out;
+    }
+    std::vector<std::int32_t> parts;
+    for (const std::string &p : t->armour->covers)
+    {
+        std::int32_t k = plan == nullptr ? -1 : plan->part(p);
+        if (k >= 0 && side == 1)
+        {
+            k = plan->parts[static_cast<std::size_t>(k)].pair;
+        }
+        if (k < 0)
+        {
+            out.reason = Reason::doesnt_fit;
+            return out;
+        }
+        parts.push_back(k);
+    }
+    std::vector<std::pair<WornLayer, Handle>> over;
+    for (const Held &x : g.store.held_by(actor))
+    {
+        const ItemType *o = g.item_of(x.what);
+        if (x.how != PlaceKind::worn || o == nullptr || !o->armour)
+        {
+            continue;
+        }
+        const std::vector<std::int32_t> theirs = covered_parts(g, actor, x.what);
+        const bool shared = std::ranges::any_of(parts, [&](std::int32_t k) { return std::ranges::contains(theirs, k); });
+        if (!shared)
+        {
+            continue;
+        }
+        if (o->armour->layer == t->armour->layer)
+        {
+            out.reason = Reason::layer_taken;
+            return out;
+        }
+        if (o->armour->layer > t->armour->layer)
+        {
+            over.emplace_back(o->armour->layer, x.what);
+        }
+    }
+    // Outermost off first, back on innermost first.
+    std::ranges::sort(over, std::greater<>{}, [](const auto &p) { return p.first; });
+    const WorldId me = g.store.id(actor);
+    out.cost = at_feet(g, actor, item) ? handling_ap(*t, false) : reach_out(g, actor, item);
+    for (const auto &[layer, o] : over)
+    {
+        PlanStep st;
+        st.verb = Verb::take_off;
+        st.item = g.store.id(o);
+        st.cost = doff_points(*g.item_of(o));
+        out.steps.push_back(st);
+    }
+    PlanStep on;
+    on.verb = Verb::wear;
+    on.item = g.store.id(item);
+    on.to = held(PlaceKind::worn, me, static_cast<std::uint8_t>(side));
+    on.cost = don_points(*t) + out.cost;
+    out.steps.push_back(on);
+    for (auto it = over.rbegin(); it != over.rend(); ++it)
+    {
+        PlanStep st;
+        st.verb = Verb::wear;
+        st.item = g.store.id(it->second);
+        st.to = g.store.place(it->second);
+        st.cost = don_points(*g.item_of(it->second));
+        out.steps.push_back(st);
+    }
+    out.cost = 0;
+    for (const PlanStep &st : out.steps)
+    {
+        out.cost += st.cost;
+    }
+    return out;
+}
+
+/// Where a taken-off or put-away item goes: the best
+/// pocket, else a free hand, else the ground (ours).
+[[nodiscard]] Location
+away_place(const Game &g, Handle actor, Handle item)
+{
+    if (const std::optional<Spot> s = stow_spot(g, actor, item))
+    {
+        return s->to;
+    }
+    return g.store.place(g.store.outermost(actor));
+}
+
+/// The moves of a loadout's switch (items.md version 2,
+/// section 9): what the hands hold now and the loadout
+/// doesn't goes away, then each of its items to its hand.
+struct LoadoutPlan
+{
+    Reason reason = Reason::none;
+    std::vector<PlanStep> steps;
+    std::int32_t cost = 0;
+    /// items gone, skipped
+    std::vector<WorldId> missing;
+};
+
+[[nodiscard]] LoadoutPlan
+loadout_plan(const Game &g, Handle actor, std::int32_t index)
+{
+    LoadoutPlan out;
+    const Hands *hs = g.store.get<Hands>(actor);
+    if (hs == nullptr || index < 0 || static_cast<std::size_t>(index) >= hs->loadouts.size())
+    {
+        out.reason = Reason::no_loadout;
+        return out;
+    }
+    const Loadout &l = hs->loadouts[static_cast<std::size_t>(index)];
+    const WorldId me = g.store.id(actor);
+    const auto wanted = [&](WorldId id)
+    { return std::ranges::any_of(l.hands, [&](const LoadoutHand &e) { return e.item == id; }); };
+    for (const Held &x : g.store.held_by(actor))
+    {
+        if (x.how != PlaceKind::wielded || wanted(g.store.id(x.what)))
+        {
+            continue;
+        }
+        PlanStep st;
+        st.verb = Verb::unwield;
+        st.item = g.store.id(x.what);
+        std::optional<Location> to;
+        for (const LoadoutHome &home : l.put_away)
+        {
+            const Handle c = g.store.find(home.holder);
+            if (home.item == st.item && c && fits_pocket(g, c, home.pocket, x.what))
+            {
+                to = held(PlaceKind::carried, home.holder, home.pocket);
+            }
+        }
+        if (!to)
+        {
+            const std::vector<Spot> spots = spots_for(g, actor, x.what, true, false);
+            if (spots.empty())
+            {
+                out.reason = Reason::nowhere_to_put;
+                return out;
+            }
+            to = spots.front().to;
+        }
+        st.to = *to;
+        st.cost = std::max(regrip_ap, reach_in(g, actor, *to));
+        out.steps.push_back(st);
+    }
+    const std::vector<std::int32_t> hands = g.hand_parts(actor);
+    for (const LoadoutHand &e : l.hands)
+    {
+        const Handle it = g.store.find(e.item);
+        if (!it || !holds(g, actor, it) || !std::ranges::contains(hands, e.hand))
+        {
+            out.missing.push_back(e.item);
+            continue;
+        }
+        const Item *i = g.store.get<Item>(it);
+        std::uint8_t second = 255;
+        if (e.both)
+        {
+            for (const std::int32_t h : hands)
+            {
+                if (h != e.hand && !std::ranges::any_of(l.hands, [&](const LoadoutHand &o) { return o.hand == h; }))
+                {
+                    second = static_cast<std::uint8_t>(h);
+                    break;
+                }
+            }
+        }
+        const Location &p = g.store.place(it);
+        if (p.kind == PlaceKind::wielded && p.slot == e.hand && i->second == second)
+        {
+            continue;
+        }
+        PlanStep st;
+        st.verb = Verb::wield;
+        st.item = e.item;
+        st.to = held(PlaceKind::wielded, me, e.hand);
+        st.second = second;
+        st.cost = p.kind == PlaceKind::wielded ? regrip_ap : reach_out(g, actor, it) + grasp_ap;
+        out.steps.push_back(st);
+    }
+    for (const PlanStep &st : out.steps)
+    {
+        out.cost += st.cost;
+    }
+    return out;
+}
+
+/// Do one planned move; false when it can't be done now
+/// (the item gone, its place taken), and it is skipped.
+bool
+apply_step(Game &g, Handle actor, const PlanStep &st)
+{
+    const Handle it = g.store.find(st.item);
+    if (!it || !(holds(g, actor, it) || (st.verb == Verb::wear && at_feet(g, actor, it))))
+    {
+        return false;
+    }
+    switch (st.verb)
+    {
+        case Verb::take_off:
+            g.store.move(it, away_place(g, actor, it));
+            return true;
+        case Verb::wear:
+            g.store.move(it, st.to);
+            return true;
+        case Verb::wield:
+        {
+            const Handle in = g.in_hand(actor, st.to.slot);
+            if (in && in != it)
+            {
+                return false;
+            }
+            g.store.move(it, st.to);
+            if (Item *i = g.store.get<Item>(it))
+            {
+                i->second = st.second;
+            }
+            return true;
+        }
+        default:
+        {
+            if (st.to.kind == PlaceKind::carried)
+            {
+                const Handle c = g.store.find(st.to.holder);
+                if (!c || !fits_pocket(g, c, st.to.slot, it))
+                {
+                    g.store.move(it, away_place(g, actor, it));
+                    return true;
+                }
+            }
+            g.store.move(it, st.to);
+            return true;
+        }
+    }
+}
+
+/// The plan's moves whose points have been spent.
+void
+advance_plan(Game &g, Handle actor, Activity &act)
+{
+    std::int32_t total = 0;
+    for (const PlanStep &st : act.plan)
+    {
+        total += st.cost;
+    }
+    const std::int32_t spent = total - act.remaining;
+    std::int32_t upto = 0;
+    for (std::size_t k = 0; k < act.plan.size(); ++k)
+    {
+        upto += act.plan[k].cost;
+        if (k >= act.done && upto <= spent)
+        {
+            apply_step(g, actor, act.plan[k]);
+            act.done = static_cast<std::uint8_t>(k + 1);
+        }
+    }
 }
 
 } // namespace
@@ -757,7 +1103,11 @@ can(Game &g, const Act &a)
         }
         case Verb::attack:
         {
-            const Handle w = g.wielded(actor);
+            // The striking hand's weapon, or its own blow
+            // (items.md version 2, section 6).
+            const Handle w = a.maneuver.hand >= 0
+                                 ? g.in_hand(actor, a.maneuver.hand)
+                                 : g.wielded(actor);
             const MeleeSpec *m = melee_of(
                 g,
                 actor,
@@ -770,6 +1120,12 @@ can(Game &g, const Act &a)
                     CheckKind::blocked_by_need,
                     Reason::no_weapon);
             }
+            const ItemType *wt = g.item_of(w);
+            const GripTerms terms = wt && wt->melee && m == &*wt->melee
+                                        ? grip_terms(g, actor, w)
+                                        : GripTerms{};
+            const std::int32_t reach = std::max(1, m->reach - terms.reach);
+            const std::int32_t cost = terms.ap(m->ap_cost);
             if (!target || !g.is_living(target))
             {
                 // A smash: an object, or a cell's furniture
@@ -799,13 +1155,13 @@ can(Game &g, const Act &a)
                 if (here.kind != PlaceKind::grid
                     || at.z != here.cell.z
                     || at == here.cell
-                    || Game::steps(at, here.cell) > m->reach)
+                    || Game::steps(at, here.cell) > reach)
                 {
                     return refuse(
                         CheckKind::blocked_by_need,
                         Reason::out_of_reach);
                 }
-                return with_points(g, actor, m->ap_cost);
+                return with_points(g, actor, cost);
             }
             if (g.awareness(actor, target)
                 < Game::Awareness::knows_where)
@@ -814,13 +1170,13 @@ can(Game &g, const Act &a)
                     CheckKind::blocked_by_need,
                     Reason::cant_see_target);
             }
-            if (g.distance(actor, target) > m->reach)
+            if (g.distance(actor, target) > reach)
             {
                 return refuse(
                     CheckKind::blocked_by_need,
                     Reason::out_of_reach);
             }
-            return with_points(g, actor, m->ap_cost);
+            return with_points(g, actor, cost);
         }
         case Verb::fire:
         {
@@ -861,7 +1217,7 @@ can(Game &g, const Act &a)
             return with_points(
                 g,
                 actor,
-                t->ranged->ap_cost * std::max(1, a.param));
+                grip_terms(g, actor, gun).ap(t->ranged->ap_cost) * std::max(1, a.param));
         }
         case Verb::throw_:
         {
@@ -923,8 +1279,9 @@ can(Game &g, const Act &a)
                     Reason::nothing_to_reload);
             }
             bool ammo = false;
-            for (const Held &x : g.store.held_by(actor))
+            for (const auto &[h, depth] : possessions(g, actor))
             {
+                const Held x{h, PlaceKind::carried, 0};
                 const ItemType *at = g.item_of(x.what);
                 ammo = ammo
                        || (at && at->ammo
@@ -954,91 +1311,119 @@ can(Game &g, const Act &a)
         }
         case Verb::wield:
         {
-            const ItemType *t = g.item_of(target);
-            if (t == nullptr || !holds(g, actor, target))
+            // param: the hand + 1 (0: the primary if free);
+            // param2: the grip (0 the item's own, 1 one hand,
+            // 2 both hands).
+            const WieldPlan w = wield_plan(g, actor, target, a.param - 1, a.param2);
+            if (w.reason != Reason::none)
             {
-                return refuse(
-                    CheckKind::blocked_by_need,
-                    Reason::not_holding);
+                return refuse(CheckKind::blocked_by_need, w.reason);
             }
-            if (hands(g, actor) - hands_used(g, actor)
-                < std::max(1, t->hands))
-            {
-                return refuse(
-                    CheckKind::blocked_by_need,
-                    Reason::no_free_hand);
-            }
-            return with_points(g, actor, 50);
+            return with_points(g, actor, w.cost);
         }
         case Verb::unwield:
-            if (!g.wielded(actor))
+        {
+            // Put away: the best pocket (items.md version 2,
+            // section 4), never another hand.
+            const Handle it = target ? target : g.wielded(actor);
+            if (!it || g.store.place(it).kind != PlaceKind::wielded
+                || g.store.place(it).holder != a.actor)
             {
-                return refuse(
-                    CheckKind::blocked_by_need,
-                    Reason::not_holding);
+                return refuse(CheckKind::blocked_by_need, Reason::not_holding);
             }
-            return with_points(g, actor, 25);
+            const std::vector<Spot> spots = spots_for(g, actor, it, true, false);
+            if (spots.empty())
+            {
+                return refuse(CheckKind::blocked_by_need, Reason::nowhere_to_put);
+            }
+            return with_points(g, actor, std::max(regrip_ap, spots.front().reach));
+        }
         case Verb::wear:
         {
-            const ItemType *t = g.item_of(target);
-            if (t == nullptr || !t->armour
-                || !holds(g, actor, target))
+            const WearPlan w = wear_plan(g, actor, target, a.param);
+            if (w.reason != Reason::none)
             {
-                return refuse(
-                    CheckKind::blocked_by_need,
-                    Reason::not_holding);
+                return refuse(CheckKind::blocked_by_need, w.reason);
             }
-            const BodyPlan *plan = g.plan_of(actor);
-            for (const std::string &p : t->armour->covers)
-            {
-                if (plan == nullptr || plan->part(p) < 0)
-                {
-                    return refuse(
-                        CheckKind::blocked_by_need,
-                        Reason::doesnt_fit);
-                }
-            }
-            for (const Held &x : g.store.held_by(actor))
-            {
-                const ItemType *o = g.item_of(x.what);
-                if (x.how == PlaceKind::worn && o
-                    && o->armour
-                    && o->armour->layer == t->armour->layer)
-                {
-                    for (const std::string &p :
-                         t->armour->covers)
-                    {
-                        if (std::ranges::find(
-                                o->armour->covers,
-                                p)
-                            != o->armour->covers.end())
-                        {
-                            return refuse(
-                                CheckKind::blocked_by_need,
-                                Reason::layer_taken);
-                        }
-                    }
-                }
-            }
-            return with_points(g, actor, wear_points(*t));
+            return with_points(g, actor, w.cost);
         }
         case Verb::take_off:
         {
-            const auto held_it = std::ranges::find_if(
-                g.store.held_by(actor),
-                [&](const Held &x)
-                {
-                    return x.what == target
-                           && x.how == PlaceKind::worn;
-                });
-            if (held_it == g.store.held_by(actor).end())
+            if (!target || g.store.place(target).kind != PlaceKind::worn
+                || g.store.place(target).holder != a.actor)
             {
-                return refuse(
-                    CheckKind::blocked_by_need,
-                    Reason::not_holding);
+                return refuse(CheckKind::blocked_by_need, Reason::not_holding);
             }
             const ItemType *t = g.item_of(target);
-            return with_points(g, actor, t ? wear_points(*t) / 2 : 100);
+            const std::optional<Spot> to = stow_spot(g, actor, target);
+            return with_points(g, actor, (t ? doff_points(*t) : 100) + (to ? to->reach : 0));
+        }
+        case Verb::change_side:
+        {
+            const ItemType *t = g.item_of(target);
+            if (!target || g.store.place(target).kind != PlaceKind::worn
+                || g.store.place(target).holder != a.actor || t == nullptr || !t->armour)
+            {
+                return refuse(CheckKind::blocked_by_need, Reason::not_holding);
+            }
+            if (!t->armour->sided)
+            {
+                return refuse(CheckKind::blocked_by_need, Reason::not_sided);
+            }
+            const BodyPlan *plan = g.plan_of(actor);
+            const bool other = g.store.place(target).slot == 0;
+            for (const std::string &c : t->armour->covers)
+            {
+                const std::int32_t k = plan ? plan->part(c) : -1;
+                if (k < 0 || (other && plan->parts[static_cast<std::size_t>(k)].pair < 0))
+                {
+                    return refuse(CheckKind::blocked_by_need, Reason::doesnt_fit);
+                }
+            }
+            return with_points(g, actor, change_side_ap);
+        }
+        case Verb::regrip:
+        {
+            // Into both hands (param2 0 or 2), or down to one
+            // (param2 1).
+            if (!target || g.store.place(target).kind != PlaceKind::wielded
+                || g.store.place(target).holder != a.actor)
+            {
+                return refuse(CheckKind::blocked_by_need, Reason::not_holding);
+            }
+            const Item *i = g.store.get<Item>(target);
+            if (a.param2 == 1)
+            {
+                if (i->second == 255)
+                {
+                    return refuse(CheckKind::blocked_by_need, Reason::not_holding);
+                }
+                const ItemType *t = g.item_of(target);
+                if (t && t->hands >= 2 && !is_primary(g, actor, g.store.place(target).slot)
+                    && !is_primary(g, actor, i->second))
+                {
+                    return refuse(CheckKind::blocked_by_need, Reason::needs_primary);
+                }
+                return with_points(g, actor, regrip_ap);
+            }
+            if (i->second != 255)
+            {
+                return refuse(CheckKind::blocked_by_need, Reason::not_holding);
+            }
+            if (free_hands(g, actor).empty())
+            {
+                return refuse(CheckKind::blocked_by_need, Reason::no_free_hand);
+            }
+            return with_points(g, actor, regrip_ap);
+        }
+        case Verb::switch_loadout:
+        {
+            const LoadoutPlan l = loadout_plan(g, actor, a.param);
+            if (l.reason != Reason::none)
+            {
+                return refuse(CheckKind::blocked_by_need, l.reason);
+            }
+            return with_points(g, actor, std::max(1, l.cost));
         }
         case Verb::pick_up:
         {
@@ -1069,21 +1454,53 @@ can(Game &g, const Act &a)
                     CheckKind::blocked_by_need,
                     Reason::too_heavy);
             }
+            // Where it goes: the pocket named (other, param:
+            // the pocket + 1, 0 the first that fits), else
+            // best fit, else a free hand (items.md version 2,
+            // section 4; Jesse, 2026-12-24: "Best fit").
+            std::int32_t reach = 0;
             if (a.other != 0)
             {
                 const Handle bag = g.store.find(a.other);
-                if (!holds(g, actor, bag)
-                    || !room_for(g, bag, target))
+                const ItemType *bt = g.item_of(bag);
+                std::int32_t pocket = a.param - 1;
+                if (pocket < 0 && bt)
+                {
+                    for (std::size_t k = 0; k < bt->pockets.size() && pocket < 0; ++k)
+                    {
+                        if (fits_pocket(g, bag, static_cast<std::int32_t>(k), target))
+                        {
+                            pocket = static_cast<std::int32_t>(k);
+                        }
+                    }
+                }
+                if (!holds(g, actor, bag) || !fits_pocket(g, bag, pocket, target))
                 {
                     return refuse(
                         CheckKind::blocked_by_need,
                         Reason::pocket_full);
                 }
+                reach = pocket_reach(g, actor, bag, pocket);
             }
-            return with_points(
+            else
+            {
+                const std::optional<Spot> to = stow_spot(g, actor, target);
+                if (!to)
+                {
+                    return refuse(CheckKind::blocked_by_need, Reason::nowhere_to_put);
+                }
+                reach = to->reach;
+            }
+            return with_shift(
                 g,
                 actor,
-                pick_up_points(*g.item_of(target), g.wielded(actor) != Handle{}));
+                // Hands full costs more, unless the shift frees
+                // one (its own points, then).
+                with_points(
+                    g,
+                    actor,
+                    handling_ap(*g.item_of(target), free_hands(g, actor).empty() && !shift_for_hand(g, actor))
+                        + reach));
         }
         case Verb::drop:
             if (!holds(g, actor, target))
@@ -1092,61 +1509,96 @@ can(Game &g, const Act &a)
                     CheckKind::blocked_by_need,
                     Reason::not_holding);
             }
-            return with_points(g, actor, 25);
+            return with_points(g, actor, 25 + reach_out(g, actor, target));
         case Verb::put:
+        case Verb::move_to:
         {
-            const Handle bag = g.store.find(a.other);
-            if (!holds(g, actor, target)
-                || !g.store.alive(bag))
+            // put: into a container (other), pocket param - 1
+            // (0: the first that fits); move_to: to a holder's
+            // pocket or, with param2 1, a hand (param - 1). The
+            // player's own act: limits, not rules.
+            const Handle into = g.store.find(a.other);
+            const bool from_ground
+                = a.verb == Verb::move_to && target
+                  && g.store.place(target).kind == PlaceKind::grid;
+            if (!target || !g.store.alive(into)
+                || (!holds(g, actor, target) && !from_ground))
             {
                 return refuse(
                     CheckKind::blocked_by_need,
                     Reason::not_holding);
             }
-            if (!holds(g, actor, bag)
-                && !(
-                    g.store.place(bag).kind
-                        == PlaceKind::grid
-                    && Game::steps(
-                           g.store.place(bag).cell,
-                           here.cell)
-                           <= 1))
+            std::int32_t extra = 0;
+            if (from_ground)
+            {
+                const Location &tp = g.store.place(target);
+                if (tp.grid != here.grid || tp.cell.z != here.cell.z
+                    || Game::steps(tp.cell, here.cell) > 1)
+                {
+                    return refuse(CheckKind::blocked_by_need, Reason::out_of_reach);
+                }
+                extra = handling_ap(*g.item_of(target), free_hands(g, actor).empty());
+            }
+            if (a.verb == Verb::move_to && a.param2 == 1)
+            {
+                if (into != actor)
+                {
+                    return refuse(CheckKind::blocked_by_need, Reason::out_of_reach);
+                }
+                if (from_ground)
+                {
+                    const std::vector<std::int32_t> f = free_hands(g, actor);
+                    const std::int32_t want = a.param - 1;
+                    if (f.empty() || (want >= 0 && !std::ranges::contains(f, want)))
+                    {
+                        return refuse(CheckKind::blocked_by_need, Reason::no_free_hand);
+                    }
+                    return with_points(g, actor, extra);
+                }
+                const WieldPlan w = wield_plan(g, actor, target, a.param - 1, 1);
+                if (w.reason != Reason::none)
+                {
+                    return refuse(CheckKind::blocked_by_need, w.reason);
+                }
+                return with_points(g, actor, w.cost);
+            }
+            const bool near_bag
+                = holds(g, actor, into)
+                  || (g.store.place(g.store.outermost(into)).kind == PlaceKind::grid
+                      && g.store.place(g.store.outermost(into)).grid == here.grid
+                      && Game::steps(g.store.place(g.store.outermost(into)).cell, here.cell) <= 1);
+            if (!near_bag)
             {
                 return refuse(
                     CheckKind::blocked_by_need,
                     Reason::out_of_reach);
             }
-            if (target == bag)
+            const ItemType *bt = g.item_of(into);
+            if (bt == nullptr || bt->pockets.empty() || target == into)
             {
+                return refuse(CheckKind::blocked_by_need, Reason::doesnt_fit);
+            }
+            std::int32_t pocket = a.param - 1;
+            for (std::size_t k = 0; k < bt->pockets.size() && pocket < 0; ++k)
+            {
+                if (fits_pocket(g, into, static_cast<std::int32_t>(k), target))
+                {
+                    pocket = static_cast<std::int32_t>(k);
+                }
+            }
+            if (pocket < 0)
+            {
+                return refuse(CheckKind::blocked_by_need, Reason::pocket_full);
+            }
+            if (!fits_pocket(g, into, pocket, target))
+            {
+                // A cycle or a limit.
                 return refuse(
                     CheckKind::blocked_by_need,
-                    Reason::doesnt_fit);
+                    pocket_fill(g, into, pocket).items > 0 ? Reason::pocket_full : Reason::doesnt_fit);
             }
-            // No cycles: the bag can't be inside the thing.
-            for (Handle at = bag; g.store.alive(at);)
-            {
-                if (at == target)
-                {
-                    return refuse(
-                        CheckKind::blocked_by_need,
-                        Reason::doesnt_fit);
-                }
-                const Location &p = g.store.place(at);
-                if (p.kind != PlaceKind::carried
-                    && p.kind != PlaceKind::worn
-                    && p.kind != PlaceKind::wielded)
-                {
-                    break;
-                }
-                at = g.store.find(p.holder);
-            }
-            if (!room_for(g, bag, target))
-            {
-                return refuse(
-                    CheckKind::blocked_by_need,
-                    Reason::pocket_full);
-            }
-            return with_points(g, actor, 50);
+            const std::int32_t in = holds(g, actor, into) ? pocket_reach(g, actor, into, pocket) : 25;
+            return with_points(g, actor, extra + reach_out(g, actor, target) + in);
         }
         case Verb::take:
         {
@@ -1160,8 +1612,9 @@ can(Game &g, const Act &a)
             }
             const Handle bag = g.store.find(
                 g.store.place(target).holder);
+            const bool mine = holds(g, actor, bag);
             const bool near
-                = holds(g, actor, bag)
+                = mine
                   || (g.store.place(g.store.outermost(bag))
                               .kind
                           == PlaceKind::grid
@@ -1178,7 +1631,15 @@ can(Game &g, const Act &a)
                     CheckKind::blocked_by_need,
                     Reason::out_of_reach);
             }
-            return with_points(g, actor, 50);
+            // Out to the best pocket that isn't the one it is
+            // in, else a free hand.
+            const std::optional<Spot> to = stow_spot(g, actor, target, g.store.place(target));
+            if (!to)
+            {
+                return refuse(CheckKind::blocked_by_need, Reason::nowhere_to_put);
+            }
+            const std::int32_t out = mine ? reach_out(g, actor, target) : 25;
+            return with_shift(g, actor, with_points(g, actor, out + to->reach));
         }
         case Verb::open:
         case Verb::close:
@@ -1209,7 +1670,8 @@ can(Game &g, const Act &a)
                     CheckKind::blocked_by_need,
                     Reason::someone_in_way);
             }
-            return with_points(g, actor, 100);
+            // A rifle in both hands shifts to one first.
+            return with_shift(g, actor, with_points(g, actor, 100));
         }
         case Verb::stance:
             return with_points(g, actor, 0);
@@ -1377,7 +1839,7 @@ can(Game &g, const Act &a)
                     CheckKind::blocked_by_need,
                     Reason::out_of_reach);
             }
-            if (hands(g, actor) == 0)
+            if (g.hand_parts(actor).empty())
             {
                 return refuse(
                     CheckKind::blocked_by_state,
@@ -1530,7 +1992,7 @@ finish_worn(Game &g, Handle actor, Verb verb, WorldId what)
     const WorldId id = g.store.id(actor);
     g.store.move(
         target,
-        held(verb == Verb::wear ? PlaceKind::worn : PlaceKind::carried, id));
+        verb == Verb::wear ? held(PlaceKind::worn, id) : away_place(g, actor, target));
 }
 
 /// Finish a first aid activity.
@@ -1613,7 +2075,9 @@ submit(Game &g, const Act &a)
     // Putting armour on or off past a turn's points: an
     // activity, done when its points are spent (Jesse,
     // 2026-12-24).
-    const bool long_act = c.activity && (a.verb == Verb::wear || a.verb == Verb::take_off);
+    const bool long_act = c.activity
+                          && (a.verb == Verb::wear || a.verb == Verb::take_off
+                              || a.verb == Verb::switch_loadout);
     // The act's points, whether it succeeds or fails.
     if (a.verb != Verb::first_aid && !long_act)
     {
@@ -1664,6 +2128,10 @@ submit(Game &g, const Act &a)
         case Verb::wait:
             break;
         case Verb::attack:
+        {
+            const Handle weapon = a.maneuver.hand >= 0
+                                      ? g.in_hand(actor, a.maneuver.hand)
+                                      : g.wielded(actor);
             if (!target || !g.is_living(target))
             {
                 const TileAbs at
@@ -1684,7 +2152,7 @@ submit(Game &g, const Act &a)
                 const Smash sm = smash(
                     g,
                     actor,
-                    g.wielded(actor),
+                    weapon,
                     target,
                     here.grid,
                     at,
@@ -1703,11 +2171,12 @@ submit(Game &g, const Act &a)
             r.attacks.push_back(melee_attack(
                 g,
                 actor,
-                g.wielded(actor),
+                weapon,
                 target,
                 a.maneuver));
             r.done = r.attacks.back().tier != HitTier::miss;
             break;
+        }
         case Verb::fire:
             r.attacks = ranged_attack(
                 g,
@@ -1782,10 +2251,18 @@ submit(Game &g, const Act &a)
             // item table swap-removes, so a spent stack's
             // destroy can move the gun's Item.
             Item *gi = g.store.get<Item>(gun);
-            for (const Held &x : std::vector<Held>(
-                     g.store.held_by(actor).begin(),
-                     g.store.held_by(actor).end()))
+            // Ammunition anywhere on the actor, in any pocket.
+            std::vector<Held> stacks;
+            for (const auto &[h, depth] : possessions(g, actor))
             {
+                stacks.push_back(Held{h, PlaceKind::carried, 0});
+            }
+            for (const Held &x : stacks)
+            {
+                if (!g.store.alive(x.what))
+                {
+                    continue;
+                }
                 const ItemType *at = g.item_of(x.what);
                 if (!(at && at->ammo
                       && at->ammo->ammo_type
@@ -1829,63 +2306,192 @@ submit(Game &g, const Act &a)
             // What the gun holds, read before the spawn, which
             // can move the item table under a reference.
             const Item gi = *g.store.get<Item>(gun);
-            g.spawn_item(
-                gi.ammo,
-                held(PlaceKind::carried, a.actor),
-                gi.charges);
+            // The rounds out to a pocket by best fit, else a
+            // hand, else the ground.
+            const Location ground = g.store.place(g.store.outermost(actor));
+            const Handle rounds = g.spawn_item(gi.ammo, ground, gi.charges);
+            g.store.move(rounds, away_place(g, actor, rounds));
             g.store.get<Item>(gun)->charges = 0;
             break;
         }
         case Verb::wield:
-            g.store.move(
-                target,
-                held(PlaceKind::wielded, a.actor));
+        {
+            const WieldPlan w = wield_plan(g, actor, target, a.param - 1, a.param2);
+            g.store.move(target, held(PlaceKind::wielded, a.actor, static_cast<std::uint8_t>(w.hand)));
+            g.store.get<Item>(target)->second = w.second;
             break;
+        }
         case Verb::unwield:
-            g.store.move(
-                g.wielded(actor),
-                held(PlaceKind::carried, a.actor));
+        {
+            const Handle it = target ? target : g.wielded(actor);
+            const std::vector<Spot> spots = spots_for(g, actor, it, true, false);
+            g.store.move(it, spots.front().to);
+            r.text = std::format("You put the {} in {}.", g.item_of(it)->name,
+                                 place_name(g, actor, spots.front().to));
             break;
+        }
+        case Verb::regrip:
+        {
+            Item *i = g.store.get<Item>(target);
+            if (a.param2 == 1)
+            {
+                shift_to_one_hand(g, actor, target);
+            }
+            else
+            {
+                i->second = static_cast<std::uint8_t>(free_hands(g, actor).front());
+            }
+            break;
+        }
+        case Verb::change_side:
+        {
+            Location p = g.store.place(target);
+            p.slot = p.slot == 0 ? 1 : 0;
+            g.store.move(target, p);
+            break;
+        }
         case Verb::wear:
         case Verb::take_off:
+        case Verb::switch_loadout:
+        {
+            // A plan of moves: at once when the points are
+            // there, else an activity done as they are spent.
+            std::vector<PlanStep> plan;
+            if (a.verb == Verb::wear)
+            {
+                plan = wear_plan(g, actor, target, a.param).steps;
+            }
+            else if (a.verb == Verb::take_off)
+            {
+                PlanStep off;
+                off.verb = Verb::take_off;
+                off.item = a.target;
+                off.cost = c.cost;
+                plan.push_back(off);
+            }
+            else
+            {
+                const LoadoutPlan l = loadout_plan(g, actor, a.param);
+                plan = l.steps;
+                for (const WorldId gone : l.missing)
+                {
+                    r.text += std::format("{}#{} is gone: skipped.", r.text.empty() ? "" : " ", gone);
+                }
+            }
             if (long_act)
             {
                 Activity act;
                 act.verb = a.verb;
                 act.target = a.target;
                 act.remaining = c.cost - std::max(0, st->points);
+                act.plan = std::move(plan);
                 st->points = std::min(st->points, 0);
-                st->activity = act;
+                advance_plan(g, actor, act);
+                st->activity = std::move(act);
                 r.done = false;
                 break;
             }
-            finish_worn(g, actor, a.verb, a.target);
+            for (const PlanStep &step : plan)
+            {
+                apply_step(g, actor, step);
+            }
             break;
+        }
         case Verb::pick_up:
-            g.store.move(
-                target,
-                held(
-                    PlaceKind::carried,
-                    a.other != 0 ? a.other : a.actor));
+        {
+            if (const Handle sh = shift_for_hand(g, actor))
+            {
+                shift_to_one_hand(g, actor, sh);
+            }
+            Location to;
+            if (a.other != 0)
+            {
+                const Handle bag = g.store.find(a.other);
+                const ItemType *bt = g.item_of(bag);
+                std::int32_t pocket = a.param - 1;
+                for (std::size_t k = 0; bt && k < bt->pockets.size() && pocket < 0; ++k)
+                {
+                    if (fits_pocket(g, bag, static_cast<std::int32_t>(k), target))
+                    {
+                        pocket = static_cast<std::int32_t>(k);
+                    }
+                }
+                to = held(PlaceKind::carried, a.other, static_cast<std::uint8_t>(pocket));
+            }
+            else
+            {
+                to = stow_spot(g, actor, target)->to;
+            }
+            g.store.move(target, to);
+            r.text = std::format("You put the {} in {}.", g.item_of(target)->name,
+                                 place_name(g, actor, to));
             break;
+        }
         case Verb::drop:
             g.store.move(
                 target,
                 g.store.place(g.store.outermost(actor)));
             break;
         case Verb::put:
-            g.store.move(
-                target,
-                held(PlaceKind::carried, a.other));
+        case Verb::move_to:
+        {
+            const Handle into = g.store.find(a.other);
+            if (a.verb == Verb::move_to && a.param2 == 1)
+            {
+                if (g.store.place(target).kind == PlaceKind::grid)
+                {
+                    const std::vector<std::int32_t> f = free_hands(g, actor);
+                    const std::int32_t hand = a.param > 0 ? a.param - 1 : f.front();
+                    g.store.move(target, held(PlaceKind::wielded, a.actor, static_cast<std::uint8_t>(hand)));
+                }
+                else
+                {
+                    const WieldPlan w = wield_plan(g, actor, target, a.param - 1, 1);
+                    g.store.move(target, held(PlaceKind::wielded, a.actor, static_cast<std::uint8_t>(w.hand)));
+                }
+                r.text = std::format("You hold the {} in {}.", g.item_of(target)->name,
+                                     place_name(g, actor, g.store.place(target)));
+                break;
+            }
+            const ItemType *bt = g.item_of(into);
+            std::int32_t pocket = a.param - 1;
+            for (std::size_t k = 0; k < bt->pockets.size() && pocket < 0; ++k)
+            {
+                if (fits_pocket(g, into, static_cast<std::int32_t>(k), target))
+                {
+                    pocket = static_cast<std::int32_t>(k);
+                }
+            }
+            const Location to = held(PlaceKind::carried, a.other, static_cast<std::uint8_t>(pocket));
+            g.store.move(target, to);
+            r.text = holds(g, actor, into)
+                         ? std::format("You put the {} in {}.", g.item_of(target)->name, place_name(g, actor, to))
+                         : std::format("You put the {} in the {}.", g.item_of(target)->name, bt->name);
             break;
+        }
         case Verb::take:
-            g.store.move(
-                target,
-                held(PlaceKind::carried, a.actor));
+        {
+            if (const Handle sh = shift_for_hand(g, actor))
+            {
+                shift_to_one_hand(g, actor, sh);
+            }
+            const Spot to = *stow_spot(g, actor, target, g.store.place(target));
+            g.store.move(target, to.to);
+            r.text = std::format("You put the {} in {}.", g.item_of(target)->name,
+                                 place_name(g, actor, to.to));
             break;
+        }
         case Verb::open:
         case Verb::close:
         {
+            // A two-handed item in both hands shifts to one,
+            // and stays there until a regrip: a trap that
+            // fires now meets the one-handed grip (Jesse,
+            // 2026-12-24).
+            if (const Handle sh = shift_for_hand(g, actor))
+            {
+                shift_to_one_hand(g, actor, sh);
+            }
             const Cell cell = g.cell(here.grid, a.point);
             const TileResist &t = g.terrain_of(cell);
             g.set_cell(
@@ -2062,7 +2668,21 @@ begin_turn(Game &g, Handle h)
     }
     st->moved_this_turn = false;
     st->reaction_term = 0;
-    if (st->activity)
+    if (st->activity && !st->activity->plan.empty())
+    {
+        // A planned activity: its moves as their points are
+        // spent.
+        Activity &act = *st->activity;
+        const std::int32_t spend = std::min(std::max(0, st->points), act.remaining);
+        act.remaining -= spend;
+        st->points -= spend;
+        advance_plan(g, h, act);
+        if (act.remaining <= 0)
+        {
+            st->activity.reset();
+        }
+    }
+    else if (st->activity)
     {
         Activity &act = *st->activity;
         const std::int32_t spend = std::max(0, st->points);

@@ -644,8 +644,20 @@ make()
                           "vital",
                           boolean(),
                           JsonValue(false),
-                          "a vital strike option")})),
-                 "its parts; sizes add up to 1000")}});
+                          "a vital strike option"),
+                      optional(
+                          "pair",
+                          text(),
+                          JsonValue(""),
+                          "its pair's id (a left arm's right "
+                          "arm), for sided items")})),
+                 "its parts; sizes add up to 1000"),
+             optional(
+                 "primary",
+                 text(),
+                 JsonValue(""),
+                 "the primary hand's part id; empty: the "
+                 "right arm, else the first hand")}});
     k.push_back(
         KindSchema{
             "species",
@@ -778,7 +790,12 @@ make()
                           "shift")})),
                  JsonValue(JsonValue::Array{}),
                  "life stages (attributes.md, section "
-                 "8)")}});
+                 "8)"),
+             optional(
+                 "ambidextrous",
+                 boolean(),
+                 JsonValue(false),
+                 "both hands work as the primary")}});
     k.push_back(
         KindSchema{
             "item",
@@ -816,6 +833,12 @@ make()
                  list(choice({"sensitive", "rigid", "slippery", "tiny"})),
                  JsonValue(JsonValue::Array{}),
                  "the engine's item flags"),
+             optional(
+                 "category",
+                 text(),
+                 JsonValue(""),
+                 "what kind of thing, for pocket rules; "
+                 "empty: from its roles"),
              optional(
                  "melee",
                  melee_type(false),
@@ -924,7 +947,23 @@ make()
                           "sdc",
                           integer(32, false, "point"),
                           JsonValue(std::int64_t{0}),
-                          "its SDC; 0: from materials")}),
+                          "its SDC; 0: from materials"),
+                      optional(
+                          "sided",
+                          boolean(),
+                          JsonValue(false),
+                          "worn on one of a pair of parts; "
+                          "covers names the left"),
+                      optional(
+                          "don_ap",
+                          integer(16, false, "action point"),
+                          JsonValue(std::int64_t{0}),
+                          "to put it on; 0: from its size"),
+                      optional(
+                          "doff_ap",
+                          integer(16, false, "action point"),
+                          JsonValue(std::int64_t{0}),
+                          "to take it off; 0: from its size")}),
                  JsonValue{},
                  "as armour"),
              optional(
@@ -964,16 +1003,102 @@ make()
                           "capacity",
                           integer(16, false, "round"),
                           JsonValue(std::int64_t{0}),
-                          "rounds, for magazines")})),
+                          "rounds, for magazines"),
+                      optional(
+                          "name",
+                          text(),
+                          JsonValue(""),
+                          "what the player sees"),
+                      optional(
+                          "watertight",
+                          boolean(),
+                          JsonValue(false),
+                          "holds liquids"),
+                      optional(
+                          "airtight",
+                          boolean(),
+                          JsonValue(false),
+                          "holds gases"),
+                      optional(
+                          "item_kinds",
+                          list(ref("item")),
+                          JsonValue(JsonValue::Array{}),
+                          "a holster's limit: only these"),
+                      optional(
+                          "categories",
+                          list(text()),
+                          JsonValue(JsonValue::Array{}),
+                          "a holster's limit: only these "
+                          "categories"),
+                      optional(
+                          "reach_ap",
+                          integer(16, false, "action point"),
+                          JsonValue(std::int64_t{0}),
+                          "to take an item out; 0: by type"),
+                      optional(
+                          "volume_encumbrance",
+                          integer(16, false, "per-mille"),
+                          JsonValue{},
+                          "of the contents' volume, as "
+                          "encumbrance")})),
                  JsonValue(JsonValue::Array{}),
                  "its pockets"),
              optional(
                  "wield",
-                 structure({optional(
-                     "hands",
-                     integer(8, false, "hand", 1, 2),
-                     JsonValue(std::int64_t{1}),
-                     "1 or 2")}),
+                 structure(
+                     {optional(
+                          "hands",
+                          integer(8, false, "hand", 1, 2),
+                          JsonValue(std::int64_t{1}),
+                          "1 or 2"),
+                      optional(
+                          "light",
+                          boolean(),
+                          JsonValue(false),
+                          "a light weapon: less off-hand "
+                          "penalty"),
+                      optional(
+                          "off_hand",
+                          structure(
+                              {optional(
+                                   "accuracy",
+                                   integer(8, true, "term"),
+                                   JsonValue(std::int64_t{0}),
+                                   "cuts the off-hand "
+                                   "accuracy penalty"),
+                               optional(
+                                   "ap_pct",
+                                   integer(8, true, "percent"),
+                                   JsonValue(std::int64_t{0}),
+                                   "cuts the off-hand AP "
+                                   "penalty")}),
+                          JsonValue{},
+                          "made for the off hand"),
+                      optional(
+                          "one_hand",
+                          structure(
+                              {optional(
+                                   "accuracy",
+                                   integer(8, false, "term"),
+                                   JsonValue(std::int64_t{2}),
+                                   "lost in one hand"),
+                               optional(
+                                   "reach",
+                                   integer(8, false, "tile"),
+                                   JsonValue(std::int64_t{0}),
+                                   "reach lost"),
+                               optional(
+                                   "range",
+                                   integer(16, false, "tile"),
+                                   JsonValue(std::int64_t{0}),
+                                   "range increment lost"),
+                               optional(
+                                   "ap",
+                                   integer(16, false, "action point"),
+                                   JsonValue(std::int64_t{20}),
+                                   "added")}),
+                          JsonValue{},
+                          "a two-handed item in one hand")}),
                  JsonValue{},
                  "held in hands"),
              optional(

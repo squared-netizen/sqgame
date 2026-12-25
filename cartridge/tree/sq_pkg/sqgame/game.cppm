@@ -263,9 +263,28 @@ public:
     void
     kill(Handle h, WorldId by);
 
-    /// Its weapon in hand (none: unarmed).
+    /// Its weapon in hand (none: unarmed): what its
+    /// primary hand holds, else what any hand holds.
     [[nodiscard]] Handle
     wielded(Handle h) const;
+
+    /// Its hands (items.md version 2, section 6): the
+    /// body plan's parts that manipulate, not severed or
+    /// broken, by part index.
+    [[nodiscard]] std::vector<std::int32_t>
+    hand_parts(Handle h) const;
+
+    /// Its primary hand's part (-1: none).
+    [[nodiscard]] std::int32_t
+    primary_hand(Handle h) const;
+
+    /// Both hands work as the primary.
+    [[nodiscard]] bool
+    ambidextrous(Handle h) const;
+
+    /// What hand `part` holds (in one hand or two).
+    [[nodiscard]] Handle
+    in_hand(Handle h, std::int32_t part) const;
 
     /// Grams it carries, worn and wielded included.
     [[nodiscard]] std::int64_t
@@ -552,6 +571,9 @@ Game::spawn(
     r.extra = sp.natural;
     store.add(h, r);
     store.add(h, Conditions{});
+    Hands hands;
+    hands.ambidextrous = sp.ambidextrous;
+    store.add(h, std::move(hands));
     ActorState a;
     a.budget = d.ap;
     a.points = 0;
@@ -618,7 +640,45 @@ Game::spawn_item(
     f.size = SizeClass::tiny;
     f.blocks = false;
     store.add(h, f);
+    // Into a hand (items.md version 2, section 6): a slot
+    // that is no hand of the holder means the primary, else
+    // a free hand; a two-handed item takes a second free
+    // hand too.
+    std::uint8_t second = 255;
+    if (where.kind == PlaceKind::wielded)
+    {
+        const Handle holder = store.find(where.holder);
+        const std::vector<std::int32_t> hands = hand_parts(holder);
+        std::vector<std::int32_t> free;
+        for (const std::int32_t k : hands)
+        {
+            if (!in_hand(holder, k))
+            {
+                free.push_back(k);
+            }
+        }
+        std::ranges::stable_sort(free, {}, [&](std::int32_t k) { return k == primary_hand(holder) ? 0 : 1; });
+        if (!std::ranges::contains(free, where.slot) && !free.empty())
+        {
+            where.slot = static_cast<std::uint8_t>(free.front());
+        }
+        if (t.hands >= 2)
+        {
+            for (const std::int32_t k : free)
+            {
+                if (k != where.slot)
+                {
+                    second = static_cast<std::uint8_t>(k);
+                    break;
+                }
+            }
+        }
+    }
     store.move(h, where);
+    if (second != 255)
+    {
+        store.get<Item>(h)->second = second;
+    }
     return h;
 }
 
@@ -656,9 +716,84 @@ Game::kill(Handle h, WorldId by)
 Handle
 Game::wielded(Handle h) const
 {
+    const std::int32_t primary = primary_hand(h);
+    Handle any;
     for (const Held &x : store.held_by(h))
     {
         if (x.how == PlaceKind::wielded)
+        {
+            const Item *i = store.get<Item>(x.what);
+            if (x.slot == primary
+                || (i != nullptr && i->second == primary))
+            {
+                return x.what;
+            }
+            if (!any)
+            {
+                any = x.what;
+            }
+        }
+    }
+    return any;
+}
+
+std::vector<std::int32_t>
+Game::hand_parts(Handle h) const
+{
+    std::vector<std::int32_t> out;
+    const BodyPlan *plan = plan_of(h);
+    const Body *b = store.get<Body>(h);
+    if (plan == nullptr || b == nullptr)
+    {
+        return out;
+    }
+    for (std::size_t i = 0; i < plan->parts.size(); ++i)
+    {
+        if (plan->parts[i].does(BodyFunction::manipulate)
+            && !b->is(i, TissueState::severed)
+            && !b->is(i, TissueState::bone_broken))
+        {
+            out.push_back(static_cast<std::int32_t>(i));
+        }
+    }
+    return out;
+}
+
+std::int32_t
+Game::primary_hand(Handle h) const
+{
+    if (const Hands *x = store.get<Hands>(h);
+        x != nullptr && x->primary >= 0)
+    {
+        return x->primary;
+    }
+    const BodyPlan *plan = plan_of(h);
+    return plan != nullptr ? plan->primary : -1;
+}
+
+bool
+Game::ambidextrous(Handle h) const
+{
+    const Hands *x = store.get<Hands>(h);
+    return x != nullptr && x->ambidextrous;
+}
+
+Handle
+Game::in_hand(Handle h, std::int32_t part) const
+{
+    if (part < 0)
+    {
+        return {};
+    }
+    for (const Held &x : store.held_by(h))
+    {
+        if (x.how != PlaceKind::wielded)
+        {
+            continue;
+        }
+        const Item *i = store.get<Item>(x.what);
+        if (x.slot == part
+            || (i != nullptr && i->second == part))
         {
             return x.what;
         }
@@ -704,14 +839,14 @@ Game::volume_ml(Handle item) const
     const Item *i = store.get<Item>(item);
     std::int64_t v
         = t->volume_ml * (t->stack_max > 1 ? i->count : 1);
-    const bool rigid
-        = !t->pockets.empty()
-          && std::ranges::all_of(
-              t->pockets,
-              [](const PocketSpec &p) { return p.rigid; });
-    if (!rigid)
+    // A soft pocket adds its contents' volume, a rigid one
+    // doesn't (items.md, section 4), pocket by pocket.
+    for (const Held &x : store.held_by(item))
     {
-        for (const Held &x : store.held_by(item))
+        const bool rigid
+            = x.slot < t->pockets.size()
+              && t->pockets[x.slot].rigid;
+        if (!rigid)
         {
             v += volume_ml(x.what);
         }

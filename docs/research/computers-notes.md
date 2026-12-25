@@ -126,3 +126,10 @@ sandboxed Lua, or no code at all:
   through the scaled level's catch-up.
 - The rule reaches beyond computers (a nuclear charge needs none), so
   where it lives is asked as C3c.
+
+## 2026-12-25, 9:45 AM (question C3c: where the cross-scale rule lives)
+
+> Its own note 32
+
+Filed as docs/design/32-cross-scale-acts.md, draft. The elites-only
+reading of "drama material" is still waiting on him.

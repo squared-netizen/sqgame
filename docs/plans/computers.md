@@ -245,12 +245,10 @@ Extension options:
   its off screen so it can go into some background work. [...] These
   things should be possible but should also be able to cross scales."
   Proposed rule in section 9.
-- **C3c. Where the cross-scale rule lives.** The rule in section 9 is not
-  only about computers: a nuclear charge set by hand crosses scales with
-  no computer involved. Options: (a) its own design note, 32, beside notes
-  28 and 31, which this plan points to (pick); (b) inside this plan,
-  limited to acts through computers; (c) as amendments to notes 28 and
-  31.
+- **C3c, settled 9:45 AM**: the cross-scale rule is its own design note,
+  [32](../design/32-cross-scale-acts.md). His words: "Its own note 32".
+  Still waiting on him: whether "drama material" means dramas only for
+  the elites an act touches (our reading) or dramas for everyone.
 - **C4. Numbers inside programs.** Lua 5.4 has integers and floats.
   Options: (a) integers at the edges: anything sent to a device, screen
   or file is an integer, floats stay inside a program (pick); (b)
@@ -296,35 +294,8 @@ Each sprint gets its specs (device values and networks, power grids,
 the machine sandbox and API, the stock OS) before code, as the other
 sprints do.
 
-## 9. Acts that cross scales (proposal, from C3b)
+## 9. Acts that cross scales
 
-Ours, built on Jesse's C3b answer and notes 6, 22, 28 and 31.
-
-- **Two directions.** Down: something at a scaled level lands in the
-  bubble (the missile). It is reduced into the bubble at the boundary
-  when it arrives, as an ordinary entity, and the level record it left
-  is debited at the same handover. Up: something done in or from the
-  bubble lands at a scaled level (the nuke, the stolen research, a
-  purchase over the Net). It writes a delta to that level's record and
-  a history event (22).
-- **A weight on every such act.** Each act carries an integer weight from
-  its kind and size (a book bought: trivial; a death: small; a city
-  struck: severe). Trivial and small acts are only deltas to level
-  records, applied at the turn boundary. Above a threshold the act also
-  starts or feeds a response, worked in background time on the Social or
-  Aggregate thread, and it lands only through the handover. The bubble
-  never waits for it.
-- **Who responds.** Dramas are among elites only (note 31), so a severe
-  act splits in two. The elites it touches (the Commander of Colonial
-  Security, the owner of the stolen research) react through dramas,
-  started or fed by the event. Everyone else (a city's people, a
-  faction's mood, prices) reacts through the scaled level's catch-up
-  rules and counts. This is a point to check with Jesse: "drama material"
-  in his words could mean dramas for everyone, which note 31's elite rule
-  does not allow.
-- **Surfacing.** Responses reach the player as note 31 surfaces dramas:
-  news, rumours, arrivals, changed places, a bounty.
-- **Computers' part.** A remote command through a scaled network is one
-  source of such acts. The network's stock services check what the
-  machine could do (a launcher with missiles, a platform with power),
-  then hand the act to this rule.
+Moved to its own design note, [32](../design/32-cross-scale-acts.md)
+(Jesse, C3c). A remote command through a scaled network is one source
+of the acts it carries.

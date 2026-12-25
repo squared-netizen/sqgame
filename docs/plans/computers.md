@@ -135,7 +135,8 @@ Proposal, ours unless marked:
 - **Producers** (generators that burn fuel items, solar panels by light,
   reactors), **consumers** (a draw when on and a smaller one idle) and
   **storage** (batteries: joules held, maximum in and out per turn).
-- **A grid** is every device joined by cable, or by a vessel's own parts.
+- **A grid** is every device joined by power cable, or by a vessel's own
+  parts; data cables make networks the same way (C9: separate cables).
   Grids are found again only when a cable or part is built or broken,
   not every turn. Docking joins two vessels' grids.
 - **Each turn, per grid**: supply against demand; batteries cover a
@@ -300,9 +301,20 @@ Extension options:
   shedding (section 5); wire ratings and overloads stay an extension. His
   words: "Watts and batteries". The Energy pool for implants counting
   joules is still ours, not asked separately.
-- **C9. Cables.** Options: (a) one cable carries power and data, as
-  Stationeers (pick, less on screen); (b) separate power and data cables,
-  as ONI.
+- **C9, settled 10:14 AM**: separate power and data cables, laid as tile
+  features on a tile's floor, wall or roof section, a little like
+  Minecraft. His words: "I was thinking separate. its just tile features
+  added to the floor, wall, or roof section of a tile. Which just means
+  the file. seems an easy flag. A little like minecraft." Points raised:
+  "Which just means the file" is read as "the tile". The map model's
+  cell (map-model.md, section 5) has no floor, wall or roof sections: it
+  is 8 bytes of terrain, furniture, 16 flag bits, state and light. So
+  sections are new. Proposal (ours): a sparse cable layer beside the
+  cells, like fields and triggers, holding for each cell with cable a
+  small mask (power and data, each on floor, wall or ceiling: 6 bits) and
+  the network ids, so the 8-byte cell and its flags stay as they are and
+  cells with no cable cost nothing. Flag bits in the cell are the other
+  way; they would take 6 of the 16 flag bits on every cell.
 - **C10. Where it falls in the sprints.** Recommendation below.
 
 ## 8. Where it falls in the sprints

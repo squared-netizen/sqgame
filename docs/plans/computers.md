@@ -272,11 +272,29 @@ Extension options:
   work and charged when it goes through, not per keystroke; it can be
   cancelled like CDDA's activities, and the world goes on meanwhile. His
   words: "Activity costs turns".
-- **C7. Player skill against character skill.** Options: (a) the
-  character's skill gates breaking in, reading others' code and the
-  largest machine they can use; what the player writes is the player's
-  (pick); (b) skill only: programming is abstracted to tests; (c) player
-  only: no skill checks on code.
+- **C7, settled 9:58 AM**: skill gates, the code is the player's. The
+  character's skill decides breaking in, reading others' code and the
+  largest machine they can use; the player's programs run as written.
+  Added by Jesse: authored machines hold real weaknesses a knowledgeable
+  player can use (unsecured resources, "real" exploits, privilege
+  escalation). A player who knows the trick but whose character lacks the
+  skill can still try, against manufactured friction: failure, getting
+  caught, alarms. Doing the activity trains the skill. His words: "Skill
+  gates my code, but we will make it so a knowledgeable player gets an
+  edge by adding things in the code a skilled player can take advantage
+  of. like unsecured resources, "real" exploits, escalated privilege
+  attacks, etc. We can add some manufactured friction so that a skilled
+  player without the necessary skills may be able to pull off these hacks
+  they suffer artificial failure and get caught, etc. if their agent isnt
+  appropriately skilled. Since doing an activity increases ones skill i
+  dont expect that to anger too many skilled players."
+  Points raised: "Skill gates my code" is read as the option's label
+  ("Skill gates, code is yours"), not as skill limiting what his own
+  programs can do. "artificial failure" is read under his resolution
+  rule ("No dice", "as little chance as we can get away with"): the
+  friction is a skill test against the machine's security, with the
+  outcome band set by the gap and circumstances such as an active
+  administrator or logging, not a random roll (ours).
 - **C8. How deep power goes, for "a little".** Options: (a) powered or
   not, as Fallout 4; (b) watts and joules with batteries and priority
   shedding (pick); (c) (b) plus wire ratings and overloads. Also: the

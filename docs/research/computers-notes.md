@@ -168,3 +168,23 @@ code editor.
 ## 2026-12-25, 9:52 AM (question C6: game time at a computer)
 
 > Activity costs turns
+
+## 2026-12-25, 9:58 AM (question C7: player skill and character skill)
+
+> Skill gates my code, but we will make it so a knowledgeable player gets
+> an edge by adding things in the code a skilled player can take
+> advantage of. like unsecured resources, "real" exploits, escalated
+> privilege attacks, etc. We can add some manufactured friction so that a
+> skilled player without the necessary skills may be able to pull off
+> these hacks they suffer artificial failure and get caught, etc. if
+> their agent isnt appropriately skilled. Since doing an activity
+> increases ones skill i dont expect that to anger too many skilled
+> players.
+
+## What we took (C7)
+
+- Option 1, plus real weaknesses in authored machines, and friction for a
+  knowing player with an unskilled character.
+- Points raised: "Skill gates my code" read as the option label;
+  "artificial failure" read as a skill test with no dice, per his
+  resolution rule.

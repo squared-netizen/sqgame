@@ -188,3 +188,9 @@ code editor.
 - Points raised: "Skill gates my code" read as the option label;
   "artificial failure" read as a skill test with no dice, per his
   resolution rule.
+
+## 2026-12-25, 10:09 AM (question C8: how deep power goes)
+
+> Watts and batteries
+
+Option 2: watts, joules, batteries and priority shedding.

@@ -14,6 +14,9 @@
         "packages": [],
         "framework": "1.0.0"
       },
+      "holds": [
+        "player"
+      ],
       "roles": {
         "build": "build",
         "cartridge": "cartridge",

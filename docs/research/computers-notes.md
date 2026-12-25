@@ -133,3 +133,20 @@ sandboxed Lua, or no code at all:
 
 Filed as docs/design/32-cross-scale-acts.md, draft. The elites-only
 reading of "drama material" is still waiting on him.
+
+## 2026-12-25, 9:47 AM (question C4, and the drama reading)
+
+> Powerful events can generate elites. We dont need every possible elite
+> added and simulated at start. They can be generated from some in game
+> events.
+>
+> Whole numbers at the edges. use 4/5 rounding.
+
+## What we took (C4)
+
+- Decimals inside a program; whole numbers at devices and saved memory,
+  rounded half up.
+- Point raised: the data format spec's one rounding rule is floor for
+  integer division, so the game now has two rules. Negative halves asked;
+  -2.5 to -3 until he answers.
+- Note 32: serious and severe acts can make new elites.

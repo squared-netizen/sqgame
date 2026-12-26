@@ -1034,12 +1034,31 @@ main()
             static_cast<void>(app.telegraph().do_(keys::pad, std::int64_t{-1}));
             platform.frame(app);
         }, 60);
-        std::printf("player_test: %llu allocations in 60 idle frames, %llu in 60 with turns\n",
-                    static_cast<unsigned long long>(idle), static_cast<unsigned long long>(turns));
+        // Walking east and west, a step each ten frames, the
+        // beings sliding between (Jesse's phone log, 2026-12-25:
+        // a turn's view was read into new memory, about 20 KB,
+        // and the cards, the log and the layouts measured anew).
+        const auto walking = count([&, i = 0]() mutable {
+            if (i % 10 == 0)
+            {
+                static_cast<void>(app.telegraph().do_(keys::pad, std::int64_t{(i / 10) % 2 == 0 ? 2 : 6}));
+            }
+            ++i;
+            platform.frame(app);
+        }, 120);
+        std::printf("player_test: %llu allocations in 60 idle frames, %llu in 60 with turns, %llu in 120 walking\n",
+                    static_cast<unsigned long long>(idle), static_cast<unsigned long long>(turns),
+                    static_cast<unsigned long long>(walking));
+        // Drawn whole each frame, as while the in-app console is
+        // open (Jesse's log, 2026-12-26): nothing either.
+        const auto whole = count([&] { app.redraw_all(); platform.frame(app); }, 120);
+        CHECK(whole == 0);
         CHECK(idle == 0);
-        // The clock shows seconds now, so each turn lays out a
-        // new date's text: about ten allocations more a turn.
-        CHECK(turns < 60 * 30);
+        // A turn's view, info, log and HUD reuse what the last
+        // held; what is left is the info's log growing to its 40
+        // lines (once) and a new date's glyphs.
+        CHECK(turns < 60);
+        CHECK(walking < 12);
     }
 
     // Soak (the console's god mode on, from the hound fight):
@@ -1212,6 +1231,23 @@ main()
     CHECK(tap(app, "Quit"));
     pump(platform, app, [&] { return app.quit_requested(); });
     CHECK(app.quit_requested());
+    app.dispose();
+
+    // Started again in the same process, as Android does when
+    // the app opens again before the system ends it: the
+    // library's statics live on, the Stage is new, and Settings
+    // still opens (Jesse's log, 2026-12-26: "settings: no
+    // custom type of that name").
+    platform.open(app);
+    pump(platform, app, [&] { return app.stage.top_name() == "title"; });
+    CHECK(app.stage.top_name() == "title");
+    CHECK(tap(app, "Settings"));
+    pump(platform, app, [&] { return app.stage.top_name() == "settings"; });
+    CHECK(app.stage.top_name() == "settings");
+    CHECK(!reported("no custom type"));
+    CHECK(pump(platform, app, [&] { return tap(app, "Back"); }));
+    pump(platform, app, [&] { return app.stage.top_name() == "title"; });
+    CHECK(app.stage.top_name() == "title");
     app.dispose();
     return checks_done("player_test");
 }

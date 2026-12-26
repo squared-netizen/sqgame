@@ -3061,12 +3061,35 @@ private:
     std::int32_t tab_ = 0;
     // Tweens: a moved being slides 100 ms (bubble-view.md
     // 6).
-    std::map<
-        WorldId,
-        std::pair<
-            std::pair<std::int32_t, std::int32_t>,
-            Clock::time_point>>
-        slides_;
+    // Kept in vectors whose storage stays from turn to turn,
+    // so a turn's view allocates nothing (Jesse's phone log,
+    // 2026-12-25: about 20 KB a turn, when turns pass each
+    // frame).
+    struct Slide
+    {
+        WorldId id = 0;
+        std::int32_t dx = 0;
+        std::int32_t dy = 0;
+        Clock::time_point at{};
+    };
+    std::vector<Slide> slides_;
+    /// where each being stood in the last view
+    std::vector<std::pair<WorldId, std::pair<std::int32_t, std::int32_t>>> stood_;
+    /// the view being read, swapped with view_'s when read
+    View next_view_;
+
+    [[nodiscard]] const Slide *
+    slide_of(WorldId id) const
+    {
+        for (const Slide &sl : slides_)
+        {
+            if (sl.id == id)
+            {
+                return &sl;
+            }
+        }
+        return nullptr;
+    }
 };
 
 constexpr std::array<float, 5>
@@ -3379,20 +3402,38 @@ PlayView::label_controls()
     }
     // The log: its last three lines, whole; layout() keeps
     // as many of the newest as fit, never a cut one.
+    // Compared and copied in place, so a turn's log costs no
+    // new strings once they have held as much.
     const auto &rows = info_.value.rows("log");
-    std::vector<std::string> last;
+    std::size_t n = 0;
+    bool same = true;
     for (std::size_t i = rows.size() > 3 ? rows.size() - 3 : 0;
          i < rows.size();
          ++i)
     {
-        if (!rows[i].empty())
+        if (rows[i].empty())
         {
-            last.push_back(rows[i][0]);
+            continue;
         }
+        if (n == log_rows_.size())
+        {
+            log_rows_.emplace_back();
+            same = false;
+        }
+        if (log_rows_[n] != rows[i][0])
+        {
+            log_rows_[n].assign(rows[i][0]);
+            same = false;
+        }
+        ++n;
     }
-    if (last != log_rows_)
+    if (n != log_rows_.size())
     {
-        log_rows_ = std::move(last);
+        log_rows_.resize(n);
+        same = false;
+    }
+    if (!same)
+    {
         log_fitted_ = false;
         invalidate_layout();
     }
@@ -3684,22 +3725,16 @@ PlayView::act(double delta)
         if (shot->sequence != view_.sequence)
         {
             view_.sequence = shot->sequence;
-            if (auto v = read_view(shot->bytes);
-                v.has_value())
+            if (read_view_into(next_view_, shot->bytes).has_value())
             {
                 const auto now = Clock::now();
                 // Slides for the beings that moved where
                 // the player character sees them.
-                std::map<
-                    WorldId,
-                    std::pair<std::int32_t, std::int32_t>>
-                    before;
+                stood_.clear();
                 for (const ViewEntity &e :
                      view_.value.entities)
                 {
-                    before[e.id]
-                        = {e.x + view_.value.corner.x,
-                           e.y + view_.value.corner.y};
+                    stood_.push_back({e.id, {e.x + view_.value.corner.x, e.y + view_.value.corner.y}});
                 }
                 const bool animate
                     = settings::animations.get_choice(
@@ -3708,12 +3743,12 @@ PlayView::act(double delta)
                               : nullptr)
                       != "off";
                 slides_.clear();
-                if (v->turn != view_.value.turn)
+                if (next_view_.turn != view_.value.turn)
                 {
                     pan_x_ = 0.0F;
                     pan_y_ = 0.0F;
                 }
-                view_.value = std::move(*v);
+                std::swap(view_.value, next_view_);
                 if (const bool running
                     = view_.value.hud.running != 0;
                     running != pad_running_)
@@ -3726,8 +3761,10 @@ PlayView::act(double delta)
                     for (const ViewEntity &e :
                          view_.value.entities)
                     {
-                        const auto it = before.find(e.id);
-                        if (it != before.end())
+                        const auto it = std::ranges::find_if(
+                            stood_,
+                            [&e](const auto &b) { return b.first == e.id; });
+                        if (it != stood_.end())
                         {
                             const std::int32_t dx
                                 = it->second.first
@@ -3745,8 +3782,7 @@ PlayView::act(double delta)
                                 && e.relation
                                        != Relation::self)
                             {
-                                slides_[e.id]
-                                    = {{dx, dy}, now};
+                                slides_.push_back({e.id, dx, dy, now});
                             }
                         }
                     }
@@ -3875,7 +3911,7 @@ PlayView::act(double delta)
     if (!slides_.empty())
     {
         changed = true;
-        if (now - slides_.begin()->second.second
+        if (now - slides_.front().at
             > std::chrono::milliseconds(100))
         {
             slides_.clear();
@@ -4372,8 +4408,7 @@ PlayView::draw_map(Painter &p, float ox, float oy) const
             continue;
         }
         auto [cx, cy] = cell_at(e.x, e.y);
-        if (const auto it = slides_.find(e.id);
-            it != slides_.end())
+        if (const Slide *sl = slide_of(e.id))
         {
             const float f
                 = 1.0F
@@ -4382,14 +4417,11 @@ PlayView::draw_map(Painter &p, float ox, float oy) const
                       static_cast<float>(
                           std::chrono::duration_cast<
                               std::chrono::milliseconds>(
-                              now - it->second.second)
+                              now - sl->at)
                               .count())
                           / 100.0F);
-            cx += static_cast<float>(it->second.first.first)
-                  * cell_ * f;
-            cy += static_cast<float>(
-                      it->second.first.second)
-                  * cell_ * f;
+            cx += static_cast<float>(sl->dx) * cell_ * f;
+            cy += static_cast<float>(sl->dy) * cell_ * f;
         }
         const Rectangle r{ox + cx, oy + cy, cell_, cell_};
         if (e.relation == Relation::hostile)
@@ -5346,8 +5378,14 @@ install(sq::App &app)
             k.preferences.emplace(std::move(*opened));
         }
     }
-    if (k.preferences && !k.settings)
+    // Made again at each launch: Android can start the app
+    // again in the same process, where this library's statics
+    // live on but the Stage is new, and only a Settings made
+    // with it registers its view there (Jesse's log, 2026-12-26:
+    // "settings: no custom type of that name").
+    if (k.preferences)
     {
+        k.settings.reset();
         static const std::array game_entries{
             settings::left_handed,
             settings::animations,

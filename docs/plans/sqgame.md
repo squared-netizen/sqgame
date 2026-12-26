@@ -592,6 +592,9 @@ moves"): the order is now Sprints 1 to 4, then 5, then 9 to 11, then 6
 to 8. Added 2026-12-24 (Jesse, "I like your suggestions"): the
 inventory, equipment and character sheet sprint comes right after
 Sprint 5, before the proposed martial practice sprint and Sprint 9.
+Added 2026-12-25 (Jesse, "After the inventory sprint"): the power and
+signals sprint, then the computers sprint, come right after the
+inventory sprint (docs/plans/computers.md).
 
 Data mining (Jesse, 2026-12-24): "We need to add a data mining sprint or
 a task in several sprints. for example to get the skills and proficiency

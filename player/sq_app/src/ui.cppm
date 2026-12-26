@@ -6922,6 +6922,13 @@ install(sq::App &app)
             k.preferences.emplace(std::move(*opened));
         }
     }
+    // A later launch in the same process (Android ended the last one and
+    // kept the process): the preferences read through this launch's files,
+    // not the last one's, which went with it (sqIDE crashed so, Dec 25).
+    if (k.preferences && k.settings && stage.files() != nullptr)
+    {
+        k.preferences->use_files(*stage.files());
+    }
     if (k.preferences && !k.settings)
     {
         static const std::array game_entries{

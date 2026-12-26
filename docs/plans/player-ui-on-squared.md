@@ -106,6 +106,26 @@ not every frame. The aim: no allocation in a frame where nothing changed,
 and a test (`player_test`) that counts them with squared's frame
 allocation counter, idle and walking.
 
+Dec 26, from his log of Dec 25: frames where a turn passes still
+allocated, about 1,360 over 60 turns, and waiting or resting passes a
+turn every frame. On the host the cost was the view snapshot read into
+new vectors, the slide and stand maps, the log rows copied into a new
+list, and squared's text wrapping into new storage on every paint and
+measure. Now `read_view_into` fills the kept view, the play view swaps
+two views, and squared's Label, SelectableText, Card and LinearLayout keep
+their storage (squared PR 307). `player_test` checks: 0 in 60 idle frames,
+the same drawn whole each frame (as with the console open), under 60 in
+60 turns (44), under 12 in 120 walking frames (3). One-time costs remain
+when a window opens or the play screen comes back from Settings, since it
+is built again.
+
+Settings went missing on his phone ("settings: no custom type of that
+name") when the app started again in the same process: the library's
+statics kept the old Settings, made for a Stage that was gone. The player
+now makes Settings at each start, and squared's Stage takes 64 added
+screens and custom types instead of 16. `player_test` starts the app a
+second time and opens Settings.
+
 ## Order of work
 
 1. squared: `Joystick` as a pad, `SwipeKey` (squared PR 276), then

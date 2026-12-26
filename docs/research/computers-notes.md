@@ -207,3 +207,10 @@ Option 2: watts, joules, batteries and priority shedding.
 - Points raised: "the file" read as "the tile". The cell has no sections
   yet; proposed a sparse cable layer instead of using 6 of the cell's 16
   flag bits.
+
+## 2026-12-25, 5:21 PM (question C10: where it falls in the sprints)
+
+> After the inventory sprint
+
+Two sprints right after the inventory sprint: power and signals, then
+computers.

@@ -206,10 +206,15 @@ Extension options:
   is running, such as a port scanner or turret defense program, we save
   what we can, so progress on a necessarily long op isnt lost, and doesnt
   have to start over. However, i dobt think it unreasonable to require
-  pc's to deal with their own state." Read as: "pc's" are the in-game
-  computers (their programs keep their own state through checkpoints);
-  waiting on his confirmation, since elsewhere "pc" means the player
-  character. "save what we can" read as memory, files and checkpoints,
+  pc's to deal with their own state." "pc" means the player character
+  (Jesse, 2026-12-26: "by pc i always mean player character"), so the
+  last sentence reads: the player character, that is the player writing
+  their programs, is responsible for those programs' own state. The
+  engine saves what it can (memory, files, checkpoints); a program that
+  doesn't checkpoint its progress loses it on a load, and that is the
+  player's to handle, not the engine's. "a pc or agent can spend min or
+  hours doing a task" is the player character or an agent running a long
+  activity. "save what we can" read as memory, files and checkpoints,
   not the paused line itself, which Lua cannot save without option 3.
 - **C3, settled 9:34 AM**: machines outside the bubble are scaled like
   the rest of the simulation (note 28). A lone computer sleeps and catches

@@ -76,9 +76,11 @@ sandboxed Lua, or no code at all:
 - A save keeps memory, files and `checkpoint()` progress; a job restarts
   from the top after a load and resumes from its checkpoint.
 - A hard kill loses unsaved work; the shutdown sequence saves.
-- Ambiguity pointed out: "pc's" is read as the in-game computers, though
-  in his other notes "pc" means the player character. Waiting on his
-  confirmation. "save what we can" is read as everything but the paused
+- Ambiguity pointed out: "pc's" was first read as the in-game computers.
+  Corrected 2026-12-26, his words: "by pc i always mean player
+  character." So the player character (the player, through their code)
+  deals with their programs' state; the engine saves memory, files and
+  checkpoints and nothing more. "save what we can" is read as everything but the paused
   line, which Lua can't save.
 
 ## 2026-12-25, 9:34 AM (question C3: machines outside the bubble)
@@ -214,3 +216,7 @@ Option 2: watts, joules, batteries and priority shedding.
 
 Two sprints right after the inventory sprint: power and signals, then
 computers.
+
+## 2026-12-26, 8:59 AM (correction to C2)
+
+> by pc i always mean player character.

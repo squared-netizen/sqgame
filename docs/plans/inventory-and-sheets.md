@@ -1,12 +1,11 @@
 # Plan: inventory, equipment and the character sheets
 
-Status: building, 2026-12-25 (Jesse: "More game in the engine"). The
-engine part (V1 to V10) is built; gap decisions in
-[inventory-decisions.md](inventory-decisions.md). Placed right after
+Status: built, 2026-12-26 (Jesse, 2026-12-25: "More game in the
+engine"). The engine part (V1 to V10) and the sheets in the player are
+built; gap decisions in [inventory-decisions.md](inventory-decisions.md). Placed right after
 Sprint 5, all questions answered (section 6), both specs accepted:
 [../specs/items.md](../specs/items.md) version 2 and
-[../specs/sheets.md](../specs/sheets.md) version 1. The code waits for the
-sprint and Jesse's go-ahead.
+[../specs/sheets.md](../specs/sheets.md) version 1.
 
 Research: [../research/inventory-and-equipment.md](../research/inventory-and-equipment.md).
 

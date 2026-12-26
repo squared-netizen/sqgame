@@ -445,6 +445,79 @@ main()
         pump(platform, app, [&] { return seen_play().armour_texts.empty(); });
         CHECK(seen_play().armour_texts.empty());
     }
+    // The character sheets (sheets.md): the drawer's six
+    // tabs; the inventory tree with its numbers on each row's
+    // second line; an item's card and its Move to list; the
+    // Hands view and a loadout saved from it; the Body tab;
+    // the Conditions page's pools as numbers.
+    {
+        sheet_screen("inventory");
+        pump(platform, app, [&] { return seen_play().drawer == 1 && !seen_play().inventory_rows.empty(); });
+        PlaySeen s = seen_play();
+        CHECK((s.drawer_tabs == std::vector<std::string>{"Inventory", "Body", "Conditions", "Stats", "Skills", "Traits"}));
+        CHECK(s.inventory_header.starts_with("Carrying "));
+        std::println("player_test: inventory: {}", s.inventory_header);
+        for (const std::string &r : s.inventory_rows)
+        {
+            std::println("player_test:   {}", r);
+        }
+        const auto has_row = [&](std::string_view part)
+        {
+            return std::ranges::any_of(seen_play().inventory_rows, [&](const std::string &r) { return r.find(part) != std::string::npos; });
+        };
+        CHECK(has_row("flashlight"));
+        CHECK(has_row("tool belt"));
+        // A hold on the flashlight: its card, its actions with
+        // their costs, and Move to.
+        CHECK(sheet_open_row("tactical flashlight"));
+        pump(platform, app, [&] { return !seen_play().sheet_title.empty(); });
+        s = seen_play();
+        std::println("player_test: card {}: {}", s.sheet_title, s.sheet_buttons);
+        CHECK(s.sheet_title.find("flashlight") != std::string::npos);
+        CHECK(std::ranges::any_of(s.sheet_buttons, [](const std::string &b) { return b.find(" AP") != std::string::npos; }));
+        CHECK(sheet_press("Move to"));
+        pump(platform, app, [&] { return seen_play().sheet_title.starts_with("Move "); });
+        s = seen_play();
+        std::println("player_test: {}: {}", s.sheet_title, s.sheet_buttons);
+        CHECK(s.sheet_title.starts_with("Move "));
+        std::string spot;
+        for (const std::string &b : s.sheet_buttons)
+        {
+            if (!b.starts_with("(off)") && b != "Close" && spot.empty())
+            {
+                spot = b;
+            }
+        }
+        CHECK(!spot.empty() && sheet_press(spot));
+        pump(platform, app, [&] { return seen_play().sheet_title.empty(); });
+        CHECK(seen_play().sheet_title.empty());
+        // The Hands view: the pipe in a hand; save it as a
+        // loadout, named with a space in it.
+        sheet_screen("hands");
+        pump(platform, app, [&] { return seen_play().inventory_view == 2 && !seen_play().inventory_texts.empty(); });
+        s = seen_play();
+        std::println("player_test: hands: {}", s.inventory_texts);
+        CHECK(std::ranges::any_of(s.inventory_texts, [](const std::string &t) { return t.find("steel pipe") != std::string::npos; }));
+        CHECK(sheet_press("Save what I hold"));
+        pump(platform, app, [&] { return seen_play().sheet_title.starts_with("Save what"); });
+        CHECK(sheet_type("Night watch"));
+        CHECK(sheet_press("Save"));
+        pump(platform, app, [&] { return std::ranges::any_of(seen_play().inventory_texts, [](const std::string &t) { return t.starts_with("Night watch\n"); }); });
+        CHECK(std::ranges::any_of(seen_play().inventory_texts, [](const std::string &t) { return t.starts_with("Night watch\n"); }));
+        // The Body tab: a card a part, with its HP.
+        sheet_screen("body");
+        pump(platform, app, [&] { return !seen_play().body_cards.empty(); });
+        s = seen_play();
+        std::println("player_test: body: {}", s.body_cards);
+        CHECK(!s.body_cards.empty() && s.body_cards[0].find("HP ") != std::string::npos);
+        // Conditions: every pool as numbers.
+        const auto found = s.drawer_pages.find("Conditions");
+        CHECK(found != s.drawer_pages.end() && found->second.starts_with("HP "));
+        std::println("player_test: conditions: {}", found != s.drawer_pages.end() ? found->second : std::string());
+        CHECK(tap(app, "Close"));
+        pump(platform, app, [&] { return seen_play().drawer == 0; });
+        CHECK(seen_play().drawer == 0);
+    }
     // The measurements' times reach the dev log on the play
     // view's thread (player-ui-on-squared.md, step 4).
     pump(platform, app, [&] { return dev_line_starting("time: new game in "); });

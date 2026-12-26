@@ -78,6 +78,17 @@ constexpr Key<std::int64_t, do_> inspect_do{"game.inspect_do"};
 /// the attack window's arranging: "up", "down", "hide" or
 /// "show", a tab, and the line's key
 constexpr Key<std::string_view, do_> attack_arrange{"game.attack_arrange"};
+/// the character sheet (sheets.md): a word and its
+/// arguments, space-separated: "item <id>" opens an item's
+/// card, "move <id>" its Move to list, "do <n>" and
+/// "move_do <n>" press their line, "hand_do <hand> <n>"
+/// a Hands view button, "close"; "loadout_save <name>",
+/// "loadout_switch <i>", "loadout_rename <i> <name>",
+/// "loadout_delete <i>"; "transfer <dx> <dy>" opens the
+/// transfer pane on a cell beside, "transfer_off"; "rule
+/// <container> <pocket> <priority> <manual> <allow> <block>"
+/// (lists comma-separated, "-" for none)
+constexpr Key<std::string_view, do_> sheet{"game.sheet"};
 
 // What the model says.
 constexpr Key<bool, state> playing{"game.playing"};
@@ -204,6 +215,10 @@ private:
     on_inspect_do(sq::messaging::Telegraph &t, std::int64_t code);
     void
     on_attack_arrange(sq::messaging::Telegraph &t, std::string_view line);
+    void
+    on_sheet(sq::messaging::Telegraph &t, std::string_view line);
+    void
+    publish_sheets(std::string &out);
     void
     on_tap(sq::messaging::Telegraph &t, std::int64_t code);
     void
@@ -406,6 +421,16 @@ struct GameModel::Play
     std::uint64_t log_at = 0;
     /// the death screen was asked for (once a game)
     bool death_shown = false;
+    /// the character sheet's open item card and its lines'
+    /// acts; its Move to list's (sheets.md, sections 3, 6)
+    WorldId card_item = 0;
+    bool card_move = false;
+    std::vector<Act> card_acts;
+    std::vector<Act> move_acts;
+    /// the Hands view's buttons, by hand
+    std::map<std::int32_t, std::vector<Act>> hand_acts;
+    /// the transfer pane's cell, beside the player character
+    std::optional<Delta> transfer;
     /// test play: nothing is saved unless `save` is typed
     /// (test-play.md, section 3)
     bool test = false;
@@ -843,6 +868,10 @@ GameModel::handle(Telegraph &t, const Received &r)
     {
         on_attack_arrange(t, text_of(r));
     }
+    else if (to == keys::sheet.name())
+    {
+        on_sheet(t, text_of(r));
+    }
     else if (to == keys::key.name())
     {
         on_key(t, r.telegram.as_integer());
@@ -1014,6 +1043,13 @@ GameModel::start_with(
     p->log_at = p->session->game().log_end();
     play_ = std::move(p);
     log_lines_.clear();
+    // What loading fixed in an older save (items left in
+    // hands that were no hands, loose things put away): the
+    // log's first lines (inventory-decisions.md).
+    for (const std::string &note : play_->session->load_notes())
+    {
+        log_lines_.push_back(note);
+    }
 #if defined(SQGAME_CONSOLE)
     // Test play's powers from the first turn: the console's
     // own commands (test-play.md, section 6).
@@ -1712,6 +1748,634 @@ GameModel::on_inspect_do(Telegraph &t, std::int64_t code)
             }
             after_act(t, a);
             return;
+        }
+    }
+}
+
+namespace
+{
+
+/// The words of a sheet command, split at spaces; the last
+/// word keeps the rest of the line (a loadout's name).
+std::vector<std::string>
+words_of(std::string_view line, std::size_t most)
+{
+    std::vector<std::string> out;
+    while (!line.empty() && out.size() + 1 < most)
+    {
+        const auto sp = line.find(' ');
+        if (sp == std::string_view::npos)
+        {
+            break;
+        }
+        out.emplace_back(line.substr(0, sp));
+        line.remove_prefix(sp + 1);
+    }
+    if (!line.empty())
+    {
+        out.emplace_back(line);
+    }
+    return out;
+}
+
+std::int64_t
+number_of(const std::vector<std::string> &w, std::size_t i)
+{
+    if (i >= w.size())
+    {
+        return -1;
+    }
+    std::int64_t v = -1;
+    const auto *b = w[i].data();
+    static_cast<void>(std::from_chars(b, b + w[i].size(), v));
+    return v;
+}
+
+std::vector<std::string>
+list_of(std::string_view s)
+{
+    std::vector<std::string> out;
+    if (s == "-" || s.empty())
+    {
+        return out;
+    }
+    for (const auto part : std::views::split(s, ','))
+    {
+        std::string w(part.begin(), part.end());
+        if (!w.empty())
+        {
+            out.push_back(std::move(w));
+        }
+    }
+    return out;
+}
+
+std::string
+grams(std::int64_t g)
+{
+    return std::format("{}.{} kg", g / 1000, (g % 1000) / 100);
+}
+
+std::string
+litres(std::int64_t ml)
+{
+    return std::format("{}.{} L", ml / 1000, (ml % 1000) / 100);
+}
+
+/// What a condition does, in plain words (sheets.md,
+/// section 8; the numbers combat.cppm's condition_term and
+/// damage.md use).
+std::string_view
+condition_does(Condition c)
+{
+    switch (c)
+    {
+        case Condition::injured:
+            return "-1 to every total for each stack, up to -5";
+        case Condition::wounded:
+            return "PDC lost to wounds";
+        case Condition::bleeding:
+            return "loses PDC each turn until treated";
+        case Condition::pain:
+            return "harder to act";
+        case Condition::fatigued:
+            return "-2 to every total";
+        case Condition::exhausted:
+            return "-5 to every total";
+        case Condition::mental_fog:
+            return "slower to think";
+        case Condition::infected:
+            return "an infection, until treated";
+        case Condition::prone:
+            return "-2 to its attacks, +2 to attacks on it";
+        case Condition::hypoxia:
+            return "short of air";
+        case Condition::vacuum:
+            return "in vacuum";
+        case Condition::incapacitated:
+            return "can't act";
+    }
+    return "";
+}
+
+} // namespace
+
+void
+GameModel::on_sheet(Telegraph &t, std::string_view line)
+{
+    Play &p = *play_;
+    Session &s = *p.session;
+    Game &g = s.game();
+    const Handle pc = s.player();
+    const std::vector<std::string> w = words_of(line, 8);
+    if (w.empty())
+    {
+        return;
+    }
+    const std::string &verb = w[0];
+    const auto act = [&](const Act &a)
+    {
+        const Answer ans = s.act(a);
+        if (!ans.text.empty())
+        {
+            say(t, ans.text);
+        }
+        else if (!ans.done && !ans.queued && ans.reason != Reason::none)
+        {
+            say(t, std::string(name_of(ans.reason)));
+        }
+        after_act(t, ans);
+    };
+    if (verb == "item" || verb == "move")
+    {
+        p.card_item = static_cast<WorldId>(std::max<std::int64_t>(0, number_of(w, 1)));
+        p.card_move = verb == "move";
+        publish_info(t);
+        return;
+    }
+    if (verb == "close")
+    {
+        p.card_item = 0;
+        p.card_move = false;
+        publish_info(t);
+        return;
+    }
+    if (verb == "do" || verb == "move_do")
+    {
+        const std::vector<Act> &list = verb == "do" ? p.card_acts : p.move_acts;
+        const std::int64_t n = number_of(w, 1);
+        if (n >= 0 && static_cast<std::size_t>(n) < list.size())
+        {
+            const Act a = list[static_cast<std::size_t>(n)];
+            p.card_move = false;
+            act(a);
+            return;
+        }
+        publish_info(t);
+        return;
+    }
+    if (verb == "hand_do")
+    {
+        const auto found = p.hand_acts.find(static_cast<std::int32_t>(number_of(w, 1)));
+        const std::int64_t n = number_of(w, 2);
+        if (found != p.hand_acts.end() && n >= 0 && static_cast<std::size_t>(n) < found->second.size())
+        {
+            act(found->second[static_cast<std::size_t>(n)]);
+            return;
+        }
+        publish_info(t);
+        return;
+    }
+    // A loadout's name is the rest of the line: it may have
+    // spaces ("Night watch").
+    const auto rest = [&line](std::size_t skip)
+    {
+        std::string_view r = line;
+        for (std::size_t i = 0; i < skip; ++i)
+        {
+            const auto sp = r.find(' ');
+            r = sp == std::string_view::npos ? std::string_view() : r.substr(sp + 1);
+        }
+        return std::string(r);
+    };
+    if (verb == "loadout_save" && w.size() > 1)
+    {
+        const std::string name = rest(1);
+        static_cast<void>(save_loadout(g, pc, name));
+        say(t, "Saved loadout " + name);
+        publish_info(t);
+        return;
+    }
+    if (verb == "loadout_switch")
+    {
+        Act a;
+        a.verb = Verb::switch_loadout;
+        a.actor = s.player_id();
+        a.param = static_cast<std::int32_t>(number_of(w, 1));
+        act(a);
+        return;
+    }
+    if (verb == "loadout_rename" && w.size() > 2)
+    {
+        static_cast<void>(rename_loadout(g, pc, static_cast<std::int32_t>(number_of(w, 1)), rest(2)));
+        publish_info(t);
+        return;
+    }
+    if (verb == "loadout_delete")
+    {
+        static_cast<void>(delete_loadout(g, pc, static_cast<std::int32_t>(number_of(w, 1))));
+        publish_info(t);
+        return;
+    }
+    if (verb == "transfer")
+    {
+        const auto dx = static_cast<std::int32_t>(std::clamp<std::int64_t>(number_of(w, 1), -1, 1));
+        const auto dy = static_cast<std::int32_t>(std::clamp<std::int64_t>(number_of(w, 2), -1, 1));
+        p.transfer = Delta{dx, dy, 0};
+        publish_info(t);
+        return;
+    }
+    if (verb == "transfer_off")
+    {
+        p.transfer.reset();
+        publish_info(t);
+        return;
+    }
+    if (verb == "rule" && w.size() >= 5)
+    {
+        const Handle c = g.store.find(static_cast<WorldId>(std::max<std::int64_t>(0, number_of(w, 1))));
+        if (c && g.store.outermost(c) == pc)
+        {
+            PocketRule r;
+            r.priority = static_cast<std::int32_t>(number_of(w, 3));
+            r.manual = number_of(w, 4) == 1;
+            r.allow = list_of(w.size() > 5 ? std::string_view(w[5]) : std::string_view());
+            r.block = list_of(w.size() > 6 ? std::string_view(w[6]) : std::string_view());
+            set_pocket_rule(g, c, static_cast<std::int32_t>(number_of(w, 2)), std::move(r));
+        }
+        publish_info(t);
+        return;
+    }
+    publish_info(t);
+}
+
+void
+GameModel::publish_sheets(std::string &out)
+{
+    Play &p = *play_;
+    Session &s = *p.session;
+    Game &g = s.game();
+    const Handle pc = s.player();
+    if (!g.store.alive(pc))
+    {
+        return;
+    }
+    const auto check_line = [](const ItemAction &x)
+    {
+        return std::format(
+            "{}\t{}\t{}\t{}",
+            field(x.label),
+            x.check.cost,
+            x.check.ok() ? "1" : "0",
+            field(x.check.ok() ? std::string() : std::string(name_of(x.check.reason))));
+    };
+    // The inventory (sheets.md, section 2): its header of
+    // numbers, then the tree's rows.
+    const InventoryTotals tot = inventory_totals(g, pc);
+    out += std::format(
+        "#inv_totals\n{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+        grams(tot.carried_g),
+        grams(tot.carry_g),
+        litres(tot.volume_ml),
+        litres(tot.room_ml),
+        tot.longest_mm / 10,
+        tot.holsters_used,
+        tot.holsters,
+        tot.over_ap);
+    out += "#inv\n";
+    for (const InventoryRow &r : inventory_rows(g, pc))
+    {
+        const char *kind = r.kind == InventoryRow::Kind::heading ? "h"
+                           : r.kind == InventoryRow::Kind::hand  ? "a"
+                           : r.kind == InventoryRow::Kind::pocket
+                               ? "p"
+                               : "i";
+        out += std::format(
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+            kind,
+            r.depth,
+            field(r.label),
+            field(r.detail),
+            r.item,
+            r.holder,
+            r.slot,
+            field(r.category));
+    }
+    // An item's card (sheets.md, section 6) and its actions.
+    p.card_acts.clear();
+    p.move_acts.clear();
+    if (p.card_item != 0)
+    {
+        const Handle it = g.store.find(p.card_item);
+        const ItemType *t = g.item_of(it);
+        if (t == nullptr)
+        {
+            p.card_item = 0;
+        }
+        else
+        {
+            out += "#card\n" + field(name_of_entity(it)) + "\titem:" + field(t->id) + "\t"
+                   + field(t->description) + "\t" + std::to_string(p.card_item) + "\t"
+                   + (p.card_move ? "1" : "0") + "\n";
+            const auto line = [&](std::string text) { out += "line\t" + field(text) + "\n"; };
+            if (const Resist *r = g.store.get<Resist>(it); r && r->sdc.max > 0)
+            {
+                line(std::format("Condition: SDC {} of {}{}", r->sdc.cur, r->sdc.max, r->broken ? ", broken" : ""));
+            }
+            line(std::format("{} · {} · {} cm long · {}", grams(g.mass_g(it)), litres(g.volume_ml(it)),
+                             t->length_mm / 10, t->category));
+            if (t->main_material != 0)
+            {
+                line("Made of " + std::string(g.catalog.material(t->main_material).id));
+            }
+            if (t->melee)
+            {
+                std::int32_t dmg = 0;
+                for (const DamageSpec &d : t->melee->damage)
+                {
+                    dmg += d.amount;
+                }
+                line(std::format("Hits for {}, {} AP, reach {}", dmg, t->melee->ap_cost, t->melee->reach));
+            }
+            if (t->ranged)
+            {
+                const Item *i = g.store.get<Item>(it);
+                line(std::format("Fires {}: {} AP a shot, range {} of {}, loaded {} of {}", t->ranged->ammo_type,
+                                 t->ranged->ap_cost, t->ranged->range_increment, t->ranged->range_max,
+                                 i ? i->charges : 0, t->ranged->magazine));
+            }
+            if (t->hands > 0)
+            {
+                line(std::format("{} · {}", t->hands >= 2 ? "Two hands" : "One hand",
+                                 grip_name(grip_of(g, it))));
+                const GripTerms gt = grip_terms(g, pc, it);
+                if (gt.accuracy != 0 || gt.ap_pct != 0 || gt.ap_add != 0)
+                {
+                    line(std::format("As held: accuracy {:+}, AP +{}% +{}", gt.accuracy, gt.ap_pct, gt.ap_add));
+                }
+            }
+            if (t->armour)
+            {
+                const Resistance r = item_resistance(g, it);
+                std::string dr;
+                for (std::size_t k = 0; k < damage_type_count; ++k)
+                {
+                    const auto d = static_cast<DamageType>(k);
+                    if (r[d] != 0)
+                    {
+                        dr += (dr.empty() ? "" : ", ") + std::string(name_of(d)) + " " + std::to_string(r[d]);
+                    }
+                }
+                std::string covers;
+                for (const std::string &c : t->armour->covers)
+                {
+                    covers += (covers.empty() ? "" : ", ") + c;
+                }
+                line(std::format("Worn {} over {}{}: coverage {} per 1000, encumbrance {}",
+                                 name_of(t->armour->layer), covers, t->armour->sided ? " (one side)" : "",
+                                 t->armour->coverage, t->armour->encumbrance));
+                if (!dr.empty())
+                {
+                    line("Resists " + dr);
+                }
+            }
+            for (std::size_t k = 0; k < t->pockets.size(); ++k)
+            {
+                const PocketSpec &pk = t->pockets[k];
+                const PocketFill f = pocket_fill(g, it, static_cast<std::int32_t>(k));
+                line(std::format("{}: {} item{}{}{} · reach {} AP", pk.name, f.items, f.items == 1 ? "" : "s",
+                                 pk.max_volume_ml > 0 ? " · " + litres(f.volume) + " of " + litres(pk.max_volume_ml)
+                                                      : std::string(),
+                                 pk.max_weight_g > 0 ? " · " + grams(f.weight) + " of " + grams(pk.max_weight_g)
+                                                     : std::string(),
+                                 pocket_reach(g, pc, it, static_cast<std::int32_t>(k))));
+            }
+            out += "#card_do\n";
+            for (const ItemAction &x : item_actions(g, pc, it))
+            {
+                out += check_line(x) + "\n";
+                p.card_acts.push_back(x.act);
+            }
+            if (p.card_move)
+            {
+                out += "#move_to\n";
+                for (const MoveSpot &m : move_to_spots(g, pc, it))
+                {
+                    out += check_line(m.action) + "\t"
+                           + field(m.spot.to.kind == PlaceKind::wielded
+                                       ? std::string("a hand")
+                                       : litres(std::max<std::int64_t>(0, m.spot.room_ml)) + " left")
+                           + "\n";
+                    p.move_acts.push_back(m.action.act);
+                }
+            }
+        }
+    }
+    // The Hands view (sheets.md, section 4): each hand, what
+    // it holds and how, and its buttons; the loadouts.
+    p.hand_acts.clear();
+    out += "#hands\n";
+    const BodyPlan *plan = g.plan_of(pc);
+    for (const std::int32_t h : g.hand_parts(pc))
+    {
+        const Handle in = g.in_hand(pc, h);
+        std::string side = plan ? plan->parts[static_cast<std::size_t>(h)].id : "hand";
+        side = side.ends_with("left") ? "Left hand" : side.ends_with("right") ? "Right hand" : side;
+        if (is_primary(g, pc, h))
+        {
+            side += " (primary)";
+        }
+        std::string terms;
+        if (in)
+        {
+            const GripTerms gt = grip_terms(g, pc, in);
+            if (gt.off_hand)
+            {
+                terms = std::format("off hand: accuracy {:+}, AP +{}%", gt.accuracy, gt.ap_pct);
+            }
+            else if (gt.accuracy != 0 || gt.ap_add != 0)
+            {
+                terms = std::format("accuracy {:+}, AP +{}", gt.accuracy, gt.ap_add);
+            }
+        }
+        out += std::format("{}\t{}\t{}\t{}\t{}\t{}\n", h, field(side), in ? g.store.id(in) : 0,
+                           field(in ? name_of_entity(in) : std::string("empty")),
+                           field(in ? std::string(grip_name(grip_of(g, in))) : std::string()), field(terms));
+        if (in && hand_of(g, in) == h)
+        {
+            std::vector<Act> &acts = p.hand_acts[h];
+            for (const ItemAction &x : item_actions(g, pc, in))
+            {
+                if (x.act.verb == Verb::drop)
+                {
+                    continue;
+                }
+                out += std::format("hand_do\t{}\t{}\t{}\n", h, acts.size(), check_line(x));
+                acts.push_back(x.act);
+            }
+        }
+    }
+    out += "#loadouts\n";
+    if (const Hands *hs = g.store.get<Hands>(pc))
+    {
+        for (std::size_t k = 0; k < hs->loadouts.size(); ++k)
+        {
+            const Loadout &l = hs->loadouts[k];
+            Act a;
+            a.verb = Verb::switch_loadout;
+            a.actor = s.player_id();
+            a.param = static_cast<std::int32_t>(k);
+            const ActCheck c = can(g, a);
+            std::string holds;
+            for (const LoadoutHand &e : l.hands)
+            {
+                const Handle it = g.store.find(e.item);
+                holds += (holds.empty() ? "" : ", ") + (it ? name_of_entity(it) : std::string("(gone)"))
+                         + (e.both ? " in both hands" : "");
+            }
+            out += std::format("{}\t{}\t{}\t{}\t{}\t{}\n", k, field(l.name), c.cost, c.ok() ? "1" : "0",
+                               field(c.ok() ? std::string() : std::string(name_of(c.reason))),
+                               field(holds.empty() ? std::string("empty hands") : holds));
+        }
+    }
+    // The body (sheets.md, section 7).
+    out += "#body\n";
+    for (const PartState &ps : body_state(g, pc))
+    {
+        std::string layers;
+        std::string layer_rows;
+        for (const LayerState &l : ps.layers)
+        {
+            std::string dr;
+            for (std::size_t k = 0; k < damage_type_count; ++k)
+            {
+                const auto d = static_cast<DamageType>(k);
+                if (l.resist[d] != 0)
+                {
+                    dr += (dr.empty() ? (is_physical(d) ? " DR " : " ER ") : ", ") + std::string(name_of(d)) + " "
+                          + std::to_string(l.resist[d]);
+                }
+            }
+            const std::string one
+                = std::format("{} ({}, SDC {} of {}{})", l.name, name_of(l.layer), l.sdc, l.sdc_max, dr);
+            layers += (layers.empty() ? "" : "; ") + one;
+            layer_rows += std::format("layer\t{}\t{}\t{}\n", ps.index, l.item, field(one));
+        }
+        std::string injuries;
+        for (const auto &[kind, wound] : ps.injuries)
+        {
+            injuries += (injuries.empty() ? "" : ", ") + std::string(name_of(kind)) + (wound ? " (wound)" : "");
+        }
+        std::string state = ps.severed ? "severed" : ps.broken ? "broken" : "";
+        const Handle holds = g.store.find(ps.holds);
+        out += std::format(
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+            ps.index,
+            field(ps.id),
+            ps.row,
+            ps.column,
+            ps.hp,
+            ps.hp_max,
+            ps.pdc,
+            ps.pdc_max,
+            ps.encumbrance,
+            field(holds ? name_of_entity(holds) + " (" + std::string(grip_name(ps.grip)) + ")"
+                        : ps.hand ? std::string("empty hand") : std::string()),
+            field(state),
+            field(layers),
+            field(injuries));
+        out += layer_rows;
+    }
+    // Pools and conditions (sheets.md, section 8).
+    out += "#pools\n";
+    if (const Pools *pl = g.store.get<Pools>(pc))
+    {
+        out += std::format("HP\t{}\t{}\nPDC\t{}\t{}\nStamina\t{}\t{}\nFocus\t{}\t{}\n", pl->hp.cur, pl->hp.max,
+                           pl->pdc.cur, pl->pdc.max, pl->stamina.cur, pl->stamina.max, pl->focus.cur, pl->focus.max);
+        if (pl->energy.max > 0)
+        {
+            out += std::format("Energy\t{}\t{}\n", pl->energy.cur, pl->energy.max);
+        }
+    }
+    out += "#conditions\n";
+    if (const Conditions *c = g.store.get<Conditions>(pc))
+    {
+        for (const ConditionAt &x : c->list)
+        {
+            out += std::format("{}\t{}\t{}\t{}\n", name_of(x.kind), x.stacks, field(condition_does(x.kind)),
+                               x.turns < 0 ? std::string("until treated") : std::format("{} turns", x.turns));
+        }
+    }
+    // Stats, skills, traits (sheets.md, section 9).
+    out += "#stats\n";
+    if (const Sheet *sh = g.store.get<Sheet>(pc))
+    {
+        for (std::size_t i = 0; i < attr_count; ++i)
+        {
+            const auto a = static_cast<Attr>(i);
+            out += std::format("{}\t{}\t{:+}\t{}\n", attr_name(a), sh->current[a], sh->current.modifier(a),
+                               sh->potential[a]);
+        }
+        const Derived d = g.derived(pc);
+        out += "#derived\n";
+        out += std::format(
+            "HP\t{}\nPDC\t{}\nWound threshold\t{}\nAP a turn\t{}\nStamina\t{}\nFocus\t{}\nCarry\t{}\n"
+            "Walk\t{}.{} m a second\nRun\t{}.{} m a second\nJump\t{} cm\nLeap\t{} cm\n",
+            d.hp_max, d.pdc_max, d.wound_threshold, g.budget(pc), d.stamina_max, d.focus_max, grams(d.carry_g),
+            d.walk_mm / 1000, (d.walk_mm % 1000) / 100, d.run_mm / 1000, (d.run_mm % 1000) / 100, d.jump_mm / 10,
+            d.leap_mm / 10);
+        out += "#skills\n";
+        for (const SkillInfo &k : g.catalog.skills())
+        {
+            if (!k.visible)
+            {
+                continue;
+            }
+            std::int64_t unused = -1;
+            for (const SkillEntry &e : sh->skills.entries())
+            {
+                if (e.skill == k.id && e.last_used > 0)
+                {
+                    unused = std::max<std::int64_t>(0, static_cast<std::int64_t>(g.day()) - e.last_used);
+                }
+            }
+            out += std::format("{}\t{}\t{}\n", field(k.name), sh->skills.level(k.id),
+                               unused < 0 ? std::string("never used") : std::format("{} days unused", unused));
+        }
+        out += "#traits\n";
+        if (const Mind *m = g.store.get<Mind>(pc))
+        {
+            for (std::size_t i = 0; i < engine_trait_count && i < m->traits.size(); ++i)
+            {
+                out += std::format("{}\t{}\n", name_of(static_cast<Trait>(i)), m->traits[i]);
+            }
+        }
+        if (g.ambidextrous(pc))
+        {
+            out += "ambidextrous\tboth hands work as the primary\n";
+        }
+        if (sh->has(Proficiency::off_hand))
+        {
+            out += "off-hand weapons\tno off-hand penalty\n";
+        }
+        if (sh->has(Proficiency::combat_reflexes))
+        {
+            out += "combat reflexes\ta proficiency\n";
+        }
+    }
+    // The transfer pane (sheets.md, section 5): a cell
+    // beside, and what lies there.
+    if (p.transfer)
+    {
+        const Location here = g.store.place(pc);
+        const TileAbs cell = here.cell + *p.transfer;
+        out += std::format("#transfer\n{}\t{}\n", p.transfer->x, p.transfer->y);
+        if (here.kind == PlaceKind::grid)
+        {
+            for (const Handle h : g.store.at(here.grid, cell))
+            {
+                if (g.store.get<Item>(h) == nullptr || g.is_living(h))
+                {
+                    continue;
+                }
+                out += std::format("item\t{}\t{}\t{}\n", g.store.id(h), field(name_of_entity(h)),
+                                   field(grams(g.mass_g(h)) + " · " + litres(g.volume_ml(h))));
+                for (const Held &x : g.store.held_by(h))
+                {
+                    out += std::format("inside\t{}\t{}\t{}\n", g.store.id(x.what), field(name_of_entity(x.what)),
+                                       field(grams(g.mass_g(x.what))));
+                }
+            }
         }
     }
 }
@@ -2446,6 +3110,8 @@ GameModel::publish_info(Telegraph &t)
                 out += "#armour\n" + armour;
             }
         }
+        // The character sheet's tabs (sheets.md).
+        publish_sheets(out);
         // The sheets: stats, conditions, inventory.
         out += "#sheet\n";
         const Handle pc_h = s.player();

@@ -150,6 +150,21 @@ struct PlaySeen
     std::vector<sq::gui::Rectangle> hud_card_rects;
     /// the armour pane's cards, while it is open
     std::vector<std::string> armour_texts;
+    /// the character drawer's Inventory tab: its numbers, its
+    /// tree's rows ("words | detail"), the Hands or Ground
+    /// view's cards and buttons, and the view shown (0 to 3)
+    std::string inventory_header;
+    std::vector<std::string> inventory_rows;
+    std::vector<std::string> inventory_texts;
+    std::int32_t inventory_view = -1;
+    /// the Body tab's cards
+    std::vector<std::string> body_cards;
+    /// the drawer's text pages, by title
+    std::map<std::string, std::string, std::less<>> drawer_pages;
+    /// the sheet open over the drawer: its title, and its
+    /// buttons ("(off) " before a disabled one)
+    std::string sheet_title;
+    std::vector<std::string> sheet_buttons;
     /// the death pane's text, while it is open
     std::string death_text;
     /// the calendar pane's text, while it is open
@@ -163,6 +178,21 @@ struct PlaySeen
 
 [[nodiscard]] PlaySeen
 seen_play();
+
+// Test hooks for the character sheets (sheets.md): open a
+// screen as the model would ("inventory", "hands", "body");
+// open the inventory tree's row whose words start with
+// `text` as a hold would; press the open sheet's button whose
+// words start with `label`, else the Inventory tab's (Hands
+// or Ground view); type into the open sheet's field.
+void
+sheet_screen(std::string_view screen);
+bool
+sheet_open_row(std::string_view text);
+bool
+sheet_press(std::string_view label);
+bool
+sheet_type(std::string_view text);
 
 // The screens, by name.
 struct TitleScreen
@@ -1328,6 +1358,803 @@ private:
     Draw draw_;
 };
 
+std::int64_t
+to_i64(std::string_view s)
+{
+    std::int64_t v = 0;
+    std::from_chars(s.data(), s.data() + s.size(), v);
+    return v;
+}
+
+/// Field `i` of a row, or empty past its end.
+[[nodiscard]] const std::string &
+at_or_empty(const std::vector<std::string> &f, std::size_t i)
+{
+    static const std::string none;
+    return i < f.size() ? f[i] : none;
+}
+
+/// What the character sheets ask of the drawer that holds
+/// them (sheets.md): a line to the model's sheet key, and the
+/// sheets (squared Sheets, at the screen's foot) they open.
+class SheetHost
+{
+public:
+    SheetHost() = default;
+    SheetHost(const SheetHost &) = delete;
+    SheetHost &operator=(const SheetHost &) = delete;
+    SheetHost(SheetHost &&) = delete;
+    SheetHost &operator=(SheetHost &&) = delete;
+    /// One line to the model ("item 42", "transfer 1 0").
+    virtual void
+    send(std::string_view line) = 0;
+    /// The item card of world id `item` (sheets.md, section 6).
+    virtual void
+    open_item(std::int64_t item) = 0;
+    /// A pocket's rules (sheets.md, section 3).
+    virtual void
+    open_rules(std::int64_t holder, std::int32_t slot, std::string name) = 0;
+    /// A body part's layers and injuries (sheets.md, section 7).
+    virtual void
+    open_part(std::int32_t part) = 0;
+    /// A loadout's name: to save the hands as one (`index`
+    /// -1) or rename loadout `index`.
+    virtual void
+    ask_loadout_name(std::int32_t index, std::string name) = 0;
+
+protected:
+    ~SheetHost() = default;
+};
+
+/// The inventory tree's rows (sheets.md, section 2), from the
+/// model's "#inv" rows: headings, hands, items and pockets,
+/// each under the row before it one level up. A row's number
+/// and fill show on its second line (squared's detail line).
+/// A leaf tapped, or any row held, opens its card (a pocket:
+/// its rules); a branch tapped folds or opens, and the folds
+/// are kept while the app runs (not in the save).
+class InventoryTree final : public sq::gui::TreeModel
+{
+public:
+    struct Node
+    {
+        std::uint64_t id = 0;
+        std::uint64_t parent = 0;
+        std::string text;
+        std::string detail;
+        char kind = 'i';
+        std::int64_t item = 0;
+        std::int64_t holder = 0;
+        std::int32_t slot = 0;
+        bool branch = false;
+    };
+
+    explicit InventoryTree(SheetHost &host)
+        : host_(host)
+    {
+    }
+
+    /// The rows from `rows`; true when they changed.
+    bool
+    set(const std::vector<std::vector<std::string>> &rows)
+    {
+        if (rows == rows_)
+        {
+            return false;
+        }
+        rows_ = rows;
+        nodes_.clear();
+        std::vector<std::uint64_t> stack;
+        for (std::size_t i = 0; i < rows.size(); ++i)
+        {
+            const auto &f = rows[i];
+            if (f.size() < 7)
+            {
+                continue;
+            }
+            Node n;
+            n.kind = f[0].empty() ? 'i' : f[0][0];
+            const auto depth = static_cast<std::size_t>(std::max(0, to_int(f[1])));
+            n.text = f[2];
+            n.detail = f[3];
+            n.item = to_i64(f[4]);
+            n.holder = to_i64(f[5]);
+            n.slot = to_int(f[6]);
+            const std::uint64_t named = std::hash<std::string>{}(n.text) & 0xFFFF'FFFFULL;
+            switch (n.kind)
+            {
+                case 'p':
+                    n.id = (1ULL << 62) | (static_cast<std::uint64_t>(n.holder) << 8)
+                           | static_cast<std::uint64_t>(n.slot & 0xFF);
+                    break;
+                case 'a':
+                    n.id = (1ULL << 61) | named;
+                    break;
+                case 'h':
+                    n.id = (1ULL << 60) | named;
+                    break;
+                default:
+                    n.id = n.item > 0 ? static_cast<std::uint64_t>(n.item) : (1ULL << 59) | i;
+                    break;
+            }
+            stack.resize(std::min(stack.size(), depth));
+            n.parent = stack.empty() ? root : stack.back();
+            stack.push_back(n.id);
+            nodes_.push_back(std::move(n));
+        }
+        for (Node &n : nodes_)
+        {
+            n.branch = std::ranges::any_of(nodes_, [&n](const Node &c) { return c.parent == n.id; });
+        }
+        return true;
+    }
+
+    /// Every item at one level, those whose name holds
+    /// `filter` (the List view), or the tree.
+    void
+    set_flat(bool flat, std::string filter)
+    {
+        flat_ = flat;
+        filter_ = std::move(filter);
+    }
+
+    [[nodiscard]] const std::vector<Node> &
+    nodes() const
+    {
+        return nodes_;
+    }
+
+    void
+    children(sq::gui::Tree & /*tree*/, std::uint64_t parent, sq::gui::TreeChildren &out) override
+    {
+        if (flat_)
+        {
+            if (parent != root)
+            {
+                return;
+            }
+            // Each line says where the item is (sheets.md,
+            // section 2): the pocket or hand it is in.
+            for (const Node &n : nodes_)
+            {
+                if (n.kind == 'i' && (filter_.empty() || contains_folded(n.text, filter_)))
+                {
+                    std::string where;
+                    for (const Node &up : nodes_)
+                    {
+                        if (up.id == n.parent)
+                        {
+                            where = up.text;
+                        }
+                    }
+                    out.add(n.id, n.text, {}, where.empty() ? n.detail : n.detail + " · in " + where);
+                }
+            }
+            return;
+        }
+        for (const Node &n : nodes_)
+        {
+            if (n.parent == parent)
+            {
+                sq::gui::TreeItem it;
+                it.branch = n.branch;
+                it.open = n.branch && !shut_.contains(n.id);
+                out.add(n.id, n.text, it, n.detail);
+            }
+        }
+    }
+
+    void
+    activated(sq::gui::Tree & /*tree*/, std::uint64_t id) override
+    {
+        open(id);
+    }
+
+    void
+    held(sq::gui::Tree & /*tree*/, std::uint64_t id, float /*x*/, float /*y*/) override
+    {
+        open(id);
+    }
+
+    void
+    toggled(sq::gui::Tree & /*tree*/, std::uint64_t id, bool now_open) override
+    {
+        if (now_open)
+        {
+            shut_.erase(id);
+        }
+        else
+        {
+            shut_.insert(id);
+        }
+    }
+
+    /// Open row `id`'s card or rules, as a hold would (tests).
+    void
+    open(std::uint64_t id)
+    {
+        for (const Node &n : nodes_)
+        {
+            if (n.id != id)
+            {
+                continue;
+            }
+            if (n.kind == 'i' && n.item > 0)
+            {
+                host_.open_item(n.item);
+            }
+            else if (n.kind == 'a' && n.item > 0)
+            {
+                host_.open_item(n.item);
+            }
+            else if (n.kind == 'p')
+            {
+                host_.open_rules(n.holder, n.slot, n.text);
+            }
+            return;
+        }
+    }
+
+private:
+    [[nodiscard]] static bool
+    contains_folded(std::string_view text, std::string_view part)
+    {
+        const auto lower = [](char c) { return static_cast<char>(std::tolower(static_cast<unsigned char>(c))); };
+        const auto found = std::ranges::search(
+            text,
+            part,
+            [&lower](char a, char b) { return lower(a) == lower(b); });
+        return !found.empty();
+    }
+
+    SheetHost &host_;
+    std::vector<std::vector<std::string>> rows_;
+    std::vector<Node> nodes_;
+    std::set<std::uint64_t> shut_;
+    bool flat_ = false;
+    std::string filter_;
+};
+
+/// The Inventory tab (sheets.md, sections 2 to 5): its
+/// numbers at the top, then one of four views picked by the
+/// buttons under them: Tree (everything carried, pockets and
+/// all), List (items only, filtered by name), Hands (each
+/// hand's grip and buttons, and the loadouts), Ground (a cell
+/// beside, picked on a 3 by 3 pad, and what lies there).
+class InventoryPage final : public sq::gui::Widget
+{
+public:
+    enum class View : std::uint8_t
+    {
+        tree,
+        list,
+        hands,
+        ground,
+    };
+
+    InventoryPage(SheetHost &host, sq::app::ClipboardService *clipboard)
+        : host_(host)
+        , model_(host)
+    {
+        auto header = std::make_unique<sq::gui::SelectableText>();
+        header->set_clipboard(clipboard);
+        header_ = &static_cast<sq::gui::SelectableText &>(add_actor(std::move(header)));
+        auto bar = std::make_unique<sq::gui::LinearLayout>(sq::gui::Direction::horizontal);
+        bar->set_spacing(6.0F);
+        static constexpr std::array<std::string_view, 4> names{"Tree", "List", "Hands", "Ground"};
+        for (std::size_t i = 0; i < names.size(); ++i)
+        {
+            auto b = std::make_unique<sq::gui::Button>(
+                std::string(names[i]),
+                [this, i] { show(static_cast<View>(i)); });
+            view_buttons_[i] = b.get();
+            bar->add(std::move(b), 1.0F);
+        }
+        bar_ = &static_cast<sq::gui::LinearLayout &>(add_actor(std::move(bar)));
+        auto filter = std::make_unique<sq::gui::TextField>();
+        filter->set_clipboard(clipboard);
+        filter_ = &static_cast<sq::gui::TextField &>(add_actor(std::move(filter)));
+        auto tree = std::make_unique<sq::gui::Tree>(&model_);
+        tree->set_detail_lines(true);
+        tree_ = &static_cast<sq::gui::Tree &>(add_actor(std::move(tree)));
+        const auto pane = [this](sq::gui::LinearLayout *&list)
+        {
+            auto scroll = std::make_unique<sq::gui::ScrollPane>();
+            auto l = std::make_unique<sq::gui::LinearLayout>();
+            l->set_spacing(6.0F);
+            list = l.get();
+            scroll->set_content(std::move(l));
+            return &static_cast<sq::gui::ScrollPane &>(add_actor(std::move(scroll)));
+        };
+        hands_scroll_ = pane(hands_);
+        ground_scroll_ = pane(ground_);
+        show(View::tree);
+    }
+
+    /// Show view `v`; Ground asks the model for the cell
+    /// beside (here, at first), leaving it stops asking.
+    void
+    show(View v)
+    {
+        if (view_ == View::ground && v != View::ground)
+        {
+            host_.send("transfer_off");
+        }
+        if (v == View::ground && (view_ != View::ground || !asked_ground_))
+        {
+            asked_ground_ = true;
+            host_.send(std::format("transfer {} {}", ground_dx_, ground_dy_));
+        }
+        if (v != View::ground)
+        {
+            asked_ground_ = false;
+        }
+        view_ = v;
+        static constexpr std::array<std::string_view, 4> names{"Tree", "List", "Hands", "Ground"};
+        for (std::size_t i = 0; i < names.size(); ++i)
+        {
+            // The view shown is marked in words, not only by
+            // colour.
+            view_buttons_[i]->set_text(
+                static_cast<View>(i) == v ? std::format("[{}]", names[i]) : std::string(names[i]));
+        }
+        filter_->set_visible(v == View::list);
+        tree_->set_visible(v == View::tree || v == View::list);
+        hands_scroll_->set_visible(v == View::hands);
+        ground_scroll_->set_visible(v == View::ground);
+        model_.set_flat(v == View::list, filter_->text());
+        shown_filter_ = filter_->text();
+        tree_->reload();
+        invalidate_layout();
+    }
+
+    [[nodiscard]] View
+    view() const
+    {
+        return view_;
+    }
+
+    /// The tab's parts from `info` again.
+    void
+    refresh(const Info &info)
+    {
+        std::string head;
+        for (const auto &f : info.rows("inv_totals"))
+        {
+            if (f.size() < 8)
+            {
+                continue;
+            }
+            head = std::format(
+                "Carrying {} of {} · {} of {} room · longest {} cm · holsters {} of {}",
+                f[0], f[1], f[2], f[3], f[4], f[5], f[6]);
+            if (to_int(f[7]) > 0)
+            {
+                head += std::format("\nToo much on you: +{} AP for each 10 AP of reaching", f[7]);
+            }
+        }
+        if (head.empty())
+        {
+            head = "Nothing carried.";
+        }
+        if (header_->text() != head)
+        {
+            header_->set_text(std::move(head));
+            invalidate_layout();
+        }
+        if (model_.set(info.rows("inv")))
+        {
+            tree_->reload();
+        }
+        fill_hands(info);
+        fill_ground(info);
+    }
+
+    void
+    act(double delta) override
+    {
+        Widget::act(delta);
+        if (view_ == View::list && filter_->text() != shown_filter_)
+        {
+            shown_filter_ = filter_->text();
+            model_.set_flat(true, shown_filter_);
+            tree_->reload();
+        }
+    }
+
+    void
+    layout(Painter &painter, const Skin &skin) override
+    {
+        const float w = width();
+        const float pad = 8.0F;
+        float y = pad;
+        const float hh = header_->height_for_width(painter, skin, w - 2.0F * pad);
+        header_->set_bounds(pad, y, w - 2.0F * pad, hh);
+        header_->validate_layout(painter, skin);
+        y += hh + pad;
+        const float bh = std::max(48.0F, bar_->preferred_size(painter, skin).height);
+        bar_->set_bounds(pad, y, w - 2.0F * pad, bh);
+        bar_->validate_layout(painter, skin);
+        y += bh + pad;
+        if (view_ == View::list)
+        {
+            const float fh = std::max(48.0F, filter_->preferred_size(painter, skin).height);
+            filter_->set_bounds(pad, y, w - 2.0F * pad, fh);
+            filter_->validate_layout(painter, skin);
+            y += fh + pad;
+        }
+        const float rest = std::max(0.0F, height() - y);
+        for (sq::gui::Widget *c : {static_cast<sq::gui::Widget *>(tree_),
+                                   static_cast<sq::gui::Widget *>(hands_scroll_),
+                                   static_cast<sq::gui::Widget *>(ground_scroll_)})
+        {
+            c->set_bounds(pad, y, w - 2.0F * pad, rest);
+            c->validate_layout(painter, skin);
+        }
+    }
+
+    // What tests read and tap.
+    [[nodiscard]] const InventoryTree &
+    model() const
+    {
+        return model_;
+    }
+    [[nodiscard]] InventoryTree &
+    model()
+    {
+        return model_;
+    }
+    [[nodiscard]] const sq::gui::Tree &
+    tree() const
+    {
+        return *tree_;
+    }
+    [[nodiscard]] std::string
+    header_text() const
+    {
+        return header_->text();
+    }
+    [[nodiscard]] std::vector<std::string>
+    texts() const
+    {
+        std::vector<std::string> out;
+        const sq::gui::LinearLayout *l = view_ == View::hands ? hands_ : ground_;
+        for (std::size_t i = 0; i < l->child_count(); ++i)
+        {
+            const auto *a = l->child_at(i);
+            if (const auto *c = dynamic_cast<const sq::gui::Card *>(a))
+            {
+                std::string t = c->title();
+                for (const std::string &x : c->lines())
+                {
+                    t += "\n" + x;
+                }
+                out.push_back(std::move(t));
+            }
+            else if (const auto *b = dynamic_cast<const sq::gui::Button *>(a))
+            {
+                out.push_back("button: " + b->text());
+            }
+        }
+        return out;
+    }
+    /// Press the button whose words start with `label` in the
+    /// Hands or Ground view; false if there is none.
+    bool
+    press(std::string_view label)
+    {
+        for (const auto &[text, on, run] : presses_)
+        {
+            if (text.starts_with(label) && on && (view_ == View::hands) == (run.first == View::hands))
+            {
+                run.second();
+                return true;
+            }
+        }
+        return false;
+    }
+
+private:
+    /// A button of view `v`, kept so tests can press it.
+    std::unique_ptr<sq::gui::Button>
+    button(View v, std::string text, std::function<void()> run, bool on = true)
+    {
+        presses_.emplace_back(text, on, std::pair<View, std::function<void()>>{v, run});
+        auto b = std::make_unique<sq::gui::Button>(std::move(text), std::move(run));
+        b->set_enabled(on);
+        b->set_shrink_text(true);
+        return b;
+    }
+
+    void
+    clear(sq::gui::LinearLayout &l)
+    {
+        while (l.child_count() > 0)
+        {
+            static_cast<void>(l.remove_actor(*l.child_at(l.child_count() - 1)));
+        }
+    }
+
+    [[nodiscard]] static std::string
+    action_text(const std::vector<std::string> &f, std::size_t at)
+    {
+        // label, cost, valid, why: "Unwield · 30 AP", or why
+        // not ("Unwield · nowhere to put").
+        const std::string &label = at_or_empty(f, at);
+        if (at_or_empty(f, at + 2) == "1")
+        {
+            return std::format("{} · {} AP", label, at_or_empty(f, at + 1));
+        }
+        return std::format("{} · {}", label, at_or_empty(f, at + 3));
+    }
+
+    void
+    fill_hands(const Info &info)
+    {
+        const auto &hands = info.rows("hands");
+        const auto &outs = info.rows("loadouts");
+        if (hands == shown_hands_ && outs == shown_loadouts_ && hands_->child_count() > 0)
+        {
+            return;
+        }
+        shown_hands_ = hands;
+        shown_loadouts_ = outs;
+        clear(*hands_);
+        std::erase_if(presses_, [](const auto &x) { return std::get<2>(x).first == View::hands; });
+        for (const auto &f : hands)
+        {
+            if (f.size() >= 6 && f[0] != "hand_do")
+            {
+                const std::int64_t item = to_i64(f[2]);
+                auto card = std::make_unique<sq::gui::Card>(
+                    f[1],
+                    [this, item]
+                    {
+                        if (item > 0)
+                        {
+                            host_.open_item(item);
+                        }
+                    });
+                std::vector<std::string> lines{f[4].empty() ? f[3] : f[3] + ", " + f[4]};
+                if (!f[5].empty())
+                {
+                    lines.push_back(f[5]);
+                }
+                card->set_lines(std::move(lines));
+                hands_->add(std::move(card));
+            }
+            else if (f.size() >= 7 && f[0] == "hand_do")
+            {
+                const std::string line = std::format("hand_do {} {}", f[1], f[2]);
+                hands_->add(button(View::hands, action_text(f, 3), [this, line] { host_.send(line); }, f[5] == "1"));
+            }
+        }
+        hands_->add(std::make_unique<sq::gui::Label>("Loadouts"));
+        for (const auto &f : outs)
+        {
+            if (f.size() < 6)
+            {
+                continue;
+            }
+            const std::int32_t k = to_int(f[0]);
+            auto card = std::make_unique<sq::gui::Card>(f[1]);
+            card->set_lines({f[5]});
+            hands_->add(std::move(card));
+            hands_->add(button(
+                View::hands,
+                f[3] == "1" ? std::format("Switch to {} · {} AP", f[1], f[2])
+                            : std::format("Switch to {} · {}", f[1], f[4]),
+                [this, k] { host_.send(std::format("loadout_switch {}", k)); },
+                f[3] == "1"));
+            const std::string name = f[1];
+            hands_->add(button(View::hands, "Rename " + name, [this, k, name] { host_.ask_loadout_name(k, name); }));
+            hands_->add(button(View::hands, "Delete " + name, [this, k] { host_.send(std::format("loadout_delete {}", k)); }));
+        }
+        hands_->add(button(
+            View::hands,
+            "Save what I hold as a loadout",
+            [this] { host_.ask_loadout_name(-1, std::string()); }));
+        invalidate_layout();
+    }
+
+    void
+    fill_ground(const Info &info)
+    {
+        const auto &rows = info.rows("transfer");
+        if (rows == shown_ground_ && ground_->child_count() > 0)
+        {
+            return;
+        }
+        shown_ground_ = rows;
+        clear(*ground_);
+        std::erase_if(presses_, [](const auto &x) { return std::get<2>(x).first == View::ground; });
+        // The 3 by 3 pad: the cell picked shows in brackets.
+        auto pad = std::make_unique<sq::gui::Table>();
+        static constexpr std::array<std::string_view, 9> names{
+            "NW", "N", "NE", "W", "Here", "E", "SW", "S", "SE"};
+        for (std::int32_t dy = -1; dy <= 1; ++dy)
+        {
+            for (std::int32_t dx = -1; dx <= 1; ++dx)
+            {
+                const auto n = names[static_cast<std::size_t>((dy + 1) * 3 + dx + 1)];
+                const bool picked = dx == ground_dx_ && dy == ground_dy_;
+                pad->add(button(
+                             View::ground,
+                             picked ? std::format("[{}]", n) : std::string(n),
+                             [this, dx, dy]
+                             {
+                                 ground_dx_ = dx;
+                                 ground_dy_ = dy;
+                                 host_.send(std::format("transfer {} {}", dx, dy));
+                             }))
+                    .fill_x()
+                    .grow_x();
+            }
+            pad->row();
+        }
+        ground_->add(std::move(pad));
+        bool any = false;
+        for (const auto &f : rows)
+        {
+            if (f.size() < 4 || (f[0] != "item" && f[0] != "inside"))
+            {
+                continue;
+            }
+            any = true;
+            const std::int64_t item = to_i64(f[1]);
+            auto card = std::make_unique<sq::gui::Card>(
+                f[0] == "inside" ? "  in it: " + f[2] : f[2],
+                [this, item] { host_.open_item(item); });
+            card->set_lines({f[3]});
+            ground_->add(std::move(card));
+        }
+        if (!any)
+        {
+            ground_->add(std::make_unique<sq::gui::Label>("Nothing lies there."));
+        }
+        invalidate_layout();
+    }
+
+    SheetHost &host_;
+    InventoryTree model_;
+    View view_ = View::tree;
+    sq::gui::SelectableText *header_ = nullptr;
+    sq::gui::LinearLayout *bar_ = nullptr;
+    std::array<sq::gui::Button *, 4> view_buttons_{};
+    sq::gui::TextField *filter_ = nullptr;
+    std::string shown_filter_;
+    sq::gui::Tree *tree_ = nullptr;
+    sq::gui::ScrollPane *hands_scroll_ = nullptr;
+    sq::gui::LinearLayout *hands_ = nullptr;
+    sq::gui::ScrollPane *ground_scroll_ = nullptr;
+    sq::gui::LinearLayout *ground_ = nullptr;
+    std::vector<std::vector<std::string>> shown_hands_;
+    std::vector<std::vector<std::string>> shown_loadouts_;
+    std::vector<std::vector<std::string>> shown_ground_;
+    std::int32_t ground_dx_ = 0;
+    std::int32_t ground_dy_ = 0;
+    bool asked_ground_ = false;
+    std::vector<std::tuple<std::string, bool, std::pair<View, std::function<void()>>>> presses_;
+};
+
+/// The Body tab (sheets.md, section 7): a card a body part,
+/// laid out as the body is (head on top, arms beside the
+/// torso, legs under it), with its HP and PDC, encumbrance,
+/// what it holds and whether it is broken or gone. A tap
+/// shows the part's layers and injuries; a layer opens its
+/// item's card.
+class BodyPage final : public sq::gui::Widget
+{
+public:
+    explicit BodyPage(SheetHost &host)
+        : host_(host)
+    {
+        auto scroll = std::make_unique<sq::gui::ScrollPane>();
+        auto grid = std::make_unique<sq::gui::Table>();
+        grid_ = grid.get();
+        scroll->set_content(std::move(grid));
+        scroll_ = &static_cast<sq::gui::ScrollPane &>(add_actor(std::move(scroll)));
+    }
+
+    void
+    refresh(const Info &info)
+    {
+        const auto &rows = info.rows("body");
+        if (rows == shown_ && !cards_.empty())
+        {
+            return;
+        }
+        shown_ = rows;
+        while (grid_->child_count() > 0)
+        {
+            static_cast<void>(grid_->remove_actor(*grid_->child_at(grid_->child_count() - 1)));
+        }
+        cards_.clear();
+        // Parts by their row and column; an empty cell where
+        // none sits.
+        std::map<std::pair<std::int32_t, std::int32_t>, const std::vector<std::string> *> at;
+        std::int32_t rows_n = 0;
+        std::int32_t cols_n = 0;
+        for (const auto &f : rows)
+        {
+            if (f.size() < 13 || f[0] == "layer")
+            {
+                continue;
+            }
+            const std::int32_t r = to_int(f[2]);
+            const std::int32_t c = to_int(f[3]);
+            at[{r, c}] = &f;
+            rows_n = std::max(rows_n, r + 1);
+            cols_n = std::max(cols_n, c + 1);
+        }
+        for (std::int32_t r = 0; r < rows_n; ++r)
+        {
+            for (std::int32_t c = 0; c < cols_n; ++c)
+            {
+                const auto found = at.find({r, c});
+                if (found == at.end())
+                {
+                    grid_->add(std::make_unique<sq::gui::Label>());
+                    continue;
+                }
+                const auto &f = *found->second;
+                const std::int32_t part = to_int(f[0]);
+                auto card = std::make_unique<sq::gui::Card>(f[1], [this, part] { host_.open_part(part); });
+                std::vector<std::string> lines{
+                    std::format("HP {} of {} · PDC {} of {}", f[4], f[5], f[6], f[7]),
+                    std::format("Encumbrance {}", f[8])};
+                if (!f[9].empty())
+                {
+                    lines.push_back(f[9]);
+                }
+                if (!f[10].empty())
+                {
+                    lines.push_back(f[10]);
+                }
+                if (!f[12].empty())
+                {
+                    lines.push_back(f[12]);
+                }
+                card->set_lines(std::move(lines));
+                cards_.push_back(card.get());
+                grid_->add(std::move(card)).fill().grow_x();
+            }
+            grid_->row();
+        }
+        invalidate_layout();
+    }
+
+    void
+    layout(Painter &painter, const Skin &skin) override
+    {
+        scroll_->set_bounds(8.0F, 8.0F, std::max(0.0F, width() - 16.0F), std::max(0.0F, height() - 16.0F));
+        scroll_->validate_layout(painter, skin);
+    }
+
+    [[nodiscard]] std::vector<std::string>
+    texts() const
+    {
+        std::vector<std::string> out;
+        for (const sq::gui::Card *c : cards_)
+        {
+            std::string t = c->title();
+            for (const std::string &l : c->lines())
+            {
+                t += "\n" + l;
+            }
+            out.push_back(std::move(t));
+        }
+        return out;
+    }
+
+private:
+    SheetHost &host_;
+    sq::gui::ScrollPane *scroll_ = nullptr;
+    sq::gui::Table *grid_ = nullptr;
+    std::vector<sq::gui::Card *> cards_;
+    std::vector<std::vector<std::string>> shown_;
+};
+
 /// The character, social and action drawers (hud.md,
 /// section 6) on squared's widgets
 /// (player-ui-on-squared.md): a TabbedPane, its tabs along
@@ -1335,7 +2162,7 @@ private:
 /// (Jesse, 2026-12-23: "tabs and x button need to be along
 /// the bottom"). Text pages are SelectableTexts in scroll
 /// panes, so nothing is cut and anything can be copied.
-class DrawerView final : public sq::gui::Widget
+class DrawerView final : public sq::gui::Widget, public SheetHost
 {
 public:
     using Closed = void (*)(void *context) noexcept;
@@ -1344,6 +2171,7 @@ public:
         std::int32_t key,
         std::int32_t slot) noexcept;
     using Changed = void (*)(void *context, std::int32_t tab) noexcept;
+    using Send = void (*)(void *context, std::string_view line) noexcept;
 
     DrawerView(
         sq::app::ClipboardService *clipboard,
@@ -1351,13 +2179,16 @@ public:
         Closed closed,
         Acted acted,
         Changed changed,
+        Send send,
         MapPage::Draw map)
         : clipboard_(clipboard)
         , context_(context)
         , closed_(closed)
         , acted_(acted)
         , changed_(changed)
+        , send_(send)
         , map_(std::move(map))
+        , shared_(std::make_shared<Shared>(Shared{this}))
     {
         auto close = std::make_unique<sq::gui::Button>(
             "Close",
@@ -1365,10 +2196,20 @@ public:
         close_ = &static_cast<sq::gui::Button &>(add_actor(std::move(close)));
     }
 
+    ~DrawerView() override
+    {
+        shared_->view = nullptr;
+    }
+    DrawerView(const DrawerView &) = delete;
+    DrawerView &operator=(const DrawerView &) = delete;
+    DrawerView(DrawerView &&) = delete;
+    DrawerView &operator=(DrawerView &&) = delete;
+
     /// Opens as `kind`, page `tab`, its pages made anew
-    /// from `info`.
+    /// from `info`; the Inventory tab on `view` (0 Tree, 1
+    /// List, 2 Hands, 3 Ground; -1 as it was).
     void
-    open(Drawer kind, std::int32_t tab, const Info &info)
+    open(Drawer kind, std::int32_t tab, const Info &info, std::int32_t view = -1)
     {
         if (tabs_ != nullptr)
         {
@@ -1376,6 +2217,8 @@ public:
             tabs_ = nullptr;
         }
         texts_.clear();
+        inventory_ = nullptr;
+        body_ = nullptr;
         kind_ = kind;
         auto pane = std::make_unique<sq::gui::TabbedPane>();
         sq::gui::TabbedPane &tp = *pane;
@@ -1391,7 +2234,20 @@ public:
         };
         if (kind == Drawer::character)
         {
-            for (const char *t : {"Stats", "Conditions", "Skills", "Inventory"})
+            // The sheets' tabs (sheets.md, section 1), in the
+            // order a fight needs them: what is on you, then
+            // your body, then the rest.
+            auto inv = std::make_unique<InventoryPage>(*this, clipboard_);
+            inventory_ = inv.get();
+            if (view >= 0)
+            {
+                last_view_ = static_cast<InventoryPage::View>(view);
+            }
+            tp.add_tab("Inventory", std::move(inv));
+            auto body = std::make_unique<BodyPage>(*this);
+            body_ = body.get();
+            tp.add_tab("Body", std::move(body));
+            for (const char *t : {"Conditions", "Stats", "Skills", "Traits"})
             {
                 text_page(t);
             }
@@ -1412,6 +2268,10 @@ public:
             tp.add_tab("Actions", std::move(scroll));
         }
         refresh(info);
+        if (inventory_ != nullptr)
+        {
+            inventory_->show(last_view_);
+        }
         tp.select(static_cast<std::size_t>(std::max(tab, 0)));
         tp.set_on_change(
             [](void *self, sq::gui::TabbedPane & /*p*/, std::size_t i) noexcept
@@ -1423,10 +2283,33 @@ public:
         invalidate_layout();
     }
 
-    /// The text pages from `info` again.
+    /// Closed: the Ground view stops asking for its cell.
+    void
+    closing()
+    {
+        if (inventory_ != nullptr)
+        {
+            last_view_ = inventory_->view();
+            if (last_view_ == InventoryPage::View::ground)
+            {
+                send("transfer_off");
+            }
+        }
+    }
+
+    /// The pages, and any sheet asked for, from `info` again.
     void
     refresh(const Info &info)
     {
+        if (inventory_ != nullptr)
+        {
+            inventory_->refresh(info);
+        }
+        if (body_ != nullptr)
+        {
+            body_->refresh(info);
+        }
+        refresh_sheets(info);
         for (auto &[title, text] : texts_)
         {
             std::string out;
@@ -1456,22 +2339,97 @@ public:
             {
                 out = "No quests yet: they come with the agent sprints.";
             }
+            else if (title == "Conditions")
+            {
+                // Pools as numbers (Jesse: "i always wanted
+                // numbers"), then each condition, what it does
+                // and for how long (sheets.md, section 8).
+                for (const auto &f : info.rows("pools"))
+                {
+                    if (f.size() >= 3)
+                    {
+                        add(std::format("{} {} of {}", f[0], f[1], f[2]));
+                    }
+                }
+                // Each part's HP and PDC, with its injuries.
+                add("");
+                for (const auto &f : info.rows("body"))
+                {
+                    if (f.size() >= 13 && f[0] != "layer")
+                    {
+                        add(std::format(
+                            "{}: HP {} of {}, PDC {} of {}{}{}",
+                            f[1], f[4], f[5], f[6], f[7],
+                            f[10].empty() ? "" : ", " + f[10],
+                            f[12].empty() ? "" : ", " + f[12]));
+                    }
+                }
+                bool any = false;
+                for (const auto &f : info.rows("conditions"))
+                {
+                    if (f.size() >= 4)
+                    {
+                        if (!any)
+                        {
+                            add("");
+                        }
+                        any = true;
+                        add(std::format("{}{}: {} ({})", f[0], to_int(f[1]) > 1 ? " x" + f[1] : "", f[2], f[3]));
+                    }
+                }
+                if (!any)
+                {
+                    add("");
+                    add("No conditions.");
+                }
+            }
+            else if (title == "Stats")
+            {
+                for (const auto &f : info.rows("stats"))
+                {
+                    if (f.size() >= 4)
+                    {
+                        add(std::format("{} {} ({}), potential {}", f[0], f[1], f[2], f[3]));
+                    }
+                }
+                if (!info.rows("derived").empty())
+                {
+                    add("");
+                }
+                for (const auto &f : info.rows("derived"))
+                {
+                    if (f.size() >= 2)
+                    {
+                        add(f[0] + ": " + f[1]);
+                    }
+                }
+            }
             else if (title == "Skills")
             {
-                out = "Skills show here in a later sprint.";
-            }
-            else
-            {
-                for (const auto &f : info.rows("sheet"))
+                for (const auto &f : info.rows("skills"))
                 {
-                    if (f.size() >= 3 && f[0] == title)
+                    if (f.size() >= 3)
                     {
-                        add(f[1] + ": " + f[2]);
+                        add(std::format("{} {} · {}", f[0], f[1], f[2]));
                     }
                 }
                 if (out.empty())
                 {
-                    out = title == "Conditions" ? "No conditions." : "Nothing.";
+                    out = "No skills yet.";
+                }
+            }
+            else if (title == "Traits")
+            {
+                for (const auto &f : info.rows("traits"))
+                {
+                    if (f.size() >= 2)
+                    {
+                        add(f[0] + ": " + f[1]);
+                    }
+                }
+                if (out.empty())
+                {
+                    out = "No traits.";
                 }
             }
             if (text->text() != out)
@@ -1479,6 +2437,129 @@ public:
                 text->set_text(std::move(out));
             }
         }
+    }
+
+    // SheetHost: what the pages ask.
+    void
+    send(std::string_view line) override
+    {
+        send_(context_, line);
+    }
+
+    void
+    open_item(std::int64_t item) override
+    {
+        want_ = Want::card;
+        want_item_ = item;
+        send(std::format("item {}", item));
+    }
+
+    void
+    open_rules(std::int64_t holder, std::int32_t slot, std::string name) override
+    {
+        // A pocket's rules (sheets.md, section 3): what goes
+        // first (priority), the kinds it takes or refuses,
+        // and whether best fit may fill it at all.
+        sheet_presses_.clear();
+        auto sheet = std::make_unique<sq::gui::Sheet>();
+        sheet->set_title("Rules for " + name);
+        auto &b = sheet->body();
+        const auto field = [&](std::string_view label, std::string text, sq::gui::TextField *&out)
+        {
+            b.add(std::make_unique<sq::gui::Label>(std::string(label))).fill_x();
+            b.row();
+            auto f = std::make_unique<sq::gui::TextField>(std::move(text));
+            f->set_clipboard(clipboard_);
+            out = f.get();
+            b.add(std::move(f)).fill_x().grow_x();
+            b.row();
+        };
+        field("Priority (higher fills first)", "0", rule_priority_);
+        field("Only these kinds (commas, empty: any)", "", rule_allow_);
+        field("Never these kinds (commas)", "", rule_block_);
+        sheet_action(*sheet, rule_save, "Save");
+        sheet_action(*sheet, rule_manual, "Save, by hand only");
+        sheet_close(*sheet);
+        sheet->set_on_run(&DrawerView::sheet_ran, this);
+        rule_holder_ = holder;
+        rule_slot_ = slot;
+        put_sheet(std::move(sheet), false);
+    }
+
+    void
+    open_part(std::int32_t part) override
+    {
+        const auto &rows = shown_info_ != nullptr ? shown_info_->rows("body") : no_rows;
+        std::string title = "Body part";
+        std::string text;
+        std::vector<std::pair<std::string, std::int64_t>> layers;
+        for (const auto &f : rows)
+        {
+            if (f.size() >= 13 && f[0] != "layer" && to_int(f[0]) == part)
+            {
+                title = f[1];
+                text = std::format("HP {} of {} · PDC {} of {} · encumbrance {}", f[4], f[5], f[6], f[7], f[8]);
+                if (!f[9].empty())
+                {
+                    text += "\nHolds " + f[9];
+                }
+                if (!f[10].empty())
+                {
+                    text += "\n" + f[10];
+                }
+                text += "\nInjuries: " + (f[12].empty() ? std::string("none") : f[12]);
+                if (f[11].empty())
+                {
+                    text += "\nNothing worn here.";
+                }
+            }
+            if (f.size() >= 4 && f[0] == "layer" && to_int(f[1]) == part)
+            {
+                layers.emplace_back(f[3], to_i64(f[2]));
+            }
+        }
+        sheet_presses_.clear();
+        auto sheet = std::make_unique<sq::gui::Sheet>();
+        sheet->set_title(title);
+        auto list = std::make_unique<sq::gui::LinearLayout>();
+        list->set_spacing(6.0F);
+        auto words = std::make_unique<sq::gui::SelectableText>();
+        words->set_clipboard(clipboard_);
+        words->set_text(text);
+        list->add(std::move(words));
+        // Each layer, outermost first: a tap opens its item's
+        // card.
+        for (const auto &[label, item] : layers)
+        {
+            list->add(sheet_button(
+                label,
+                [this, item]
+                {
+                    next_step();
+                    open_item(item);
+                }));
+        }
+        auto scroll = std::make_unique<sq::gui::ScrollPane>();
+        scroll->set_content(std::move(list));
+        sheet->body().add(std::move(scroll)).fill().grow();
+        sheet_close(*sheet);
+        put_sheet(std::move(sheet), false);
+    }
+
+    void
+    ask_loadout_name(std::int32_t index, std::string name) override
+    {
+        sheet_presses_.clear();
+        auto sheet = std::make_unique<sq::gui::Sheet>();
+        sheet->set_title(index < 0 ? "Save what you hold as" : "Rename " + name + " to");
+        auto f = std::make_unique<sq::gui::TextField>(name);
+        f->set_clipboard(clipboard_);
+        sheet->body().add(std::move(f)).fill_x().grow_x();
+        sheet_action(*sheet, index < 0 ? loadout_save : loadout_rename, index < 0 ? "Save" : "Rename");
+        sheet_close(*sheet, "Cancel");
+        sheet->set_on_run(&DrawerView::sheet_ran, this);
+        loadout_index_ = index;
+        put_sheet(std::move(sheet), false);
     }
 
     [[nodiscard]] sq::gui::TabbedPane *
@@ -1490,6 +2571,61 @@ public:
     close_button() const
     {
         return *close_;
+    }
+    [[nodiscard]] InventoryPage *
+    inventory() const
+    {
+        return inventory_;
+    }
+    [[nodiscard]] const std::vector<std::pair<std::string, sq::gui::SelectableText *>> &
+    pages() const
+    {
+        return texts_;
+    }
+    [[nodiscard]] BodyPage *
+    body() const
+    {
+        return body_;
+    }
+    /// The sheet open now (tests read and press it).
+    [[nodiscard]] sq::gui::Sheet *
+    sheet() const
+    {
+        return sheet_;
+    }
+    /// The open sheet's buttons, as they read (tests).
+    [[nodiscard]] std::vector<std::string>
+    sheet_buttons() const
+    {
+        std::vector<std::string> out;
+        if (sheet_ != nullptr)
+        {
+            for (const auto &[text, on, run] : sheet_presses_)
+            {
+                out.push_back(on ? text : "(off) " + text);
+            }
+        }
+        return out;
+    }
+    /// Press the open sheet's button whose words start with
+    /// `label`, as a finger would (tests); false if none.
+    bool
+    press_sheet(std::string_view label)
+    {
+        if (sheet_ == nullptr)
+        {
+            return false;
+        }
+        for (const auto &[text, on, run] : sheet_presses_)
+        {
+            if (on && text.starts_with(label))
+            {
+                const auto go = run; // the press may close the sheet
+                go();
+                return true;
+            }
+        }
+        return false;
     }
 
     void
@@ -1520,6 +2656,306 @@ public:
     }
 
 private:
+    enum class Want : std::uint8_t
+    {
+        none,
+        card,
+        move,
+    };
+
+    // The sheets' action ids.
+    static constexpr std::uint32_t move_to = 1;
+    static constexpr std::uint32_t rule_save = 2;
+    static constexpr std::uint32_t rule_manual = 3;
+    static constexpr std::uint32_t loadout_save = 4;
+    static constexpr std::uint32_t loadout_rename = 5;
+
+    /// What a sheet's closing is told: the drawer while it
+    /// lives, which sheet, and whether the model hears of it.
+    struct Shared
+    {
+        DrawerView *view = nullptr;
+    };
+    struct Token
+    {
+        std::shared_ptr<Shared> shared;
+        std::uint32_t generation = 0;
+        bool tells = false;
+    };
+
+    /// A button of the sheet being made, kept so tests can
+    /// press it.
+    std::unique_ptr<sq::gui::Button>
+    sheet_button(std::string text, std::function<void()> run, bool on = true)
+    {
+        sheet_presses_.emplace_back(text, on, run);
+        auto b = std::make_unique<sq::gui::Button>(std::move(text), std::move(run));
+        b->set_enabled(on);
+        b->set_shrink_text(true);
+        return b;
+    }
+    /// A sheet action, kept so tests can press it.
+    void
+    sheet_action(sq::gui::Sheet &sheet, std::uint32_t id, std::string label)
+    {
+        sheet.add_action(id, label);
+        sheet_presses_.emplace_back(
+            label,
+            true,
+            [this, id]
+            {
+                if (sheet_ != nullptr)
+                {
+                    static_cast<void>(sheet_->run(id));
+                }
+            });
+    }
+    void
+    sheet_close(sq::gui::Sheet &sheet, std::string label = "Close")
+    {
+        sheet.add_close(label);
+        sheet_presses_.emplace_back(
+            label,
+            true,
+            [this]
+            {
+                if (sheet_ != nullptr)
+                {
+                    sheet_->close();
+                }
+            });
+    }
+
+    /// Open `sheet` in place of any open now; `tells`: its
+    /// closing tells the model ("close"), as an item card's
+    /// does.
+    void
+    put_sheet(std::unique_ptr<sq::gui::Sheet> sheet, bool tells)
+    {
+        if (sheet_ != nullptr)
+        {
+            if (token_ != nullptr)
+            {
+                token_->tells = false;
+            }
+            sheet_->close();
+            sheet_ = nullptr;
+        }
+        ++generation_;
+        auto token = std::make_unique<Token>(Token{shared_, generation_, tells});
+        Token *raw = token.get();
+        sheet_ = sq::gui::Sheet::open(std::move(sheet), *this, &DrawerView::sheet_closed, raw);
+        if (sheet_ != nullptr)
+        {
+            token_ = token.release(); // freed by sheet_closed
+        }
+        else
+        {
+            token_ = nullptr;
+        }
+    }
+
+    /// The sheet open now leads to the next one: its closing
+    /// tells the model nothing.
+    void
+    next_step()
+    {
+        if (token_ != nullptr)
+        {
+            token_->tells = false;
+        }
+    }
+
+    static void
+    sheet_closed(void *context) noexcept
+    {
+        const std::unique_ptr<Token> token(static_cast<Token *>(context));
+        DrawerView *v = token->shared->view;
+        if (v == nullptr)
+        {
+            return;
+        }
+        if (token->generation == v->generation_)
+        {
+            v->sheet_ = nullptr;
+            v->token_ = nullptr;
+        }
+        if (token->tells)
+        {
+            v->send("close");
+        }
+    }
+
+    static void
+    sheet_ran(void *self, sq::gui::Sheet &sheet, std::uint32_t id)
+    {
+        auto &v = *static_cast<DrawerView *>(self);
+        const auto text_of_field = [](sq::gui::TextField *f)
+        {
+            std::string s = f != nullptr ? f->text() : std::string();
+            std::erase(s, ' ');
+            std::erase(s, '\t');
+            return s.empty() ? std::string("-") : s;
+        };
+        switch (id)
+        {
+            case move_to:
+                v.next_step();
+                v.want_ = Want::move;
+                v.send(std::format("move {}", v.want_item_));
+                return;
+            case rule_save:
+            case rule_manual:
+            {
+                std::string pr = text_of_field(v.rule_priority_);
+                if (pr == "-")
+                {
+                    pr = "0";
+                }
+                v.send(std::format(
+                    "rule {} {} {} {} {} {}",
+                    v.rule_holder_,
+                    v.rule_slot_,
+                    to_int(pr),
+                    id == rule_manual ? 1 : 0,
+                    text_of_field(v.rule_allow_),
+                    text_of_field(v.rule_block_)));
+                return;
+            }
+            case loadout_save:
+            case loadout_rename:
+            {
+                std::string name = sheet.field() != nullptr ? sheet.field()->text() : std::string();
+                std::ranges::replace(name, '\t', ' ');
+                std::ranges::replace(name, '\n', ' ');
+                if (name.empty())
+                {
+                    name = "Loadout";
+                }
+                if (id == loadout_save)
+                {
+                    v.send("loadout_save " + name);
+                }
+                else
+                {
+                    v.send(std::format("loadout_rename {} {}", v.loadout_index_, name));
+                }
+                return;
+            }
+            default:
+                return;
+        }
+    }
+
+    [[nodiscard]] static std::string
+    action_text(const std::vector<std::string> &f)
+    {
+        if (at_or_empty(f, 2) == "1")
+        {
+            return std::format("{} · {} AP", at_or_empty(f, 0), at_or_empty(f, 1));
+        }
+        return std::format("{} · {}", at_or_empty(f, 0), at_or_empty(f, 3));
+    }
+
+    /// The item card or its Move to list, once the model has
+    /// sent what was asked for (sheets.md, section 6).
+    void
+    refresh_sheets(const Info &info)
+    {
+        shown_info_ = &info;
+        if (want_ == Want::none)
+        {
+            return;
+        }
+        const auto &card = info.rows("card");
+        if (card.empty() || card[0].size() < 5 || to_i64(card[0][3]) != want_item_)
+        {
+            return;
+        }
+        const auto &head = card[0];
+        if (want_ == Want::card && head[4] == "0")
+        {
+            want_ = Want::none;
+            sheet_presses_.clear();
+            auto sheet = std::make_unique<sq::gui::Sheet>();
+            sheet->set_title(head[0]);
+            auto list = std::make_unique<sq::gui::LinearLayout>();
+            list->set_spacing(6.0F);
+            std::string text = head[2];
+            for (std::size_t i = 1; i < card.size(); ++i)
+            {
+                if (card[i].size() >= 2 && card[i][0] == "line")
+                {
+                    text += (text.empty() ? "" : "\n") + card[i][1];
+                }
+            }
+            auto words = std::make_unique<sq::gui::SelectableText>();
+            words->set_clipboard(clipboard_);
+            words->set_text(std::move(text));
+            list->add(std::move(words));
+            const auto &acts = info.rows("card_do");
+            for (std::size_t k = 0; k < acts.size(); ++k)
+            {
+                list->add(sheet_button(
+                    action_text(acts[k]),
+                    [this, k]
+                    {
+                        send(std::format("do {}", k));
+                        if (sheet_ != nullptr)
+                        {
+                            sheet_->close();
+                        }
+                    },
+                    at_or_empty(acts[k], 2) == "1"));
+            }
+            auto scroll = std::make_unique<sq::gui::ScrollPane>();
+            scroll->set_content(std::move(list));
+            sheet->body().add(std::move(scroll)).fill().grow();
+            sheet_action(*sheet, move_to, "Move to…");
+            sheet_close(*sheet);
+            sheet->set_on_run(&DrawerView::sheet_ran, this);
+            put_sheet(std::move(sheet), true);
+        }
+        else if (want_ == Want::move && head[4] == "1" && info.has("move_to"))
+        {
+            want_ = Want::none;
+            sheet_presses_.clear();
+            auto sheet = std::make_unique<sq::gui::Sheet>();
+            sheet->set_title("Move " + head[0] + " to");
+            auto list = std::make_unique<sq::gui::LinearLayout>();
+            list->set_spacing(6.0F);
+            const auto &spots = info.rows("move_to");
+            for (std::size_t k = 0; k < spots.size(); ++k)
+            {
+                std::string label = action_text(spots[k]);
+                if (at_or_empty(spots[k], 2) == "1" && !at_or_empty(spots[k], 4).empty())
+                {
+                    label += " · " + spots[k][4];
+                }
+                list->add(sheet_button(
+                    std::move(label),
+                    [this, k]
+                    {
+                        send(std::format("move_do {}", k));
+                        if (sheet_ != nullptr)
+                        {
+                            sheet_->close();
+                        }
+                    },
+                    at_or_empty(spots[k], 2) == "1"));
+            }
+            if (spots.empty())
+            {
+                list->add(std::make_unique<sq::gui::Label>("Nowhere to move it."));
+            }
+            auto scroll = std::make_unique<sq::gui::ScrollPane>();
+            scroll->set_content(std::move(list));
+            sheet->body().add(std::move(scroll)).fill().grow();
+            sheet_close(*sheet);
+            put_sheet(std::move(sheet), true);
+        }
+    }
+
     void
     make_actions(sq::gui::LinearLayout &l, const Info &info)
     {
@@ -1563,11 +2999,29 @@ private:
     Closed closed_;
     Acted acted_;
     Changed changed_;
+    Send send_;
     MapPage::Draw map_;
     Drawer kind_ = Drawer::closed;
     sq::gui::TabbedPane *tabs_ = nullptr;
     sq::gui::Button *close_ = nullptr;
     std::vector<std::pair<std::string, sq::gui::SelectableText *>> texts_;
+    InventoryPage *inventory_ = nullptr;
+    BodyPage *body_ = nullptr;
+    InventoryPage::View last_view_ = InventoryPage::View::tree;
+    const Info *shown_info_ = nullptr;
+    std::shared_ptr<Shared> shared_;
+    sq::gui::Sheet *sheet_ = nullptr;
+    Token *token_ = nullptr;
+    std::uint32_t generation_ = 0;
+    Want want_ = Want::none;
+    std::int64_t want_item_ = 0;
+    std::int64_t rule_holder_ = 0;
+    std::int32_t rule_slot_ = 0;
+    sq::gui::TextField *rule_priority_ = nullptr;
+    sq::gui::TextField *rule_allow_ = nullptr;
+    sq::gui::TextField *rule_block_ = nullptr;
+    std::int32_t loadout_index_ = -1;
+    std::vector<std::tuple<std::string, bool, std::function<void()>>> sheet_presses_;
 };
 
 /// A thing's small picture: its map sprite drawn larger,
@@ -2272,9 +3726,10 @@ class HudCards final : public sq::gui::Widget
 public:
     using Picture = std::function<sq::gui::DrawablePtr(std::string_view)>;
 
-    HudCards(sq::Stage &stage, Picture picture)
+    HudCards(sq::Stage &stage, Picture picture, std::function<void()> wielded_tap)
         : stage_(stage)
         , picture_(std::move(picture))
+        , wielded_tap_(std::move(wielded_tap))
     {
     }
 
@@ -2301,7 +3756,9 @@ public:
             {
                 continue;
             }
-            auto card = std::make_unique<sq::gui::Card>(f[0]);
+            // A tap: the Hands view, each hand's grip and its
+            // buttons (sheets.md, section 4).
+            auto card = std::make_unique<sq::gui::Card>(f[0], [this] { wielded_tap_(); });
             card->set_lines(std::vector<std::string>(f.begin() + std::min<std::ptrdiff_t>(2, static_cast<std::ptrdiff_t>(f.size())), f.end()));
             if (f.size() > 1)
             {
@@ -2377,6 +3834,7 @@ public:
 private:
     sq::Stage &stage_;
     Picture picture_;
+    std::function<void()> wielded_tap_;
     std::vector<sq::gui::Card *> cards_;
     std::vector<std::vector<std::string>> wielded_;
     std::vector<std::vector<std::string>> armour_;
@@ -2903,6 +4361,17 @@ public:
     {
         return *drawer_view_;
     }
+    [[nodiscard]] DrawerView &
+    drawer_view()
+    {
+        return *drawer_view_;
+    }
+    /// Open screen `s` as the model would (tests).
+    void
+    open_screen_for_test(std::string_view s)
+    {
+        open_screen(s);
+    }
     [[nodiscard]] const InspectView &
     inspect_view() const
     {
@@ -3261,8 +4730,10 @@ PlayView::make_controls()
         this,
         [](void *self) noexcept
         {
-            static_cast<PlayView *>(self)->drawer_ = Drawer::closed;
-            static_cast<PlayView *>(self)->place_controls();
+            auto &v = *static_cast<PlayView *>(self);
+            v.drawer_view_->closing();
+            v.drawer_ = Drawer::closed;
+            v.place_controls();
         },
         [](void *self, std::int32_t key, std::int32_t slot) noexcept
         {
@@ -3275,11 +4746,17 @@ PlayView::make_controls()
         },
         [](void *self, std::int32_t tab) noexcept
         { static_cast<PlayView *>(self)->tab_ = tab; },
+        [](void *self, std::string_view line) noexcept
+        {
+            static_cast<void>(
+                static_cast<PlayView *>(self)->stage_.telegraph().do_(keys::sheet, line));
+        },
         [this](Painter &p, Rectangle r) { draw_window_map(p, r); });
     // The wielded and armour cards, under the look pane.
     cards_ = &static_cast<HudCards &>(add_actor(std::make_unique<HudCards>(
         stage_,
-        [this](std::string_view kind_id) { return picture_of(kind_id); })));
+        [this](std::string_view kind_id) { return picture_of(kind_id); },
+        [this] { open_screen("hands"); })));
     drawer_view_ = &static_cast<DrawerView &>(add_actor(std::move(drawer)));
     drawer_view_->set_visible(false);
     inspect_ = &static_cast<InspectView &>(add_actor(std::make_unique<InspectView>(
@@ -3797,10 +5274,9 @@ PlayView::act(double delta)
             }
 #endif
             inspect_->show(info_.value.rows("inspect"));
-            if (drawer_ != Drawer::closed)
-            {
-                drawer_view_->refresh(info_.value);
-            }
+            // Always: an item card asked for from the HUD opens
+            // with the drawer shut.
+            drawer_view_->refresh(info_.value);
             changed = true;
         }
     }
@@ -3906,15 +5382,24 @@ PlayView::open_screen(std::string_view s)
         static_cast<void>(
             stage_.telegraph().do_(keys::cancel));
     }
-    if (s == "inventory")
+    // The character drawer's tabs (sheets.md, section 1):
+    // Inventory 0, Body 1, Conditions 2, Stats 3, Skills 4,
+    // Traits 5; the Inventory tab's views Tree 0, List 1,
+    // Hands 2, Ground 3.
+    std::int32_t view = -1;
+    const bool sheets = s == "inventory" || s == "character" || s == "hands" || s == "ground"
+                        || s == "body" || s == "conditions" || s == "stats" || s == "skills"
+                        || s == "traits";
+    if (sheets)
     {
         drawer_ = Drawer::character;
-        tab_ = 3;
-    }
-    else if (s == "character")
-    {
-        drawer_ = Drawer::character;
-        tab_ = 0;
+        tab_ = s == "body"         ? 1
+               : s == "conditions" ? 2
+               : s == "stats"      ? 3
+               : s == "skills"     ? 4
+               : s == "traits"     ? 5
+                                   : 0;
+        view = s == "inventory" ? 0 : s == "hands" ? 2 : s == "ground" ? 3 : -1;
     }
     else if (s == "log" || s == "social")
     {
@@ -3932,10 +5417,9 @@ PlayView::open_screen(std::string_view s)
         tab_ = 0;
     }
     if (drawer_ != Drawer::closed && drawer_view_ != nullptr
-        && (s == "inventory" || s == "character" || s == "log"
-            || s == "social" || s == "map" || s == "action_pane"))
+        && (sheets || s == "log" || s == "social" || s == "map" || s == "action_pane"))
     {
-        drawer_view_->open(drawer_, tab_, info_.value);
+        drawer_view_->open(drawer_, tab_, info_.value, view);
         place_controls();
     }
     else if (s == "settings")
@@ -4068,6 +5552,10 @@ PlayView::released(Touch &t)
             }
             return;
         case Part::status:
+            // The status panel's pools and conditions, in full
+            // (sheets.md, section 8).
+            open_screen("conditions");
+            return;
         case Part::character_tab:
             open_screen("character");
             return;
@@ -5135,6 +6623,69 @@ navigate(void * /*context*/) noexcept
 
 } // namespace
 
+void
+sheet_screen(std::string_view screen)
+{
+    if (live_play != nullptr)
+    {
+        live_play->open_screen_for_test(screen);
+    }
+}
+
+bool
+sheet_open_row(std::string_view text)
+{
+    if (live_play == nullptr)
+    {
+        return false;
+    }
+    InventoryPage *inv = live_play->drawer_view().inventory();
+    if (inv == nullptr)
+    {
+        return false;
+    }
+    for (const InventoryTree::Node &n : inv->model().nodes())
+    {
+        if (n.text.starts_with(text))
+        {
+            inv->model().open(n.id);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool
+sheet_press(std::string_view label)
+{
+    if (live_play == nullptr)
+    {
+        return false;
+    }
+    DrawerView &d = live_play->drawer_view();
+    if (d.press_sheet(label))
+    {
+        return true;
+    }
+    return d.sheet() == nullptr && d.inventory() != nullptr && d.inventory()->press(label);
+}
+
+bool
+sheet_type(std::string_view text)
+{
+    if (live_play == nullptr)
+    {
+        return false;
+    }
+    sq::gui::Sheet *sh = live_play->drawer_view().sheet();
+    if (sh == nullptr || sh->field() == nullptr)
+    {
+        return false;
+    }
+    sh->field()->set_text(text);
+    return true;
+}
+
 PlaySeen
 seen_play()
 {
@@ -5228,6 +6779,31 @@ seen_play()
     }
     {
         const DrawerView &d = v->drawer_view();
+        if (const InventoryPage *inv = d.inventory())
+        {
+            out.inventory_header = inv->header_text();
+            out.inventory_view = static_cast<std::int32_t>(inv->view());
+            const sq::gui::Tree &t = inv->tree();
+            for (std::uint32_t r = 0; r < t.row_count(); ++r)
+            {
+                out.inventory_rows.push_back(
+                    std::string(t.depth_at(r), ' ') + std::string(t.text_at(r)) + " | " + std::string(t.detail_at(r)));
+            }
+            out.inventory_texts = inv->texts();
+        }
+        if (const BodyPage *b = d.body())
+        {
+            out.body_cards = b->texts();
+        }
+        for (const auto &[title, text] : d.pages())
+        {
+            out.drawer_pages.emplace(title, text->text());
+        }
+        if (const sq::gui::Sheet *sh = d.sheet())
+        {
+            out.sheet_title = std::string(sh->title());
+            out.sheet_buttons = d.sheet_buttons();
+        }
         const sq::gui::Button &c = d.close_button();
         out.drawer_close = Rectangle{out.x + c.x(), out.y + c.y(), c.width(), c.height()};
         if (const sq::gui::TabbedPane *t = d.tabs())

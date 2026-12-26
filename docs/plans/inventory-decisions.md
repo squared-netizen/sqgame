@@ -133,3 +133,69 @@ get to the appropriate sprint", so every number is a placeholder.
      best fit, beside the jacket, the bag and the pipe; the shirt, watch,
      backpack, riot suit, can, dagger and short pipe lie by the first aid
      kit.
+
+## The sheets in the player
+
+126. **The character drawer's six tabs**, as sheets.md section 1 orders
+     them: Inventory, Body, Conditions, Stats, Skills, Traits. The status
+     panel opens Conditions, the wielded card opens the Hands view, swipe
+     key 3 and `inventory` open the tree. New screen names for the model
+     and tests: `hands`, `ground`, `body`, `conditions`, `stats`,
+     `skills`, `traits`.
+127. **The Inventory tab's four views** are buttons under its numbers:
+     Tree, List (items only, a filter field, each line saying where the
+     item is), Hands, Ground. The view shown reads in brackets ("[Tree]"),
+     so it does not rest on colour alone.
+128. **A tree row's numbers go on its second line**: squared's Tree got a
+     detail line (squared PR 299, `set_detail_lines`) instead of a
+     right-aligned column, so the fill and reach never cut a pocket's
+     name on a phone.
+129. **A tap on a leaf opens its card; a tap on a branch folds it; a hold
+     on any row opens its card** (a pocket: its rules). squared's Tree
+     folds a branch on a tap, and a container is both an item and a
+     branch, so the hold is the way to its card.
+130. **Folds are kept while the app runs, not in the save** (the spec said
+     saved, ours). A fold is a view setting, and the save format stays as
+     it is; to save them is a small change later if wanted.
+131. **An item card is a squared Sheet** at the screen's foot: its facts
+     as copyable text, then one button an action with its AP, then Move
+     to and Close. An action that can't be done now is greyed and its
+     button reads why ("Wield · no free hand"), so the reason needs no
+     tap.
+132. **Move to lists every spot as a button** with its AP and the room
+     left there, best fit first; a tap moves the item. Spots it can't go
+     to are not listed (the engine's best fit already leaves them out).
+133. **A pocket's Rules sheet** has three fields (priority, the kinds it
+     takes, the kinds it never takes, commas between) and Save or "Save,
+     by hand only". Chips for the kinds wait until the categories list is
+     mined (Sprint 9's data task); the fields start empty, not with the
+     pocket's rule as it stands.
+134. **The Hands view** is a card a hand (its item, grip and any
+     off-hand terms in numbers) and the item's hand buttons under it,
+     each with its AP; then each loadout as a card with Switch (its AP),
+     Rename and Delete, and "Save what I hold as a loadout", which asks a
+     name. A loadout's name may have spaces. Binding a loadout to a swipe
+     key waits for the key settings' next change.
+135. **The Ground view stands in for the two-pane transfer pane for
+     now**: a 3 by 3 pad picks the cell (Here is the player character's
+     own), and each thing lying there is a card that opens its item card
+     (Pick up and the rest are its actions). The side-by-side split
+     (sheets.md, S3) and the map pile's Transfer button come with the
+     look pane's next change.
+136. **The armour card still opens Sprint 4's armour pane**, which shows
+     every piece and each piece's details as Jesse asked on Dec 24; the
+     Body tab reaches the same layers part by part, and a layer's button
+     opens its item's card.
+137. **The Body tab is a grid of cards** placed by the plan's row and
+     column (decision 123): each with HP and PDC of full, encumbrance,
+     what the hand holds, broken or severed, and injuries. A tap lists
+     its layers and injuries.
+138. **Conditions** shows the pools, each part's HP and PDC with its
+     injuries, then every condition with its stacks, what it does and how
+     long it lasts; **Stats** each score, modifier and potential, then the
+     derived numbers; **Skills** each with its level and days unused;
+     **Traits** the personality traits, ambidextrous and the off-hand and
+     combat reflexes proficiencies.
+139. **What loading fixed in an older save is the log's first lines**
+     (decision 104's notes), so a player sees where the pipe that was
+     "wielded" in no hand went.

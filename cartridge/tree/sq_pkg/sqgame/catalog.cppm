@@ -475,6 +475,14 @@ public:
     [[nodiscard]] const SkillInfo *
     skill(SkillId id) const noexcept;
 
+    /// Every skill, core then the universe's (the sheets'
+    /// Skills tab).
+    [[nodiscard]] std::span<const SkillInfo>
+    skills() const noexcept
+    {
+        return skills_;
+    }
+
     /// A skill's id by name (core) or full id (universe);
     /// 0 when none.
     [[nodiscard]] SkillId

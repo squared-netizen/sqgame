@@ -1,6 +1,6 @@
 # Plan: computers, power and signals
 
-Status: draft for Jesse, started 2026-12-25. Design session only; no
+Status: all ten questions answered 2026-12-25 (C1 to C10, with C3b and C3c); started 2026-12-25. Design session only; no
 engine code until he accepts it. Notes: [../research/computers-notes.md](../research/computers-notes.md).
 Research: [../research/computers.md](../research/computers.md).
 
@@ -315,7 +315,9 @@ Extension options:
   the network ids, so the 8-byte cell and its flags stay as they are and
   cells with no cable cost nothing. Flag bits in the cell are the other
   way; they would take 6 of the 16 flag bits on every cell.
-- **C10. Where it falls in the sprints.** Recommendation below.
+- **C10, settled 2026-12-25, 5:21 PM**: two sprints right after the
+  inventory sprint: power and signals, then computers. His words: "After
+  the inventory sprint".
 
 ## 8. Where it falls in the sprints
 
@@ -323,7 +325,7 @@ Order now: Sprint 5 (in progress), the inventory, equipment and sheets
 sprint, the proposed martial practice sprint, then 9, 10, 11, then 6, 7
 and 8.
 
-Recommendation (ours): two sprints.
+Decided (Jesse, C10, "After the inventory sprint"): two sprints.
 
 - **Power and signals** right after the inventory sprint: engine work
   that the colony's station needs for doors, lights and turrets, and it

@@ -260,6 +260,13 @@ struct View
 [[nodiscard]] std::expected<View, std::string>
 read_view(std::span<const std::byte> bytes);
 
+/// Read a snapshot's bytes into `v`, reusing its vectors'
+/// storage: once a view of this size has been read, reading
+/// another allocates nothing. `v` is unspecified when it
+/// fails.
+[[nodiscard]] std::expected<void, std::string>
+read_view_into(View &v, std::span<const std::byte> bytes);
+
 /// Write a view as bytes (the model's side; tests).
 [[nodiscard]] std::vector<std::byte>
 write_view(const View &v);
@@ -566,8 +573,18 @@ write_view(const View &v)
 std::expected<View, std::string>
 read_view(std::span<const std::byte> bytes)
 {
-    In in{bytes};
     View v;
+    if (auto r = read_view_into(v, bytes); !r)
+    {
+        return std::unexpected(std::move(r.error()));
+    }
+    return v;
+}
+
+std::expected<void, std::string>
+read_view_into(View &v, std::span<const std::byte> bytes)
+{
+    In in{bytes};
     v.version = static_cast<std::uint16_t>(in.u(2));
     if (!in.ok || v.version != view_version)
     {
@@ -702,7 +719,7 @@ read_view(std::span<const std::byte> bytes)
     {
         return std::unexpected("view: cut short");
     }
-    return v;
+    return {};
 }
 
 std::uint8_t

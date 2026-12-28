@@ -1,0 +1,10 @@
+{
+  "kind": "pane",
+  "place": "center",
+  "title": "Armour",
+  "note": "Every piece of armour worn, a card each.",
+  "rows": [
+    [{"type": "custom", "name": "armour_view", "grow": true}],
+    [{"type": "button", "text": "Close", "tap": "close", "fill_x": true}]
+  ]
+}

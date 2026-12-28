@@ -1,0 +1,10 @@
+{
+  "note": "The cartridges installed, and Import.",
+  "rows": [
+    [{"type": "label", "text": "Cartridges: universes, campaigns and add-ons"}],
+    [{"type": "custom", "name": "cartridges", "grow": true}],
+    [{"type": "custom", "name": "import_button"}],
+    [{"type": "custom", "name": "watch", "fill_x": true}],
+    [{"type": "button", "text": "Back", "tap": "back"}]
+  ]
+}

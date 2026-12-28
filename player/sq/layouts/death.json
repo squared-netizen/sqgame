@@ -1,0 +1,9 @@
+{
+  "kind": "pane",
+  "place": "center",
+  "title": "You died",
+  "note": "The death screen (death.md, section 2).",
+  "rows": [
+    [{"type": "custom", "name": "death_view", "grow": true}]
+  ]
+}

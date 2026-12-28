@@ -1,0 +1,6 @@
+{
+  "note": "The game: the map, the HUD and the drawers, all one custom view.",
+  "rows": [
+    [{"type": "custom", "name": "play", "grow": true}]
+  ]
+}

@@ -72,10 +72,27 @@ if root then
   local player_srcs = glob("player/sq_app/src/*.cppm")
   for _, f in ipairs(glob(tui .. "/*.cppm")) do player_srcs[#player_srcs + 1] = f end
   for _, f in ipairs(glob(tui .. "/src/*.cpp")) do player_srcs[#player_srcs + 1] = f end
+  -- The player's screens are layout files (player/sq/layouts, with
+  -- player/sq/names.json), compiled by sqgui-gen as the template's build
+  -- does for the phone, so the tests run the same screens.
+  local player_gen = "build/gen-player"
+  local player_layouts = glob("player/sq/layouts/*.json")
+  local gen_inputs = {"player/sq/names.json"}
+  for _, f in ipairs(player_layouts) do gen_inputs[#gen_inputs + 1] = f end
+  local gen_listed = write_file(player_gen .. "/inputs", table.concat(gen_inputs, "\n") .. "\n")
+  local layouts_cpp = player_gen .. "/layouts.cpp"
+  target{out = layouts_cpp, ins = {gen_inputs, gen_listed}, desc = "sqgui-gen player", cmds = {
+    {os.getenv("SQGUI_GEN") or "sqgui-gen", "--names", "player/sq/names.json",
+     "--layouts", "player/sq/layouts", "--out", player_gen},
+    {"touch", layouts_cpp}}}
+  -- In the player's library, as the phone's build compiles it into the
+  -- app; ui.cppm calls layouts::all() itself, so the linker takes these
+  -- definitions and not squared's weak empty ones.
+  player_srcs[#player_srcs + 1] = {layouts_cpp, imports = {"sq.gui", "sq.messaging", "std"}}
   local player = library{name = "sqgame_player", srcs = player_srcs,
                          deps = {engine, squared.all, squared.settings, squared.dialogs, squared.code,
                                  squared.term, squared.plugin},
-                         flags = engine_flags, default = false}
+                         flags = {engine_flags, "-I" .. player_gen}, default = false}
   engine_tests[#engine_tests + 1] = exe{name = "test/player_test", srcs = {"test/player_test.cpp"},
                                         deps = {player}, flags = engine_flags, default = false}
   engine_tests[#engine_tests + 1] = exe{name = "test/test_play_test", srcs = {"test/test_play_test.cpp"},

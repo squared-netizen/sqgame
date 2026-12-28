@@ -194,42 +194,12 @@ sheet_press(std::string_view label);
 bool
 sheet_type(std::string_view text);
 
-// The screens, by name.
-struct TitleScreen
-{
-    static constexpr std::string_view name = "title";
-    static void
-    build(sq::gui::LayoutWriter &root);
-};
-
-struct NewGameScreen
-{
-    static constexpr std::string_view name = "new_game";
-    static void
-    build(sq::gui::LayoutWriter &root);
-};
-
-struct LoadScreen
-{
-    static constexpr std::string_view name = "load";
-    static void
-    build(sq::gui::LayoutWriter &root);
-};
-
-struct CartridgesScreen
-{
-    static constexpr std::string_view name = "cartridges";
-    static void
-    build(sq::gui::LayoutWriter &root);
-};
-
-struct PlayScreen
-{
-    static constexpr std::string_view name = "play";
-    static void
-    build(sq::gui::LayoutWriter &root);
-};
-
+// The screens and panes are layout files (sq/layouts/*.json, compiled by
+// sqgui-gen; docs in squared's docs/programmer/layouts.md), so sqIDE's GUI
+// editor shows and edits them: title, new_game, load, cartridges, play,
+// and the panes death, calendar, armour and pause. C++ finds them by name
+// (show_screen and friends below). Only the debug build's Console stays a
+// C++ screen, since a release build has none.
 #if defined(SQGAME_CONSOLE)
 /// The debug build's console (player-ui-on-squared.md): the
 /// Console's lines drawn into a tui Screen, shown in squared's
@@ -242,59 +212,6 @@ struct ConsoleScreen
 };
 #endif
 
-/// The death screen (death.md, section 2): the player
-/// character's life, stats and the world, an export, and the
-/// title. A pane over the play screen, which still follows the
-/// model, so going to the title closes it as the pause menu's
-/// Quit does.
-struct DeathPane
-{
-    static constexpr std::string_view name = "death";
-    static constexpr sq::gui::PanePlace place
-        = sq::gui::PanePlace::center;
-    static constexpr std::string_view title = "You died";
-    static void
-    build(sq::gui::LayoutWriter &root);
-};
-
-/// The calendar (Jesse, 2026-12-24: the clock "should go to
-/// a calander not the map"): the game's day and time, and its
-/// week. The universe has no months yet, so weeks are of seven
-/// days counted from day 1 (ours); events come with the agent
-/// sprints.
-struct CalendarPane
-{
-    static constexpr std::string_view name = "calendar";
-    static constexpr sq::gui::PanePlace place
-        = sq::gui::PanePlace::center;
-    static constexpr std::string_view title = "Calendar";
-    static void
-    build(sq::gui::LayoutWriter &root);
-};
-
-/// Every piece of armour worn, a card each (Jesse,
-/// 2026-12-24: "tapping on it should show all the layers and
-/// their stats and tapping on a layer should give the
-/// detailed flags and stuff like cdda").
-struct ArmourPane
-{
-    static constexpr std::string_view name = "armour";
-    static constexpr sq::gui::PanePlace place
-        = sq::gui::PanePlace::center;
-    static constexpr std::string_view title = "Armour";
-    static void
-    build(sq::gui::LayoutWriter &root);
-};
-
-struct PausePane
-{
-    static constexpr std::string_view name = "pause";
-    static constexpr sq::gui::PanePlace place
-        = sq::gui::PanePlace::center;
-    static constexpr std::string_view title = "Paused";
-    static void
-    build(sq::gui::LayoutWriter &root);
-};
 
 /// The settings the game adds (player-app.md, section 3).
 namespace settings
@@ -320,6 +237,47 @@ namespace sqgame::player
 
 namespace
 {
+
+/// The layout called `name` (sq/layouts/NAME.json, sqgui-gen's table);
+/// nullptr when the build has none. layouts::all() called here, from the
+/// app's own code, so a static archive links sqgui-gen's definitions and
+/// not squared's weak empty ones (stage/src/catalog.cpp).
+const sq::gui::Layout *
+layout_named(std::string_view name) noexcept
+{
+    for (const sq::gui::Layout *layout : layouts::all())
+    {
+        if (layout->name() == name)
+        {
+            return layout;
+        }
+    }
+    return nullptr;
+}
+
+/// The layout called `name`: pushed, put in place of the screen shown, or
+/// opened as a pane. False when the build has no layout by that name,
+/// which the Stage then says.
+bool
+push_layout(sq::Stage &stage, std::string_view name) noexcept
+{
+    const sq::gui::Layout *layout = layout_named(name);
+    return layout != nullptr ? stage.push(*layout) : stage.visit(name);
+}
+
+bool
+replace_layout(sq::Stage &stage, std::string_view name) noexcept
+{
+    const sq::gui::Layout *layout = layout_named(name);
+    return layout != nullptr ? stage.replace(*layout) : stage.visit(name);
+}
+
+bool
+open_layout(sq::Stage &stage, std::string_view name) noexcept
+{
+    const sq::gui::Layout *layout = layout_named(name);
+    return layout != nullptr ? stage.open(*layout) : stage.visit(name);
+}
 
 using sq::graphics::Color;
 using sq::gui::Painter;
@@ -3792,7 +3750,7 @@ public:
             }
             auto card = std::make_unique<sq::gui::Card>(
                 "Armour",
-                [this] { static_cast<void>(stage_.open<ArmourPane>()); });
+                [this] { static_cast<void>(open_layout(stage_, "armour")); });
             card->set_lines(std::move(lines));
             cards_.push_back(card.get());
             add_actor(std::move(card));
@@ -4576,6 +4534,13 @@ make_play(sq::Stage &stage)
 std::unique_ptr<sq::gui::Widget>
 make_watch_title(sq::Stage &stage)
 {
+    // Settings opened from the title has no Quit to title (the play
+    // screen's widgets are gone while Settings shows, so the title clears
+    // it, not the play view). Here, as the title (title.json) is built.
+    if (kept().settings)
+    {
+        kept().settings->set_actions({});
+    }
     return std::make_unique<Watcher>(stage, true);
 }
 
@@ -5478,15 +5443,15 @@ PlayView::open_screen(std::string_view s)
     }
     else if (s == "pause")
     {
-        static_cast<void>(stage_.open<PausePane>());
+        static_cast<void>(open_layout(stage_, "pause"));
     }
     else if (s == "death")
     {
-        static_cast<void>(stage_.open<DeathPane>());
+        static_cast<void>(open_layout(stage_, "death"));
     }
     else if (s == "calendar")
     {
-        static_cast<void>(stage_.open<CalendarPane>());
+        static_cast<void>(open_layout(stage_, "calendar"));
     }
     else if (s == "console")
     {
@@ -6486,90 +6451,6 @@ parse_info_into(Info &out, std::string_view text)
     });
 }
 
-void
-TitleScreen::build(sq::gui::LayoutWriter &root)
-{
-    // Settings opened from the title has no Quit to title
-    // (the play screen's widgets are gone while Settings
-    // shows, so the title clears it, not the play view).
-    if (kept().settings)
-    {
-        kept().settings->set_actions({});
-    }
-    root.add<sq::gui::Label>("sqgame");
-    root.row();
-    root.add_custom("continue_button");
-    root.row();
-    root.add<sq::gui::Button>("New game")
-        .fill_x()
-        .tap<NewGameScreen>(sq::gui::Navigate::push);
-    root.row();
-    root.add<sq::gui::Button>("Load")
-        .fill_x()
-        .tap<LoadScreen>(sq::gui::Navigate::push);
-    root.row();
-    root.add<sq::gui::Button>("Cartridges")
-        .fill_x()
-        .tap<CartridgesScreen>(sq::gui::Navigate::push);
-    root.row();
-    root.add<sq::gui::Button>("Settings")
-        .fill_x()
-        .tap(sq::gui::Navigate::push, "settings");
-    root.row();
-    root.add<sq::gui::Button>("Quit").fill_x().tap(
-        sq::gui::Navigate::quit);
-    root.row();
-    root.add_custom("watch_title").fill_x();
-}
-
-void
-NewGameScreen::build(sq::gui::LayoutWriter &root)
-{
-    root.add<sq::gui::Label>("New game: tap a campaign");
-    root.row();
-    root.add_custom("campaigns").grow();
-    root.row();
-    root.add_custom("watch").fill_x();
-    root.row();
-    root.add<sq::gui::Button>("Back").tap(
-        sq::gui::Navigate::back);
-}
-
-void
-LoadScreen::build(sq::gui::LayoutWriter &root)
-{
-    root.add<sq::gui::Label>("Load: tap a save");
-    root.row();
-    root.add_custom("saves").grow();
-    root.row();
-    root.add_custom("watch").fill_x();
-    root.row();
-    root.add<sq::gui::Button>("Back").tap(
-        sq::gui::Navigate::back);
-}
-
-void
-CartridgesScreen::build(sq::gui::LayoutWriter &root)
-{
-    root.add<sq::gui::Label>(
-        "Cartridges: universes, campaigns and add-ons");
-    root.row();
-    root.add_custom("cartridges").grow();
-    root.row();
-    root.add_custom("import_button");
-    root.row();
-    root.add_custom("watch").fill_x();
-    root.row();
-    root.add<sq::gui::Button>("Back").tap(
-        sq::gui::Navigate::back);
-}
-
-void
-PlayScreen::build(sq::gui::LayoutWriter &root)
-{
-    root.add_custom("play").grow();
-}
-
 #if defined(SQGAME_CONSOLE)
 void
 ConsoleScreen::build(sq::gui::LayoutWriter &root)
@@ -6580,48 +6461,6 @@ ConsoleScreen::build(sq::gui::LayoutWriter &root)
         sq::gui::Navigate::back);
 }
 #endif
-
-void
-DeathPane::build(sq::gui::LayoutWriter &root)
-{
-    root.add_custom("death_view").grow();
-}
-
-void
-ArmourPane::build(sq::gui::LayoutWriter &root)
-{
-    root.add_custom("armour_view").grow();
-    root.row();
-    root.add<sq::gui::Button>("Close").fill_x().tap(
-        sq::gui::Navigate::close);
-}
-
-void
-CalendarPane::build(sq::gui::LayoutWriter &root)
-{
-    root.add_custom("calendar_view").grow();
-    root.row();
-    root.add<sq::gui::Button>("Close").fill_x().tap(
-        sq::gui::Navigate::close);
-}
-
-void
-PausePane::build(sq::gui::LayoutWriter &root)
-{
-    root.add<sq::gui::Button>("Resume").fill_x().tap(
-        sq::gui::Navigate::close);
-    root.row();
-    root.add<sq::gui::Button>("Save").fill_x().tap(
-        keys::save);
-    root.row();
-    root.add<sq::gui::Button>("Settings")
-        .fill_x()
-        .tap(sq::gui::Navigate::push, "settings");
-    root.row();
-    root.add<sq::gui::Button>("Quit to title")
-        .fill_x()
-        .tap(keys::to_title);
-}
 
 namespace
 {
@@ -6640,10 +6479,10 @@ navigate(void * /*context*/) noexcept
         case Go::none:
             return;
         case Go::push_play:
-            static_cast<void>(p.stage->push<PlayScreen>());
+            static_cast<void>(push_layout(*p.stage, "play"));
             break;
         case Go::replace_play:
-            p.stage->replace<PlayScreen>();
+            static_cast<void>(replace_layout(*p.stage, "play"));
             break;
         case Go::back:
             // The pause menu first, then the screen.
@@ -6656,7 +6495,7 @@ navigate(void * /*context*/) noexcept
     }
     if (p.pause)
     {
-        static_cast<void>(p.stage->open<PausePane>());
+        static_cast<void>(open_layout(*p.stage, "pause"));
     }
 }
 
@@ -6913,16 +6752,7 @@ install(sq::App &app)
     Kept &k = kept();
     k.stage = &stage;
     k.app = &app;
-    static_cast<void>(stage.add<TitleScreen>());
-    static_cast<void>(stage.add<NewGameScreen>());
-    static_cast<void>(stage.add<LoadScreen>());
-    static_cast<void>(stage.add<CartridgesScreen>());
-    static_cast<void>(stage.add<PlayScreen>());
-    static_cast<void>(stage.add<PausePane>());
-    static_cast<void>(stage.add<DeathPane>());
     static_cast<void>(stage.custom("death_view", make_death));
-    static_cast<void>(stage.add<CalendarPane>());
-    static_cast<void>(stage.add<ArmourPane>());
     static_cast<void>(stage.custom(
         "armour_view",
         [](sq::Stage &st) -> std::unique_ptr<sq::gui::Widget>
@@ -7023,7 +6853,7 @@ install(sq::App &app)
 #endif
     const bool started
         = app.run<GameModel>(paths_of(stage));
-    static_cast<void>(stage.push<TitleScreen>());
+    static_cast<void>(push_layout(stage, "title"));
     // Test play: straight into the game the start file
     // names; the title shows only while it loads, or with
     // why it could not start.

@@ -1,0 +1,9 @@
+{
+  "note": "New game: the campaigns to start.",
+  "rows": [
+    [{"type": "label", "text": "New game: tap a campaign"}],
+    [{"type": "custom", "name": "campaigns", "grow": true}],
+    [{"type": "custom", "name": "watch", "fill_x": true}],
+    [{"type": "button", "text": "Back", "tap": "back"}]
+  ]
+}

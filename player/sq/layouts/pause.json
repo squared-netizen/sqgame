@@ -1,0 +1,11 @@
+{
+  "kind": "pane",
+  "place": "center",
+  "title": "Paused",
+  "rows": [
+    [{"type": "button", "text": "Resume", "tap": "close", "fill_x": true}],
+    [{"type": "button", "text": "Save", "tap": "do game.save", "fill_x": true}],
+    [{"type": "button", "text": "Settings", "tap": "push settings", "fill_x": true}],
+    [{"type": "button", "text": "Quit to title", "tap": "do game.to_title", "fill_x": true}]
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "note": "Load: the saves.",
+  "rows": [
+    [{"type": "label", "text": "Load: tap a save"}],
+    [{"type": "custom", "name": "saves", "grow": true}],
+    [{"type": "custom", "name": "watch", "fill_x": true}],
+    [{"type": "button", "text": "Back", "tap": "back"}]
+  ]
+}

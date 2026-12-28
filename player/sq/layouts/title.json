@@ -1,0 +1,13 @@
+{
+  "note": "The title screen, the first the player shows.",
+  "rows": [
+    [{"type": "label", "text": "sqgame"}],
+    [{"type": "custom", "name": "continue_button"}],
+    [{"type": "button", "text": "New game", "tap": "push new_game", "fill_x": true}],
+    [{"type": "button", "text": "Load", "tap": "push load", "fill_x": true}],
+    [{"type": "button", "text": "Cartridges", "tap": "push cartridges", "fill_x": true}],
+    [{"type": "button", "text": "Settings", "tap": "push settings", "fill_x": true}],
+    [{"type": "button", "text": "Quit", "tap": "quit", "fill_x": true}],
+    [{"type": "custom", "name": "watch_title", "fill_x": true}]
+  ]
+}

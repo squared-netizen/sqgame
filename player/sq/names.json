@@ -1,0 +1,19 @@
+{
+  "names": {
+    "game.save": {
+      "verbs": [
+        "do"
+      ],
+      "note": "Save now (the pause menu)"
+    },
+    "game.to_title": {
+      "verbs": [
+        "do"
+      ],
+      "note": "Leave the game for the title screen"
+    }
+  },
+  "screens": [
+    "settings"
+  ]
+}

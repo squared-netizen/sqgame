@@ -49,6 +49,13 @@ Commands only, under "sqgame" in Commands, none in the right drawer; Jesse
 pins what he wants. Each is an Ex command (sqIDE turns `run.here` into
 `:SqgameRunHere`).
 
+Two are on sqIDE's Home as well, on its Run card beside Run debug and Run
+release (2026-12-28, issue 6 of the sqIDE usability list: "Two Runs", the
+play window hidden in Commands while Home's Run built the standalone app):
+`run` as Play window and `stop` as Stop play. A command says so with
+`"home": "<card>"` and `"label": "<button>"` in its declaration; one that
+needs an argument (`run.here`) stays in Commands only.
+
 | Command | Ex | Arguments | Does |
 | --- | --- | --- | --- |
 | `run` | `:SqgameRun` | | starts the open campaign from its start (test-play.md, section 5) |

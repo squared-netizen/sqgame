@@ -126,8 +126,12 @@ tool_commands()
                                 {"required", JsonValue(required)}});
     };
     return Array{
+        // On sqIDE's Home too: its Run card's Play window and Stop play
+        // buttons (sqgame-plugin.md, section 2).
         JsonValue(Object{{"id", text("run")},
-                         {"summary", text("Run the open campaign from its start in the play window")}}),
+                         {"summary", text("Run the open campaign from its start in the play window")},
+                         {"home", text("run")},
+                         {"label", text("Play window")}}),
         JsonValue(Object{{"id", text("run.here")},
                          {"summary",
                           text("Run the open campaign at a site, and a cell from its corner "
@@ -137,7 +141,10 @@ tool_commands()
                                           arg("x", "integer", false),
                                           arg("y", "integer", false),
                                           arg("z", "integer", false)})}}),
-        JsonValue(Object{{"id", text("stop")}, {"summary", text("End the game in the play window")}}),
+        JsonValue(Object{{"id", text("stop")},
+                         {"summary", text("End the game in the play window")},
+                         {"home", text("run")},
+                         {"label", text("Stop play")}}),
         JsonValue(Object{{"id", text("log")},
                          {"summary", text("Show the last game's crash log, if it crashed")}}),
         JsonValue(Object{{"id", text("validate")},

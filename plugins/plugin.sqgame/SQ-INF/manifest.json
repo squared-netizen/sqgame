@@ -4,7 +4,9 @@
       "declares": {
         "command": [
           {
+            "home": "run",
             "id": "run",
+            "label": "Play window",
             "summary": "Run the open campaign from its start in the play window"
           },
           {
@@ -34,7 +36,9 @@
             "summary": "Run the open campaign at a site, and a cell from its corner (x y storey)"
           },
           {
+            "home": "run",
             "id": "stop",
+            "label": "Stop play",
             "summary": "End the game in the play window"
           },
           {

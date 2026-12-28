@@ -184,6 +184,12 @@ add(glob("sq_app/src/**/*.cppm"))
 add(glob("sq_app/src/**/*.cpp"))
 add(glob("sq_android/*.cpp"))
 add(glob("sq_app/third_party/**/*.c"))
+-- Which build this is (docs/plans/versions.md): the version stamp, a source
+-- of the app's library written again only when a number changes
+-- (build/version.lua), and the build id every library here is linked with.
+local version = include(sq .. "/build/version.lua")
+local numbers = version.numbers{app = name, squared = sq}
+srcs[#srcs + 1] = version.stamp(numbers)
 local glue = sq .. "/third_party/native_app_glue"
 -- Google's code, with its own warnings: compiled without the app's (squared's
 -- build compiles it so too), and linked as an object, not from an archive.
@@ -256,7 +262,7 @@ local so = shlib{
   after = after,
   flags = app_flags,
   link = {"-Wl,--hash-style=both", "-Wl,--gc-sections", "-Wl,--no-undefined", runtime_link,
-          graphics_libs, kit_link, a.link or {}},
+          graphics_libs, kit_link, version.link, a.link or {}},
 }
 
 -- The app as a game library for a play window (app.play): the app's own
@@ -291,7 +297,7 @@ if a.play then
     deps = deps,
     flags = app_flags,
     link = {"-Wl,--hash-style=both", "-Wl,--gc-sections", runtime_link,
-            graphics_libs, kit_link, a.link or {}},
+            graphics_libs, kit_link, version.link, a.link or {}},
     plugin = p.make,
   }
 end
@@ -321,7 +327,7 @@ for _, n in ipairs(a.native or {}) do
     srcs = n.srcs,
     deps = native_deps,
     flags = app_flags,
-    link = {"-Wl,--hash-style=both", "-Wl,--gc-sections", "-Wl,--no-undefined", runtime_link},
+    link = {"-Wl,--hash-style=both", "-Wl,--gc-sections", "-Wl,--no-undefined", runtime_link, version.link},
   }
   local out = toolchain.build .. "/apk/" .. n.name .. "/lib" .. n.name .. ".so"
   target{out = out, ins = {lib}, desc = "strip lib" .. n.name .. ".so", cmds = {
@@ -331,9 +337,11 @@ for _, n in ipairs(a.native or {}) do
 end
 apk_files[#apk_files + 1] = {"classes.dex", sq .. "/tools/dexgen/shims.dex"}
 
--- The manifest: as written, or with the background service added
--- (app.background), each change made once.
-local manifest = "sq_android/AndroidManifest.xml"
+-- The manifest: the build's copy, with versionCode and versionName from the
+-- workspace's version (build/version.lua: docs/plans/versions.md), and the
+-- background service added (app.background), each change made once. The
+-- file in sq_android/ is never written.
+local manifest = version.manifest("sq_android/AndroidManifest.xml", numbers)
 if a.background then
   local out = toolchain.build .. "/background/AndroidManifest.xml"
   local sqedit = {"sqedit", "sub", "--in-place", "--expect", "1"}
@@ -397,7 +405,7 @@ local built = apk{
 -- The verbs and Android's own words: squared's Android platform says what
 -- each does (squared/build/android.lua); a verb the build file says after
 -- this include wins.
-include(sq .. "/build/android.lua").verbs{apk = built, name = name, package = a.package, device = a.device,
+include(sq .. "/build/android.lua").verbs{apk = built, library = so, name = name, package = a.package, device = a.device,
                                           sqconsole = a.sqconsole, bridge = "build/dev/bridge.conf"}
 
 return built

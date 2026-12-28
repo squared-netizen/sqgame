@@ -320,7 +320,20 @@ main()
     const auto local = std::filesystem::absolute(work / "local");
     std::filesystem::create_directories(local);
 
-    Platform platform("no-such-directory", local.string());
+    // The app's assets: a small dev tileset, as the debug
+    // build bundles CDDA's, so play draws each cell through
+    // the tileset's lookups (Jesse's phone log, 2026-12-27:
+    // about 100 allocations a frame there, which a test
+    // without a tileset never saw). Its one page is missing:
+    // cells fall back to their glyphs.
+    const auto assets = std::filesystem::absolute(work / "assets");
+    std::filesystem::create_directories(assets / "dev" / "ultica");
+    std::ofstream(assets / "dev" / "ultica" / "tileset.json")
+        << R"({"id": "test", "cell": 32, "pages": ["missing.png"],
+        "sprites": [{"id": "x", "for": ["terrain:none"], "image": [0, 0, 0, 32, 32]}],
+        "looks_like": {"terrain:a long target that no record has": "terrain:none"},
+        "glyphs": {"terrain:another long target that no record has": [".", "gray"]}})";
+    Platform platform(assets.string(), local.string());
     sq::App app;
     const auto started = Steady::now();
     platform.open(app);

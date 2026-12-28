@@ -1,0 +1,70 @@
+# The HUD in the GUI editor (plan)
+
+Status: draft, 2026-12-28. One question for Jesse (below).
+
+## Why
+
+Jesse, 2026-12-26: "lack of a gui editor in player despite it being a
+squared app". Since sqgame PR 277 the player's nine screens are layout
+files and sqIDE's GUI editor edits them, but the game screen is still one
+node: `player/sq/layouts/play.json` holds a single custom node, `play`, and
+`PlayView` (player/sq_app/src/ui.cppm) draws the map and every HUD part
+itself. So the editor shows the HUD as one box.
+
+His standing words on widgets (2026-12-23): "use squareds widgets instead
+of rolling our own. If squared lacks the widget or the game shows that the
+widget is inadequate we change it in squared." The accepted plan
+player-ui-on-squared.md (step 2) already says the HUD becomes squared's
+widgets beside a `MapView`; that part is not done.
+
+## What the HUD is today
+
+`PlayView` places each part with `rect_of(Part)` and draws it in
+`draw_hud`: the status (pools as numbers in two columns, red at a third
+or less, the light gem), the clock (date, AP under it, debt in red), the
+drawer tabs (S, C), the minimap, the HUD cards (wielded, armour), the log
+line, the three swipe keys, Settings and the Action key, the pad, the
+attack window, the look pane and the drawers. Positions, sizes and the
+growing-left rule live in C++.
+
+## Options
+
+1. **Each part a node of play.json** (my pick). play.json becomes a stack:
+   the map (custom `map`) under a table that places each part as its own
+   node. Parts squared has a widget for use it (the clock and status as
+   Labels in a Table, the swipe keys as SwipeKey, the pad as Joystick, the
+   cards as Card); the game's own stay custom nodes (the minimap, the light
+   gem). The editor moves, sizes and hides each part; the play view fills
+   their values by name (sq/names.json) when a value changes, not each
+   frame. Text then zooms and selects like every other screen ("no text in
+   the game may be unreadable").
+2. **Positions only.** PlayView keeps drawing, but reads each part's
+   rectangle from placeholder nodes in play.json. The editor can move the
+   boxes; the text stays hand-drawn (no zoom, no copy).
+3. **Leave it one box.** No work now; the editor shows the game as one
+   node.
+
+## Steps for option 1
+
+Each is its own PR, with the player's screen tests, the allocation test
+(turn allocations), and a phone check, and PlayView keeps drawing a part
+until its node replaces it, so no step loses a feature (Jesse, 2026-12-26:
+"it shouldn't lose features every time one is added").
+
+1. `MapView`: the map's drawing and its gestures (tap, drag, pinch) out
+   of PlayView into its own custom node.
+2. The status and the clock as Labels in play.json, bound by name.
+3. The drawer tabs, the minimap and the HUD cards.
+4. The swipe keys and the pad.
+5. The attack window and the log line.
+
+## Costs against sqgame's priorities (speed, RAM, extensibility, ergonomics)
+
+- Speed and RAM: a few dozen widgets in place of one, and text built when
+  a value changes instead of each frame; the allocation test guards it.
+- Extensibility and ergonomics: the HUD can be rearranged per cartridge or
+  per phone without code, in the same editor as every other screen.
+
+## Question (one)
+
+Which way for the HUD: option 1, 2 or 3? My pick is 1.

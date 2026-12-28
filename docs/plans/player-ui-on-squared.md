@@ -126,6 +126,14 @@ now makes Settings at each start, and squared's Stage takes 64 added
 screens and custom types instead of 16. `player_test` starts the app a
 second time and opens Settings.
 
+Dec 28, from his log of Dec 27: play on the phone still allocated about
+210 times a frame. The phone draws with the dev tileset and the test had
+none: each cell drawn built its target name ("terrain:<full id>") in a
+new string, and the tileset's lookups copied it again. With a small
+tileset in `player_test`, 60 idle frames made 13,680 allocations. The
+target is now built in kept storage and the tileset looks it up by
+`string_view`; the same frames make none.
+
 ## Order of work
 
 1. squared: `Joystick` as a pad, `SwipeKey` (squared PR 276), then

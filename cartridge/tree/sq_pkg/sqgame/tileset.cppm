@@ -136,13 +136,28 @@ public:
     check_images() const;
 
 private:
-    std::unordered_map<std::string, std::size_t> by_target_;
-    std::unordered_map<std::string, std::string>
-        looks_like_;
-    std::unordered_map<
+    /// Looked up by a `string_view`, so a lookup while
+    /// drawing makes no `std::string` (Jesse's phone log,
+    /// 2026-12-27: about 100 allocations a frame here).
+    struct Hash
+    {
+        using is_transparent = void;
+        [[nodiscard]] std::size_t
+        operator()(std::string_view text) const noexcept
+        {
+            return std::hash<std::string_view>{}(text);
+        }
+    };
+    template <typename Value>
+    using Map = std::unordered_map<
         std::string,
-        std::pair<std::string, std::string>>
-        glyphs_;
+        Value,
+        Hash,
+        std::equal_to<>>;
+
+    Map<std::size_t> by_target_;
+    Map<std::string> looks_like_;
+    Map<std::pair<std::string, std::string>> glyphs_;
 };
 
 /// Which form and turn draws a mask (N 1, E 2, S 4, W 8):
@@ -674,7 +689,7 @@ Tileset::parse(std::string_view json)
 const Sprite *
 Tileset::find(std::string_view target) const
 {
-    std::string at(target);
+    std::string_view at = target;
     for (int step = 0; step <= 8; ++step)
     {
         if (const auto it = by_target_.find(at);
@@ -705,7 +720,7 @@ Tileset::look(
         l.sprite = s;
         return l;
     }
-    if (const auto it = glyphs_.find(std::string(target));
+    if (const auto it = glyphs_.find(target);
         it != glyphs_.end())
     {
         l.kind = Look::Kind::glyph;

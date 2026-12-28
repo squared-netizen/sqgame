@@ -4546,6 +4546,9 @@ private:
     std::vector<std::pair<WorldId, std::pair<std::int32_t, std::int32_t>>> stood_;
     /// the view being read, swapped with view_'s when read
     View next_view_;
+    /// A cell's tileset target ("terrain:<full id>"),
+    /// built here at each draw so the storage is kept.
+    mutable std::string target_;
 
     [[nodiscard]] const Slide *
     slide_of(WorldId id) const
@@ -5699,8 +5702,12 @@ PlayView::draw_cell_thing(
     }
     if (const Tileset *ts = art().tileset())
     {
-        const std::string target
-            = std::string(kind) + ":" + n->full_id;
+        // Built in kept storage: this runs for every cell
+        // drawn (Jesse's phone log, 2026-12-27).
+        std::string &target = target_;
+        target.assign(kind);
+        target += ':';
+        target += n->full_id;
         const Look look
             = ts->look(target, n->symbol, n->color);
         if (look.kind == Look::Kind::sprite

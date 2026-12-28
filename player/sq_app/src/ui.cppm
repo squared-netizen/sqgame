@@ -218,16 +218,19 @@ namespace settings
 {
 inline constexpr auto left_handed
     = sq::SettingEntry::toggle(
-        "game.left_handed",
-        "Left-handed HUD",
-        false);
+          "game.left_handed",
+          "Left-handed HUD",
+          false)
+          .described(
+              "The HUD's pads and buttons on the left");
 inline constexpr std::array<std::string_view, 3>
     animation_choices{"full", "reduced", "off"};
 inline constexpr auto animations = sq::SettingEntry::choice(
     "game.animations",
     "Animations",
     animation_choices,
-    "full");
+    "full")
+    .described("How much moves on the map: full, reduced or off");
 } // namespace settings
 
 } // namespace sqgame::player
@@ -6818,7 +6821,11 @@ install(sq::App &app)
             stage,
             *k.preferences);
         static_cast<void>(
-            k.settings->add({"Game", game_entries}));
+            k.settings->add({.title = "Game",
+                             .entries = game_entries,
+                             .plugin = {},
+                             .id = "game",
+                             .icon = {}}));
         // The game's own settings first (Jesse's play,
         // 2026-12-24: "when one goes to settings in the game it
         // should go first to the apps settings").

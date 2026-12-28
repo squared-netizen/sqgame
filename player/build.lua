@@ -13,6 +13,11 @@
 --   sqmake check-release     after `sqmake`: the release library carries no
 --                            debug command (its symbols, read after linking)
 --
+-- Each action names the card it is on in sqIDE's Home (sqmake 0.14.0's
+-- group; an older sqmake ignores it): dev-tiles on Build, cartridges on
+-- Run, check-release on Test. squared's own (logcat, devices, console,
+-- uninstall) are on Device.
+--
 -- sq/build/template.lua says every setting. The engine comes from this
 -- repository (sq/build/package_sqgame.lua). Which squared, as the engine's
 -- tests find it (../build.lua): $SQUARED (its squared/ folder), else
@@ -108,17 +113,17 @@ packs[#packs + 1] = {"sh", "-c",
   "sqconsole --conf build/dev/bridge.conf --wait 30 " .. table.concat(push, " ") .. " && " ..
   "echo 'pushed into the app: Cartridges, Import..., App, then each .sq' || " ..
   "echo 'could not reach the app: start sqgame, keep it open, and run this again'"}
-action{name = "cartridges", desc = "pack the test cartridges and push them into the debug build", cmds = packs}
+action{name = "cartridges", group = "run", desc = "pack the test cartridges and push them into the debug build", cmds = packs}
 
 -- The dev art: fetched from CDDA-Tilesets and made by tools/dev_tiles.lua
 -- (decision 49). Never committed: the repo is MIT, the art CC BY-SA.
-action{name = "dev-tiles", desc = "fetch and make the CDDA dev art (debug builds only)", cmd = {"sh", "-c",
+action{name = "dev-tiles", group = "build", desc = "fetch and make the CDDA dev art (debug builds only)", cmd = {"sh", "-c",
   "cd .. && lua5.4 tools/dev_tiles.lua"}}
 
 -- A release build has no console and no debug command: its library's
 -- symbols, read after linking (player-app.md, section 10).
 local lib = "build/libsqgame.so"
-action{name = "check-release", desc = "look for debug code in the release library", cmd = {"sh", "-c",
+action{name = "check-release", group = "test", desc = "look for debug code in the release library", cmd = {"sh", "-c",
   "nm=$(command -v llvm-nm || echo nm); " ..
   "if [ ! -f " .. lib .. " ]; then echo 'build the release first: sqmake'; exit 1; fi; " ..
   "found=$($nm -C " .. lib .. " | grep -E 'debug_commands|sqgame::Registry|connect_console|sqgame_console' | head -5); " ..

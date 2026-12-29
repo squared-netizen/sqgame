@@ -3674,6 +3674,35 @@ class PlayView;
 /// The play view on the stage now (tests read it).
 PlayView *live_play = nullptr;
 
+/// The HUD parts that are play.json's own nodes (docs/plans/hud-layout.md):
+/// the play view draws and takes taps for a part only while no node has it.
+struct HudNodes
+{
+    sq::gui::Widget *status = nullptr;
+    sq::gui::Widget *clock = nullptr;
+};
+HudNodes hud_nodes;
+
+/// Where `node` is in `view`'s own units (both in play.json's stack).
+[[nodiscard]] Rectangle
+rect_in(const sq::gui::Actor &node, const sq::gui::Actor &view)
+{
+    const auto at = [](const sq::gui::Actor &a)
+    {
+        float x = 0.0F;
+        float y = 0.0F;
+        for (const sq::gui::Actor *c = &a; c != nullptr; c = c->parent())
+        {
+            x += c->x();
+            y += c->y();
+        }
+        return std::pair{x, y};
+    };
+    const auto [nx, ny] = at(node);
+    const auto [vx, vy] = at(view);
+    return Rectangle{nx - vx, ny - vy, node.width(), node.height()};
+}
+
 /// The wielded item's card and the armour card (Jesse,
 /// 2026-12-24: "Wielded items (like weapons) should put a
 /// little window like the inspect window on the screen" and
@@ -4333,6 +4362,12 @@ public:
     {
         open_screen(s);
     }
+    /// Open screen `s`: the HUD's own nodes' taps.
+    void
+    open_named(std::string_view s)
+    {
+        open_screen(s);
+    }
     [[nodiscard]] const InspectView &
     inspect_view() const
     {
@@ -4534,6 +4569,208 @@ make_play(sq::Stage &stage)
     return std::make_unique<PlayView>(stage);
 }
 
+/// A HUD part of play.json, over the map: its panel, its Labels, and a tap
+/// that opens `screen` (docs/plans/hud-layout.md, step 2). Its values come
+/// from the play view each frame; a Label's text is set only when it changes.
+class HudPart : public sq::gui::Widget
+{
+public:
+    HudPart(sq::gui::Widget *&slot, std::string_view screen, std::size_t lines, std::size_t columns)
+        : slot_(slot)
+        , screen_(screen)
+    {
+        auto table = std::make_unique<sq::gui::Table>();
+        table_ = table.get();
+        labels_.reserve(lines);
+        for (std::size_t i = 0; i < lines; ++i)
+        {
+            if (i > 0 && i % columns == 0)
+            {
+                table_->row();
+            }
+            auto label = std::make_unique<sq::gui::Label>();
+            labels_.push_back(label.get());
+            table_->add(std::move(label)).pad(sq::gui::Insets{.left = 6.0F, .top = 2.0F, .right = 6.0F, .bottom = 2.0F});
+        }
+        texts_.resize(lines);
+        add_actor(std::move(table));
+        slot_ = this;
+    }
+    ~HudPart() override
+    {
+        if (slot_ == this)
+        {
+            slot_ = nullptr;
+        }
+    }
+    HudPart(const HudPart &) = delete;
+    HudPart &
+    operator=(const HudPart &) = delete;
+
+    [[nodiscard]] Size
+    preferred_size(Painter &p, const Skin &s) const override
+    {
+        const Size t = table_->preferred_size(p, s);
+        return {t.width + 16.0F + extra_width(), t.height + 12.0F};
+    }
+
+    void
+    layout(Painter &p, const Skin &s) override
+    {
+        table_->set_bounds(8.0F, 6.0F, std::max(0.0F, width() - 16.0F - extra_width()), std::max(0.0F, height() - 12.0F));
+        table_->validate_layout(p, s);
+    }
+
+    void
+    paint(Painter &p, const Skin & /*s*/, float x, float y) const override
+    {
+        panel(p, Rectangle{x, y, width(), height()});
+        paint_extra(p, x, y);
+    }
+
+    bool
+    pointer_event(const PointerEvent &e) override
+    {
+        if (e.action == PointerAction::up && live_play != nullptr)
+        {
+            live_play->open_named(screen_);
+        }
+        return true;
+    }
+
+    void
+    act(double delta) override
+    {
+        Widget::act(delta);
+        if (live_play != nullptr)
+        {
+            update(*live_play);
+        }
+    }
+
+protected:
+    /// Line `i`'s text, and whether it warns (red), each set only when it
+    /// changed; a line with no text is hidden.
+    void
+    show(std::size_t i, std::string_view text, bool danger)
+    {
+        if (texts_[i] != text)
+        {
+            texts_[i].assign(text);
+            labels_[i]->set_text(text);
+            labels_[i]->set_visible(!text.empty());
+            invalidate_layout();
+        }
+        const std::uint32_t bit = 1U << i;
+        if (danger != ((dangers_ & bit) != 0U))
+        {
+            dangers_ ^= bit;
+            labels_[i]->set_style(danger ? "danger" : "default");
+        }
+    }
+    virtual void
+    update(const PlayView &play)
+        = 0;
+    [[nodiscard]] virtual float
+    extra_width() const
+    {
+        return 0.0F;
+    }
+    virtual void
+    paint_extra(Painter & /*p*/, float /*x*/, float /*y*/) const
+    {
+    }
+
+private:
+    sq::gui::Widget *&slot_;
+    std::string_view screen_;
+    sq::gui::Table *table_ = nullptr;
+    std::vector<sq::gui::Label *> labels_;
+    std::vector<std::string> texts_;
+    std::uint32_t dangers_ = 0;
+};
+
+/// The status, play.json's `hud.status`: the pools as numbers, current of
+/// full, in two columns (Jesse, 2026-12-24: "HP, stamina, etc should be in
+/// numbers. Takes less room."), a pool at a third or less in red ("Red for
+/// danger"), and the light gem, brighter in light. A tap opens the
+/// conditions (sheets.md, section 8).
+class HudStatus final : public HudPart
+{
+public:
+    HudStatus()
+        : HudPart(hud_nodes.status, "conditions", 5, 2)
+    {
+    }
+
+private:
+    void
+    update(const PlayView &play) override
+    {
+        const View &v = play.view();
+        const std::array<std::pair<std::string_view, std::array<std::int32_t, 2>>, 5> pools{{
+            {"HP", v.hud.hp},
+            {"PDC", v.hud.pdc},
+            {"Stamina", v.hud.stamina},
+            {"Focus", v.hud.focus},
+            {"Energy", v.hud.energy},
+        }};
+        std::array<char, 40> line{};
+        for (std::size_t i = 0; i < pools.size(); ++i)
+        {
+            const auto &[name, pool] = pools[i];
+            if (pool[1] <= 0)
+            {
+                show(i, {}, false);
+                continue;
+            }
+            const auto end = std::format_to_n(line.data(), line.size() - 1, "{} {}/{}", name, pool[0], pool[1]).out;
+            show(i, std::string_view(line.data(), static_cast<std::size_t>(end - line.data())), pool[0] * 3 <= pool[1]);
+        }
+        light_ = v.hud.light;
+    }
+    [[nodiscard]] float
+    extra_width() const override
+    {
+        return 40.0F;
+    }
+    void
+    paint_extra(Painter &p, float x, float y) const override
+    {
+        const auto g = static_cast<std::uint8_t>(std::clamp<std::int32_t>(40 + light_, 40, 255));
+        p.fill_rectangle(Rectangle{x + width() - 40.0F, y + 10.0F, 28.0F, 28.0F},
+                         Color::from_rgba8(g, g, static_cast<std::uint8_t>(g / 2), 255));
+    }
+
+    std::int32_t light_ = 0;
+};
+
+/// The clock, play.json's `hud.clock`: the date, and the action points left
+/// this turn under it (Jesse, 2026-12-24: "Ap should be displayed, maybe
+/// under the clock"), debt in red. A tap opens the calendar (Jesse,
+/// 2026-12-24).
+class HudClock final : public HudPart
+{
+public:
+    HudClock()
+        : HudPart(hud_nodes.clock, "calendar", 2, 1)
+    {
+    }
+
+private:
+    void
+    update(const PlayView &play) override
+    {
+        const auto &date = play.info().rows("date");
+        show(0, date.empty() || date[0].empty() ? std::string_view("-") : std::string_view(date[0][0]), false);
+        const auto &h = play.view().hud;
+        std::array<char, 48> ap{};
+        const auto end = h.debt > 0 ? std::format_to_n(ap.data(), ap.size() - 1, "AP -{} of {}", h.debt, h.budget).out
+                                    : std::format_to_n(ap.data(), ap.size() - 1, "AP {} of {}", h.points, h.budget).out;
+        show(1, std::string_view(ap.data(), static_cast<std::size_t>(end - ap.data())), h.debt > 0);
+    }
+};
+
 std::unique_ptr<sq::gui::Widget>
 make_watch_title(sq::Stage &stage)
 {
@@ -4595,6 +4832,15 @@ make_continue(sq::Stage &stage)
 Rectangle
 PlayView::rect_of(Part p) const
 {
+    // A part that is play.json's own node is where the layout put it.
+    if (p == Part::status && hud_nodes.status != nullptr)
+    {
+        return rect_in(*hud_nodes.status, *this);
+    }
+    if (p == Part::compass && hud_nodes.clock != nullptr)
+    {
+        return rect_in(*hud_nodes.clock, *this);
+    }
     return rects_[static_cast<std::size_t>(p)];
 }
 
@@ -5127,6 +5373,12 @@ PlayView::part_at(float x, float y) const
           Part::social_tab,
           Part::character_tab})
     {
+        // A node's touches are its own (it lies over the map).
+        if ((p == Part::status && hud_nodes.status != nullptr)
+            || (p == Part::compass && hud_nodes.clock != nullptr))
+        {
+            continue;
+        }
         if (inside(rect_of(p), x, y))
         {
             return p;
@@ -5139,6 +5391,27 @@ void
 PlayView::act(double delta)
 {
     Widget::act(delta);
+    // The left-handed HUD mirrors left to right (hud.md, section 1): the
+    // tables play.json lays over the map, as place() mirrors its own parts.
+    for (sq::gui::Widget *node : {hud_nodes.status, hud_nodes.clock})
+    {
+        sq::gui::Table *top = nullptr;
+        for (sq::gui::Actor *a = node; a != nullptr; a = a->parent())
+        {
+            if (auto *t = sq::gui::actor_cast<sq::gui::Table>(a))
+            {
+                top = t;
+            }
+            if (a->parent() == nullptr || sq::gui::actor_cast<sq::gui::Stack>(a->parent()) != nullptr)
+            {
+                break;
+            }
+        }
+        if (top != nullptr)
+        {
+            top->set_mirrored(left_handed());
+        }
+    }
 #if defined(SQGAME_CONSOLE)
     // The time between frames while play is shown: a frame
     // over 33 ms is a dropped one at 30 a second. An idle
@@ -6016,6 +6289,7 @@ PlayView::draw_hud(Painter &p, float ox, float oy) const
     // Takes less room."), in two columns; a pool at a third or
     // less in red ("Red for danger"). The armour has its own
     // card. The panel grows left as its numbers need.
+    if (hud_nodes.status == nullptr)
     {
         Rectangle r = at(Part::status);
         struct Pool
@@ -6093,6 +6367,7 @@ PlayView::draw_hud(Painter &p, float ox, float oy) const
     // The clock: the date, and the action points left this
     // turn under it (Jesse, 2026-12-24: "Ap should be
     // displayed, maybe under the clock"); debt in red.
+    if (hud_nodes.clock == nullptr)
     {
         Rectangle r = at(Part::compass);
         const auto &date = info_.value.rows("date");
@@ -6766,6 +7041,12 @@ install(sq::App &app)
         }));
     static_cast<void>(stage.custom("calendar_view", make_calendar));
     static_cast<void>(stage.custom("play", make_play));
+    static_cast<void>(stage.custom(
+        "hud.status",
+        [](sq::Stage &) -> std::unique_ptr<sq::gui::Widget> { return std::make_unique<HudStatus>(); }));
+    static_cast<void>(stage.custom(
+        "hud.clock",
+        [](sq::Stage &) -> std::unique_ptr<sq::gui::Widget> { return std::make_unique<HudClock>(); }));
 #if defined(SQGAME_CONSOLE)
     static_cast<void>(stage.add<ConsoleScreen>());
     static_cast<void>(stage.custom("console_view", make_console));

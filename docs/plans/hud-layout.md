@@ -1,6 +1,6 @@
 # The HUD in the GUI editor (plan)
 
-Status: draft, 2026-12-28. One question for Jesse (below).
+Status: decided 2026-12-28, Jesse: "go with choice one 1. Nodes." Being built.
 
 ## Why
 
@@ -46,6 +46,24 @@ growing-left rule live in C++.
 
 ## Steps for option 1
 
+As built (2026-12-29), squared came first and the map stays the play view's
+until the last step, since every other part needs it under them:
+
+1. squared (PR 332): in a stack, a table layer's empty space passes its
+   touches to the layer under it, so the HUD lies over the map and the map
+   keeps its taps; `Table::set_mirrored` for the left-handed HUD; Label
+   styles `danger` and `warning`.
+2. The status and the clock as play.json's own nodes (`hud.status`,
+   `hud.clock`): Labels in a panel, their text set only when it changes,
+   red for a pool at a third or less and for AP debt; a tap opens the
+   conditions or the calendar, as before. The play view draws neither
+   while their nodes are there, and mirrors their tables when left-handed.
+3. The drawer tabs, the minimap and the HUD cards.
+4. The swipe keys and the pad.
+5. The attack window, the log line, and the map as its own node.
+
+The plan as first written:
+
 Each is its own PR, with the player's screen tests, the allocation test
 (turn allocations), and a phone check, and PlayView keeps drawing a part
 until its node replaces it, so no step loses a feature (Jesse, 2026-12-26:
@@ -65,6 +83,6 @@ until its node replaces it, so no step loses a feature (Jesse, 2026-12-26:
 - Extensibility and ergonomics: the HUD can be rearranged per cartridge or
   per phone without code, in the same editor as every other screen.
 
-## Question (one)
+## Answered
 
-Which way for the HUD: option 1, 2 or 3? My pick is 1.
+- Which way for the HUD (2026-12-28): option 1, "go with choice one 1. Nodes."

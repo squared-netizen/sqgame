@@ -1,6 +1,16 @@
 {
-  "note": "The game: the map, the HUD and the drawers, all one custom view.",
+  "note": "The game: the map with the HUD over it. The status and the clock are their own nodes (docs/plans/hud-layout.md, step 2); the rest is still the play view's own, drawn over the map.",
   "rows": [
-    [{"type": "custom", "name": "play", "grow": true}]
+    [{"type": "stack", "grow": true, "nodes": [
+      {"type": "custom", "name": "play"},
+      {"type": "table", "rows": [
+        [{"type": "space", "grow_x": true}, {"type": "custom", "name": "hud.clock", "align": ["center", "start"], "pad": 12}, {"type": "space", "grow_x": true}],
+        [{"type": "space", "grow_y": true, "span": 3}]
+      ]},
+      {"type": "table", "rows": [
+        [{"type": "space", "grow_x": true}, {"type": "custom", "name": "hud.status", "align": ["end", "start"], "pad": 12}],
+        [{"type": "space", "grow_y": true, "span": 2}]
+      ]}
+    ]}]
   ]
 }

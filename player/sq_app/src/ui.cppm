@@ -150,6 +150,11 @@ struct PlaySeen
     std::vector<sq::gui::Rectangle> hud_card_rects;
     /// Where the cards show on screen (they scroll inside it).
     sq::gui::Rectangle hud_cards_view;
+    /// Whether the cards show (the look pane opens over them).
+    bool hud_cards_shown = false;
+    /// While aiming: whether a touch on key 1's left half reaches the attack
+    /// window, which covers it.
+    bool attack_over_key1 = false;
     /// the armour pane's cards, while it is open
     std::vector<std::string> armour_texts;
     /// the character drawer's Inventory tab: its numbers, its
@@ -3722,6 +3727,14 @@ public:
         control_->set_bounds(0.0F, 0.0F, width(), height());
         control_->validate_layout(p, s);
     }
+    /// The control's taps only: while it is hidden (key 1 under the attack
+    /// window) its place is whatever lies under it.
+    [[nodiscard]] sq::gui::Actor *
+    hit(float x, float y, bool require_touchable) noexcept override
+    {
+        sq::gui::Actor *found = Widget::hit(x, y, require_touchable);
+        return found == this ? nullptr : found;
+    }
 
 private:
     sq::gui::Widget *&slot_;
@@ -3743,6 +3756,9 @@ struct HudNodes
     /// pane): HudControl nodes, the play view's controls in them.
     sq::gui::Widget *pad = nullptr;
     std::array<sq::gui::Widget *, 5> keys{};
+    /// `hud.over`, the top layer: the play view's look pane and attack
+    /// window move into it, so they open over the HUD nodes.
+    sq::gui::Widget *over = nullptr;
 
     /// The node that has `p`, or none.
     [[nodiscard]] sq::gui::Widget *
@@ -4370,6 +4386,10 @@ public:
             art().load(stage.files());
         }
         make_controls();
+        if (hud_nodes.over != nullptr)
+        {
+            use_over(hud_nodes.over);
+        }
     }
 
     ~PlayView() override
@@ -4378,6 +4398,17 @@ public:
         if (live_play == this)
         {
             live_play = nullptr;
+        }
+        // The pane and the window go with this view, out of hud.over.
+        if (over_ != nullptr)
+        {
+            for (sq::gui::Widget *w : std::array<sq::gui::Widget *, 2>{inspect_, attack_})
+            {
+                if (w != nullptr && w->parent() == over_)
+                {
+                    static_cast<void>(over_->remove_actor(*w));
+                }
+            }
         }
     }
 
@@ -4596,6 +4627,10 @@ public:
     /// The pad and keys: play.json's nodes' where it has them, else its own.
     void
     sync_controls();
+    /// The layer the look pane and the attack window live in: play.json's
+    /// `hud.over`, over every HUD node, or (none) this view.
+    void
+    use_over(sq::gui::Widget *over);
 
 private:
     [[nodiscard]] sq::gui::DrawablePtr
@@ -4634,7 +4669,8 @@ private:
         std::int32_t key = 0;
     };
     sq::gui::Joystick *pad_ = nullptr;
-    sq::gui::Joystick *own_pad_ = nullptr;  ///< its own, hidden while play.json has hud.pad
+    sq::gui::Joystick *own_pad_ = nullptr;
+    sq::gui::Widget *over_ = nullptr;  ///< hud.over while the pane and window live there  ///< its own, hidden while play.json has hud.pad
     std::array<sq::gui::SwipeKey *, 5> keys_{};
     std::array<sq::gui::SwipeKey *, 5> own_keys_{};  ///< its own, hidden while play.json has them
     std::array<KeyHook, 5> key_hooks_{};
@@ -5001,6 +5037,54 @@ private:
 
 /// The wielded and armour cards, play.json's `hud.cards`: the play view's
 /// HudCards, in the layout's place (under the status).
+/// `hud.over`, play.json's top layer (docs/plans/hud-layout.md step 4):
+/// the play view's look pane and attack window move into it, so they open
+/// over the HUD nodes as they did over the view's own parts. Its own space
+/// takes no touch.
+class HudOver final : public sq::gui::Widget
+{
+public:
+    HudOver()
+    {
+        hud_nodes.over = this;
+        if (live_play != nullptr)
+        {
+            live_play->use_over(this);
+        }
+    }
+    ~HudOver() override
+    {
+        if (hud_nodes.over == this)
+        {
+            hud_nodes.over = nullptr;
+            if (live_play != nullptr)
+            {
+                live_play->use_over(nullptr);
+            }
+        }
+    }
+    HudOver(const HudOver &) = delete;
+    HudOver &
+    operator=(const HudOver &) = delete;
+
+    [[nodiscard]] Size
+    preferred_size(Painter & /*p*/, const Skin & /*s*/) const override
+    {
+        return {0.0F, 0.0F};
+    }
+    void
+    layout(Painter & /*p*/, const Skin & /*s*/) override
+    {
+        // The play view places what lives here.
+    }
+    [[nodiscard]] sq::gui::Actor *
+    hit(float x, float y, bool require_touchable) noexcept override
+    {
+        sq::gui::Actor *found = Widget::hit(x, y, require_touchable);
+        return found == this ? nullptr : found;
+    }
+};
+
 class HudCardsNode final : public sq::gui::Widget
 {
 public:
@@ -5137,7 +5221,19 @@ PlayView::rect_of(Part p) const
     {
         return rect_in(*node, *this);
     }
-    return rects_[static_cast<std::size_t>(p)];
+    Rectangle r = rects_[static_cast<std::size_t>(p)];
+    // The look pane opens under the status, wherever play.json puts it.
+    if (p == Part::pane && hud_nodes.status != nullptr && hud_nodes.status->visible())
+    {
+        const Rectangle status = rect_in(*hud_nodes.status, *this);
+        const float top = status.y + status.height + 8.0F;
+        if (top > r.y)
+        {
+            r.height = std::max(120.0F, r.height - (top - r.y));
+            r.y = top;
+        }
+    }
+    return r;
 }
 
 void
@@ -5423,6 +5519,11 @@ PlayView::place_controls()
             node->set_visible(shown);
         }
     }
+    // The look pane opens over the cards, as it did over the view's own.
+    if (hud_nodes.cards != nullptr && inspect_->visible())
+    {
+        hud_nodes.cards->set_visible(false);
+    }
     pad_->set_visible(shown);
     for (sq::gui::SwipeKey *k : keys_)
     {
@@ -5523,6 +5624,30 @@ PlayView::place_cards(Painter &painter, const Skin &skin)
                              std::max(0.0F, rect_of(Part::key2).y - pane.y - 8.0F));
     cards_->set_bounds(pane.x, pane.y, pane.width, h);
     cards_->validate_layout(painter, skin);
+}
+
+void
+PlayView::use_over(sq::gui::Widget *over)
+{
+    // The pane and the window keep this view's coordinates: every layer of
+    // play.json's stack has the whole screen, as this view does.
+    sq::gui::Widget *from = over_ != nullptr ? over_ : this;
+    sq::gui::Widget *to = over != nullptr ? over : this;
+    if (from == to)
+    {
+        return;
+    }
+    for (sq::gui::Widget *w : std::array<sq::gui::Widget *, 2>{inspect_, attack_})
+    {
+        if (w != nullptr && w->parent() == from)
+        {
+            std::unique_ptr<sq::gui::Actor> moved = from->remove_actor(*w);
+            static_cast<void>(to->add_actor(std::move(moved)));
+        }
+    }
+    over_ = over;
+    place_controls();
+    invalidate_layout();
 }
 
 void
@@ -7340,6 +7465,35 @@ seen_play()
             r.y += a->y();
         }
         out.hud_cards_view = r;
+        bool shown = true;
+        for (const sq::gui::Actor *a = view; a != nullptr; a = a->parent())
+        {
+            shown = shown && a->visible();
+        }
+        out.hud_cards_shown = shown;
+    }
+    if (v->attack_window().visible())
+    {
+        const Rectangle k = v->rect_of(Part::key1);
+        // The window's right edge is the key's middle: its left half.
+        float x = k.x + k.width * 0.25F;
+        float y = k.y + k.height * 0.5F;
+        sq::gui::Actor *root = v;
+        for (const sq::gui::Actor *a = v; a != nullptr; a = a->parent())
+        {
+            x += a->x();
+            y += a->y();
+        }
+        while (root->parent() != nullptr)
+        {
+            root = root->parent();
+        }
+        x -= root->x();
+        y -= root->y();
+        for (const sq::gui::Actor *a = root->hit(x, y, true); a != nullptr; a = a->parent())
+        {
+            out.attack_over_key1 = out.attack_over_key1 || a == &v->attack_window();
+        }
     }
     if (live_armour != nullptr)
     {
@@ -7501,6 +7655,9 @@ install(sq::App &app)
         hud_keys[4].first,
         [](sq::Stage &) -> std::unique_ptr<sq::gui::Widget>
         { return std::make_unique<HudControl<sq::gui::SwipeKey>>(hud_nodes.keys[4], Size{96.0F, 96.0F}); }));
+    static_cast<void>(stage.custom(
+        "hud.over",
+        [](sq::Stage &) -> std::unique_ptr<sq::gui::Widget> { return std::make_unique<HudOver>(); }));
     static_cast<void>(stage.custom(
         "hud.cards",
         [](sq::Stage &st) -> std::unique_ptr<sq::gui::Widget> { return std::make_unique<HudCardsNode>(st); }));

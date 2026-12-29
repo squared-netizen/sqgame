@@ -70,7 +70,11 @@ until the last step, since every other part needs it under them:
    The cards now share the right-hand column with the status and the keys:
    they grow down to the keys and scroll there instead of covering key 2,
    as they did in step 3. squared PR 334 lets a table inside a HUD table
-   pass taps through its empty space too.
+   pass taps through its empty space too. The look pane and the attack
+   window now open in `hud.over`, the top layer, so they lie over the HUD
+   nodes as they did over the view's own parts (the attack window over key
+   1, the look pane over the cards and the right-hand tab); the look pane
+   opens under the status wherever play.json puts it.
 5. The attack window, the log line, and the map as its own node.
 
 The plan as first written:

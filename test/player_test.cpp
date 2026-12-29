@@ -663,6 +663,15 @@ main()
         // Shown as squared Cards, a thing each (decision 62).
         pump(platform, app, [&] { return !seen_play().inspect_cards.empty(); });
         CHECK(seen_play().inspect_cards.size() + 1 == seen_play().info.rows("inspect").size());
+        // It opens under the status and over the cards, wherever play.json
+        // puts them.
+        {
+            const auto now = seen_play();
+            const auto pane = now.parts.at("pane");
+            const auto status = now.parts.at("status");
+            CHECK(pane.y >= status.y + status.height);
+            CHECK(!now.hud_cards_shown);
+        }
         // A thing the map draws (the cell's terrain at
         // least) has its picture, its tile or glyph, on its
         // card.
@@ -955,6 +964,8 @@ main()
             CHECK(std::ranges::any_of(texts, [](const std::string &t) { return t.starts_with("Kick  45 AP"); }));
             CHECK(std::ranges::any_of(texts, [](const std::string &t) { return t.starts_with("Power fist"); }));
             CHECK(seen_play().info.has("aim"));
+            // It lies over key 1, which is play.json's node under it.
+            CHECK(seen_play().attack_over_key1);
             const auto aim_at = seen_play().info.rows("aim");
             const auto where = self_of(seen_play().view);
             static_cast<void>(app.telegraph().do_(keys::pad, std::int64_t{4}));

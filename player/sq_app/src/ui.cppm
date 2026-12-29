@@ -148,6 +148,8 @@ struct PlaySeen
     /// the wielded and armour cards: title and lines; where
     std::vector<std::string> hud_cards;
     std::vector<sq::gui::Rectangle> hud_card_rects;
+    /// Where the cards show on screen (they scroll inside it).
+    sq::gui::Rectangle hud_cards_view;
     /// the armour pane's cards, while it is open
     std::vector<std::string> armour_texts;
     /// the character drawer's Inventory tab: its numbers, its
@@ -3674,6 +3676,59 @@ class PlayView;
 /// The play view on the stage now (tests read it).
 PlayView *live_play = nullptr;
 
+class PlayView;
+void
+controls_gone();
+
+/// A squared control of the HUD as play.json's own node (`hud.pad`,
+/// `hud.key1` and the rest, docs/plans/hud-layout.md step 4): the control
+/// fills the node; the play view sets it up as it did its own.
+template<typename Control>
+class HudControl final : public sq::gui::Widget
+{
+public:
+    HudControl(sq::gui::Widget *&slot, Size size)
+        : slot_(slot)
+        , size_(size)
+    {
+        control_ = &static_cast<Control &>(add_actor(std::make_unique<Control>()));
+        slot_ = this;
+    }
+    ~HudControl() override
+    {
+        if (slot_ == this)
+        {
+            slot_ = nullptr;
+            controls_gone();
+        }
+    }
+    HudControl(const HudControl &) = delete;
+    HudControl &
+    operator=(const HudControl &) = delete;
+
+    [[nodiscard]] Control &
+    control()
+    {
+        return *control_;
+    }
+    [[nodiscard]] Size
+    preferred_size(Painter & /*p*/, const Skin & /*s*/) const override
+    {
+        return size_;
+    }
+    void
+    layout(Painter &p, const Skin &s) override
+    {
+        control_->set_bounds(0.0F, 0.0F, width(), height());
+        control_->validate_layout(p, s);
+    }
+
+private:
+    sq::gui::Widget *&slot_;
+    Size size_;
+    Control *control_ = nullptr;
+};
+
 /// The HUD parts that are play.json's own nodes (docs/plans/hud-layout.md):
 /// the play view draws and takes taps for a part only while no node has it.
 struct HudNodes
@@ -3684,6 +3739,10 @@ struct HudNodes
     sq::gui::Widget *social_tab = nullptr;
     sq::gui::Widget *character_tab = nullptr;
     sq::gui::Widget *cards = nullptr;
+    /// The pad and the five swipe keys (key 1 to 3, Settings, the Action
+    /// pane): HudControl nodes, the play view's controls in them.
+    sq::gui::Widget *pad = nullptr;
+    std::array<sq::gui::Widget *, 5> keys{};
 
     /// The node that has `p`, or none.
     [[nodiscard]] sq::gui::Widget *
@@ -3701,15 +3760,27 @@ struct HudNodes
             return social_tab;
         case Part::character_tab:
             return character_tab;
+        case Part::pad:
+            return pad;
+        case Part::key1:
+            return keys[0];
+        case Part::key2:
+            return keys[1];
+        case Part::key3:
+            return keys[2];
+        case Part::settings_key:
+            return keys[3];
+        case Part::action_key:
+            return keys[4];
         default:
             return nullptr;
         }
     }
     /// Every node, for what they all do (hidden under a drawer, mirrored).
-    [[nodiscard]] std::array<sq::gui::Widget *, 6>
+    [[nodiscard]] std::array<sq::gui::Widget *, 12>
     all() const
     {
-        return {status, clock, minimap, social_tab, character_tab, cards};
+        return {status, clock, minimap, social_tab, character_tab, cards, pad, keys[0], keys[1], keys[2], keys[3], keys[4]};
     }
 };
 HudNodes hud_nodes;
@@ -3820,6 +3891,15 @@ public:
         }
         invalidate_layout();
     }
+
+    /// The cards at the HUD's card width (a scroll pane's content).
+    [[nodiscard]] Size
+    preferred_size(Painter &painter, const Skin &skin) const override
+    {
+        return {card_width, wanted_height(painter, skin, card_width)};
+    }
+
+    static constexpr float card_width = 340.0F;
 
     /// Its cards' heights stacked at `w`.
     [[nodiscard]] float
@@ -4438,6 +4518,12 @@ private:
     void
     make_controls();
     void
+    make_rest();
+    void
+    configure_pad(sq::gui::Joystick &pad);
+    void
+    configure_key(sq::gui::SwipeKey &key, std::size_t k);
+    void
     place_controls();
     void
     fit_log(Painter &painter, const Skin &skin);
@@ -4507,6 +4593,9 @@ public:
     /// The HUD cards shown: the view's own, or play.json's `hud.cards`.
     void
     use_cards(HudCards *cards);
+    /// The pad and keys: play.json's nodes' where it has them, else its own.
+    void
+    sync_controls();
 
 private:
     [[nodiscard]] sq::gui::DrawablePtr
@@ -4545,7 +4634,9 @@ private:
         std::int32_t key = 0;
     };
     sq::gui::Joystick *pad_ = nullptr;
+    sq::gui::Joystick *own_pad_ = nullptr;  ///< its own, hidden while play.json has hud.pad
     std::array<sq::gui::SwipeKey *, 5> keys_{};
+    std::array<sq::gui::SwipeKey *, 5> own_keys_{};  ///< its own, hidden while play.json has them
     std::array<KeyHook, 5> key_hooks_{};
     sq::gui::SelectableText *log_ = nullptr;
     /// the log's last three lines, before fit_log
@@ -4615,6 +4706,15 @@ std::unique_ptr<sq::gui::Widget>
 make_play(sq::Stage &stage)
 {
     return std::make_unique<PlayView>(stage);
+}
+
+void
+controls_gone()
+{
+    if (live_play != nullptr)
+    {
+        live_play->sync_controls();
+    }
 }
 
 /// A HUD part of play.json, over the map: its panel, its Labels, and a tap
@@ -4918,7 +5018,11 @@ public:
                 }
             });
         cards_ = cards.get();
-        add_actor(std::move(cards));
+        // Scrolls when the cards are taller than the room down to the keys,
+        // so none of their lines is cut off.
+        auto scroll = std::make_unique<sq::gui::ScrollPane>();
+        scroll->set_content(std::move(cards));
+        scroll_ = &static_cast<sq::gui::ScrollPane &>(add_actor(std::move(scroll)));
         hud_nodes.cards = this;
         if (live_play != nullptr)
         {
@@ -4943,19 +5047,28 @@ public:
     [[nodiscard]] Size
     preferred_size(Painter &p, const Skin &s) const override
     {
-        return {width_, cards_->wanted_height(p, s, width_)};
+        return {HudCards::card_width, cards_->wanted_height(p, s, HudCards::card_width)};
     }
     void
     layout(Painter &p, const Skin &s) override
     {
-        cards_->set_bounds(0.0F, 0.0F, width(), height());
-        cards_->validate_layout(p, s);
+        // As tall as the cards want, at most the node: play.json grows the
+        // node down to the keys, so the cards never run into them.
+        scroll_->set_bounds(0.0F, 0.0F, width(), std::min(height(), cards_->wanted_height(p, s, width())));
+        scroll_->validate_layout(p, s);
+    }
+    /// The node's room below the cards is the map's.
+    [[nodiscard]] sq::gui::Actor *
+    hit(float x, float y, bool require_touchable) noexcept override
+    {
+        sq::gui::Actor *found = Widget::hit(x, y, require_touchable);
+        return found == this ? nullptr : found;
     }
 
 private:
     // HudCards::show invalidates the layout up to here when the cards change.
-    static constexpr float width_ = 340.0F;
     HudCards *cards_ = nullptr;
+    sq::gui::ScrollPane *scroll_ = nullptr;
 };
 
 std::unique_ptr<sq::gui::Widget>
@@ -5111,6 +5224,26 @@ void
 PlayView::make_controls()
 {
     auto pad = std::make_unique<sq::gui::Joystick>();
+    configure_pad(*pad);
+    pad_ = &static_cast<sq::gui::Joystick &>(
+        add_actor(std::move(pad)));
+    own_pad_ = pad_;
+    for (std::size_t k = 0; k < keys_.size(); ++k)
+    {
+        key_hooks_[k] = {this, static_cast<std::int32_t>(k)};
+        auto key = std::make_unique<sq::gui::SwipeKey>();
+        configure_key(*key, k);
+        keys_[k] = &static_cast<sq::gui::SwipeKey &>(
+            add_actor(std::move(key)));
+        own_keys_[k] = keys_[k];
+    }
+    make_rest();
+}
+
+void
+PlayView::configure_pad(sq::gui::Joystick &pad_widget)
+{
+    sq::gui::Joystick *pad = &pad_widget;
     pad->set_directions(8);
     // A wide still middle (Jesse's play, 2026-12-24: "The pad
     // is far too sensitive... increase the dead zone by a
@@ -5132,17 +5265,62 @@ PlayView::make_controls()
             static_cast<int>(d),
             std::string(arrows[d]));
     }
-    pad->set_label(-1, "walk");
-    pad_ = &static_cast<sq::gui::Joystick &>(
-        add_actor(std::move(pad)));
+    pad->set_label(-1, info_.value.has("keys") && view_.value.hud.running != 0 ? "run" : "walk");
+}
+
+void
+PlayView::configure_key(sq::gui::SwipeKey &key, std::size_t k)
+{
+    key.set_on_chosen(&PlayView::on_key, &key_hooks_[k]);
+}
+
+void
+PlayView::sync_controls()
+{
+    // play.json's own pad and keys, when it has them: this view's controls
+    // in their nodes, set up as its own were (theirs hidden); its own again
+    // when a node goes.
+    bool changed = false;
+    sq::gui::Joystick *want_pad = hud_nodes.pad != nullptr
+                                      ? &static_cast<HudControl<sq::gui::Joystick> *>(hud_nodes.pad)->control()
+                                      : own_pad_;
+    if (want_pad != pad_)
+    {
+        pad_ = want_pad;
+        if (pad_ != own_pad_)
+        {
+            configure_pad(*pad_);
+        }
+        changed = true;
+    }
+    own_pad_->set_visible(pad_ == own_pad_ && drawer_ == Drawer::closed);
     for (std::size_t k = 0; k < keys_.size(); ++k)
     {
-        key_hooks_[k] = {this, static_cast<std::int32_t>(k)};
-        auto key = std::make_unique<sq::gui::SwipeKey>();
-        key->set_on_chosen(&PlayView::on_key, &key_hooks_[k]);
-        keys_[k] = &static_cast<sq::gui::SwipeKey &>(
-            add_actor(std::move(key)));
+        sq::gui::SwipeKey *want = hud_nodes.keys[k] != nullptr
+                                      ? &static_cast<HudControl<sq::gui::SwipeKey> *>(hud_nodes.keys[k])->control()
+                                      : own_keys_[k];
+        if (want != keys_[k])
+        {
+            keys_[k] = want;
+            if (want != own_keys_[k])
+            {
+                configure_key(*want, k);
+            }
+            changed = true;
+        }
+        own_keys_[k]->set_visible(keys_[k] == own_keys_[k] && drawer_ == Drawer::closed);
     }
+    if (changed)
+    {
+        label_controls();
+        place_controls();
+        invalidate_layout();
+    }
+}
+
+void
+PlayView::make_rest()
+{
     auto log = std::make_unique<sq::gui::SelectableText>();
     log->set_clipboard(stage_.clipboard());
     log->set_on_tap(&PlayView::on_log_tap, this);
@@ -5214,7 +5392,10 @@ PlayView::place_controls()
         const Rectangle r = rect_of(p);
         w.set_bounds(r.x, r.y, r.width, r.height);
     };
-    put(*pad_, Part::pad);
+    if (pad_ == own_pad_)
+    {
+        put(*pad_, Part::pad);
+    }
     static constexpr std::array<Part, 5> key_parts{
         Part::key1,
         Part::key2,
@@ -5223,7 +5404,10 @@ PlayView::place_controls()
         Part::action_key};
     for (std::size_t k = 0; k < keys_.size(); ++k)
     {
-        put(*keys_[k], key_parts[k]);
+        if (keys_[k] == own_keys_[k])
+        {
+            put(*keys_[k], key_parts[k]);
+        }
     }
     drawer_view_->set_bounds(0.0F, 0.0F, width(), height());
     drawer_view_->set_visible(drawer_ != Drawer::closed);
@@ -5595,6 +5779,7 @@ void
 PlayView::act(double delta)
 {
     Widget::act(delta);
+    sync_controls();
     // The left-handed HUD mirrors left to right (hud.md, section 1): the
     // tables play.json lays over the map, as place() mirrors its own parts.
     for (sq::gui::Widget *node : hud_nodes.all())
@@ -7146,6 +7331,16 @@ seen_play()
         }
         out.hud_card_rects.push_back(r);
     }
+    {
+        const sq::gui::Actor *view = hud_nodes.cards != nullptr ? hud_nodes.cards : &v->hud_cards();
+        sq::gui::Rectangle r{0.0F, 0.0F, view->width(), view->height()};
+        for (const sq::gui::Actor *a = view; a != nullptr; a = a->parent())
+        {
+            r.x += a->x();
+            r.y += a->y();
+        }
+        out.hud_cards_view = r;
+    }
     if (live_armour != nullptr)
     {
         out.armour_texts = live_armour->texts();
@@ -7275,6 +7470,37 @@ install(sq::App &app)
         "hud.character_tab",
         [](sq::Stage &) -> std::unique_ptr<sq::gui::Widget>
         { return std::make_unique<HudTab>(hud_nodes.character_tab, "character", "C"); }));
+    static_cast<void>(stage.custom(
+        "hud.pad",
+        [](sq::Stage &) -> std::unique_ptr<sq::gui::Widget>
+        { return std::make_unique<HudControl<sq::gui::Joystick>>(hud_nodes.pad, Size{220.0F, 220.0F}); }));
+    static constexpr std::array<std::pair<std::string_view, float>, 5> hud_keys{{
+        {"hud.key1", 128.0F},
+        {"hud.key2", 128.0F},
+        {"hud.key3", 128.0F},
+        {"hud.settings_key", 96.0F},
+        {"hud.action_key", 96.0F},
+    }};
+    static_cast<void>(stage.custom(
+        hud_keys[0].first,
+        [](sq::Stage &) -> std::unique_ptr<sq::gui::Widget>
+        { return std::make_unique<HudControl<sq::gui::SwipeKey>>(hud_nodes.keys[0], Size{128.0F, 128.0F}); }));
+    static_cast<void>(stage.custom(
+        hud_keys[1].first,
+        [](sq::Stage &) -> std::unique_ptr<sq::gui::Widget>
+        { return std::make_unique<HudControl<sq::gui::SwipeKey>>(hud_nodes.keys[1], Size{128.0F, 128.0F}); }));
+    static_cast<void>(stage.custom(
+        hud_keys[2].first,
+        [](sq::Stage &) -> std::unique_ptr<sq::gui::Widget>
+        { return std::make_unique<HudControl<sq::gui::SwipeKey>>(hud_nodes.keys[2], Size{128.0F, 128.0F}); }));
+    static_cast<void>(stage.custom(
+        hud_keys[3].first,
+        [](sq::Stage &) -> std::unique_ptr<sq::gui::Widget>
+        { return std::make_unique<HudControl<sq::gui::SwipeKey>>(hud_nodes.keys[3], Size{96.0F, 96.0F}); }));
+    static_cast<void>(stage.custom(
+        hud_keys[4].first,
+        [](sq::Stage &) -> std::unique_ptr<sq::gui::Widget>
+        { return std::make_unique<HudControl<sq::gui::SwipeKey>>(hud_nodes.keys[4], Size{96.0F, 96.0F}); }));
     static_cast<void>(stage.custom(
         "hud.cards",
         [](sq::Stage &st) -> std::unique_ptr<sq::gui::Widget> { return std::make_unique<HudCardsNode>(st); }));

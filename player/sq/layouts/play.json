@@ -1,20 +1,30 @@
 {
-  "note": "The game: the map with the HUD over it (docs/plans/hud-layout.md). The status, the clock, the drawer tabs, the minimap and the wielded and armour cards are their own nodes; the keys, the pad, the log, the attack window and the look pane are still the play view's own, drawn over the map.",
+  "note": "The game: the map with the HUD over it (docs/plans/hud-layout.md). Each HUD part is its own node, the keys, pad, cards and the rest the play view's own controls in them; the log, the attack window and the look pane are still the play view's, drawn over the map. The cards grow down to the keys and no further.",
   "rows": [
     [{"type": "stack", "grow": true, "nodes": [
       {"type": "custom", "name": "play"},
       {"type": "table", "rows": [
         [{"type": "space", "grow_x": true}, {"type": "custom", "name": "hud.clock", "align": ["center", "start"], "pad": 12}, {"type": "space", "grow_x": true}],
-        [{"type": "space", "grow_y": true, "span": 3}],
-        [{"type": "space", "grow_x": true}, {"type": "custom", "name": "hud.minimap", "align": ["center", "end"], "pad": 12}, {"type": "space", "grow_x": true}]
-      ]},
-      {"type": "table", "rows": [
-        [{"type": "space", "grow_x": true}, {"type": "custom", "name": "hud.status", "align": ["end", "start"], "pad": 12}],
-        [{"type": "space", "grow_x": true}, {"type": "custom", "name": "hud.cards", "align": ["end", "start"], "pad": 12}],
-        [{"type": "space", "grow_y": true, "span": 2}]
+        [{"type": "space", "grow_y": true, "span": 3}]
       ]},
       {"type": "table", "rows": [
         [{"type": "custom", "name": "hud.social_tab", "align": ["start", "center"], "pad": 0}, {"type": "space", "grow": true}, {"type": "custom", "name": "hud.character_tab", "align": ["end", "center"], "pad": 0}]
+      ]},
+      {"type": "table", "rows": [
+        [{"type": "space", "grow_y": true, "span": 5}],
+        [{"type": "space", "grow_x": true}, {"type": "custom", "name": "hud.settings_key", "align": ["end", "end"], "pad": 12}, {"type": "custom", "name": "hud.minimap", "align": ["center", "end"], "pad": 12}, {"type": "custom", "name": "hud.action_key", "align": ["start", "end"], "pad": 12}, {"type": "space", "grow_x": true}]
+      ]},
+      {"type": "table", "rows": [
+        [{"type": "space", "grow_y": true, "span": 2}],
+        [{"type": "custom", "name": "hud.pad", "align": ["start", "end"], "pad": 12}, {"type": "space", "grow_x": true}]
+      ]},
+      {"type": "table", "rows": [
+        [{"type": "space", "grow_x": true}, {"type": "custom", "name": "hud.status", "align": ["end", "start"], "pad": 12}],
+        [{"type": "space", "grow_x": true}, {"type": "custom", "name": "hud.cards", "align": ["end", "start"], "pad": 12, "grow_y": true}],
+        [{"type": "space", "grow_x": true}, {"type": "table", "align": ["end", "end"], "pad": 8, "rows": [
+          [{"type": "custom", "name": "hud.key2", "span": 2, "align": ["center", "end"], "pad": 4}, {"type": "space", "pad": 20}],
+          [{"type": "custom", "name": "hud.key1", "pad": 4}, {"type": "custom", "name": "hud.key3", "pad": 4}, {"type": "space", "pad": 20}]
+        ]}]
       ]}
     ]}]
   ]

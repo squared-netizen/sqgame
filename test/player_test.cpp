@@ -447,8 +447,14 @@ main()
         CHECK(!now.hud_cards.empty() && now.hud_cards.back().starts_with("Armour\npadded jacket"));
         if (!now.hud_card_rects.empty())
         {
+            // The middle of what shows of it: the cards scroll when they
+            // are taller than the room down to the keys.
             const auto r = now.hud_card_rects.back();
-            tap_point(app, r.x + r.width * 0.5F, r.y + r.height * 0.5F);
+            const auto v = now.hud_cards_view;
+            const float top = std::max(r.y, v.y);
+            const float bottom = std::min(r.y + r.height, v.y + v.height);
+            CHECK(bottom > top);
+            tap_point(app, r.x + r.width * 0.5F, (top + bottom) * 0.5F);
         }
         pump(platform, app, [&] { return !seen_play().armour_texts.empty(); });
         CHECK(!seen_play().armour_texts.empty() && seen_play().armour_texts[0].find("Tap for details") != std::string::npos);

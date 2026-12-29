@@ -555,6 +555,9 @@ main()
     }
     CHECK(seen.parts["settings_key"].x < seen.parts["minimap"].x);
     CHECK(seen.parts["minimap"].x + seen.parts["minimap"].width <= seen.parts["action_key"].x);
+    // The target banner under the clock, the log beside it at the top left.
+    CHECK(seen.parts["banner"].y >= seen.parts["compass"].y + seen.parts["compass"].height);
+    CHECK(seen.parts["log"].x + seen.parts["log"].width <= seen.parts["compass"].x);
     // squared's widgets (player-ui-on-squared.md): cells of
     // 48 at first (decision 59), the keys labelled from the
     // mode's bindings, the log's lines whole in a

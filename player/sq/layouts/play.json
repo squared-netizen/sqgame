@@ -1,11 +1,15 @@
 {
-  "note": "The game: the map with the HUD over it (docs/plans/hud-layout.md). Each HUD part is its own node, the keys, pad, cards and the rest the play view's own controls in them; the log is still the play view's; its look pane and attack window open in hud.over, the top layer, over every HUD node. The cards grow down to the keys and no further.",
+  "note": "The game: the map with the HUD over it (docs/plans/hud-layout.md). Each HUD part is its own node, the keys, pad, cards and the rest the play view's own controls in them; the play view's look pane and attack window open in hud.over, the top layer, over every HUD node. The cards grow down to the keys and no further.",
   "rows": [
     [{"type": "stack", "grow": true, "nodes": [
       {"type": "custom", "name": "play"},
       {"type": "table", "rows": [
         [{"type": "space", "grow_x": true}, {"type": "custom", "name": "hud.clock", "align": ["center", "start"], "pad": 12}, {"type": "space", "grow_x": true}],
         [{"type": "space", "grow_y": true, "span": 3}]
+      ]},
+      {"type": "table", "rows": [
+        [{"type": "custom", "name": "hud.log", "align": ["start", "start"], "pad": 12}, {"type": "space", "grow_x": true}],
+        [{"type": "space", "grow_y": true, "span": 2}]
       ]},
       {"type": "table", "rows": [
         [{"type": "custom", "name": "hud.social_tab", "align": ["start", "center"], "pad": 0}, {"type": "space", "grow": true}, {"type": "custom", "name": "hud.character_tab", "align": ["end", "center"], "pad": 0}]

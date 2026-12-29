@@ -727,21 +727,21 @@ wrapped_panel(Painter &p, std::string_view text, Rectangle r, Color c, std::uint
     static std::size_t next = 0;
     const float w = r.width - 16.0F;
     const Kept *k = nullptr;
-    for (const Kept &c : kept_lines)
+    for (const Kept &one : kept_lines)
     {
-        if (c.width == w && c.text == text)
+        if (one.width == w && one.text == text)
         {
-            k = &c;
+            k = &one;
         }
     }
     if (k == nullptr)
     {
-        Kept &c = kept_lines[next];
+        Kept &one = kept_lines[next];
         next = (next + 1) % kept_lines.size();
-        c.text.assign(text);
-        c.width = w;
-        wrap_into(p, text, w, c.lines);
-        k = &c;
+        one.text.assign(text);
+        one.width = w;
+        wrap_into(p, text, w, one.lines);
+        k = &one;
     }
     const auto &lines = k->lines;
     const float line_h = p.measure_text("Ag").height * 1.25F;
@@ -6058,12 +6058,17 @@ PlayView::act(double delta)
         slow_frames_ += us > 33333 ? 1 : 0;
         if (frames_timed_ >= 600)
         {
-            sq::dev::log_line(std::format(
+            // Into the frame's own storage: a frame
+            // allocates nothing, the one that says so too.
+            std::array<char, 128> said{};
+            const auto end = std::format_to_n(
+                said.data(), static_cast<std::ptrdiff_t>(said.size()),
                 "time: {} frames: mean {} us, worst {} us, {} over 33 ms",
                 frames_timed_,
                 frames_us_ / frames_timed_,
                 worst_frame_us_,
-                slow_frames_));
+                slow_frames_).out;
+            sq::dev::log_line({said.data(), static_cast<std::size_t>(end - said.data())});
             frames_timed_ = 0;
             frames_us_ = 0;
             worst_frame_us_ = 0;
@@ -6946,7 +6951,9 @@ PlayView::draw_hud(Painter &p, float ox, float oy) const
             {
                 continue;
             }
-            const auto e = std::format_to_n(store[i].data(), store[i].size() - 1, "{} {}/{}", pools[i].name, pools[i].pool[0], pools[i].pool[1]).out;
+            const auto e = std::format_to_n(
+                store[i].data(), static_cast<std::ptrdiff_t>(store[i].size() - 1),
+                "{} {}/{}", pools[i].name, pools[i].pool[0], pools[i].pool[1]).out;
             texts[i] = std::string_view(store[i].data(), static_cast<std::size_t>(e - store[i].data()));
             col = std::max(col, p.measure_text(texts[i]).width);
             ++shown;

@@ -122,9 +122,8 @@ struct AttackView
         {
             text += "hidden\t" + l + "\n";
         }
-        std::vector<std::byte> out(text.size());
-        std::memcpy(out.data(), text.data(), text.size());
-        return out;
+        const auto bytes = std::as_bytes(std::span(text));
+        return {bytes.begin(), bytes.end()};
     }
 
     [[nodiscard]] static AttackView

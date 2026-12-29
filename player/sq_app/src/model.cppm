@@ -3047,28 +3047,28 @@ GameModel::publish_info(Telegraph &t)
             std::string armour;
             for (const Held &x : g.store.held_by(pc_h))
             {
-                const ItemType *t = g.item_of(x.what);
-                if (t == nullptr)
+                const ItemType *type = g.item_of(x.what);
+                if (type == nullptr)
                 {
                     continue;
                 }
                 const std::string name = field(name_of_entity(x.what));
                 if (x.how == PlaceKind::wielded)
                 {
-                    wielded += name + "\titem:" + field(t->id);
-                    if (t->melee)
+                    wielded += name + "\titem:" + field(type->id);
+                    if (type->melee)
                     {
                         std::int32_t dmg = 0;
-                        for (const DamageSpec &d : t->melee->damage)
+                        for (const DamageSpec &d : type->melee->damage)
                         {
                             dmg += d.amount;
                         }
-                        wielded += std::format("\tHits for {}, {} AP", dmg, t->melee->ap_cost);
+                        wielded += std::format("\tHits for {}, {} AP", dmg, type->melee->ap_cost);
                     }
-                    if (t->ranged)
+                    if (type->ranged)
                     {
                         const Item *it = g.store.get<Item>(x.what);
-                        wielded += std::format("\tLoaded {} of {}", it ? it->charges : 0, t->ranged->magazine);
+                        wielded += std::format("\tLoaded {} of {}", it ? it->charges : 0, type->ranged->magazine);
                     }
                     if (const std::string c = sdc_line(x.what); !c.empty())
                     {
@@ -3076,11 +3076,11 @@ GameModel::publish_info(Telegraph &t)
                     }
                     wielded += "\n";
                 }
-                else if (x.how == PlaceKind::worn && t->armour)
+                else if (x.how == PlaceKind::worn && type->armour)
                 {
-                    const Resistance r = resist_of(x.what, *t);
+                    const Resistance r = resist_of(x.what, *type);
                     std::string covers;
-                    for (const std::string &c : t->armour->covers)
+                    for (const std::string &c : type->armour->covers)
                     {
                         covers += (covers.empty() ? "" : ", ") + c;
                     }
@@ -3091,17 +3091,17 @@ GameModel::publish_info(Telegraph &t)
                     armour += std::format(
                         "{}\titem:{}\t{}\t{}\t{}\t{}\t{}\t{}\tCovers {}\tCoverage {} per 1000\tEncumbrance {}\t{}\n",
                         name,
-                        field(t->id),
-                        field("Layer: " + std::string(name_of(t->armour->layer))),
+                        field(type->id),
+                        field("Layer: " + std::string(name_of(type->armour->layer))),
                         field(sdc_line(x.what)),
                         field(resist_line(r, true, false)),
                         field(resist_line(r, false, false)),
                         field(resist_line(r, true, true)),
                         field(resist_line(r, false, true)),
                         field(covers),
-                        t->armour->coverage,
-                        t->armour->encumbrance,
-                        field(t->description));
+                        type->armour->coverage,
+                        type->armour->encumbrance,
+                        field(type->description));
                 }
             }
             if (!wielded.empty())

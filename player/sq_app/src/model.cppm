@@ -13,6 +13,7 @@
 export module sqgame.player.model;
 
 import std;
+import sq.memory;
 import sq.messaging;
 import sq.stage;
 import sqgame;
@@ -218,7 +219,7 @@ private:
     void
     on_sheet(sq::messaging::Telegraph &t, std::string_view line);
     void
-    publish_sheets(std::string &out);
+    publish_sheets(sq::ArenaText &out);
     void
     on_tap(sq::messaging::Telegraph &t, std::int64_t code);
     void
@@ -2000,7 +2001,7 @@ GameModel::on_sheet(Telegraph &t, std::string_view line)
 }
 
 void
-GameModel::publish_sheets(std::string &out)
+GameModel::publish_sheets(sq::ArenaText &out)
 {
     Play &p = *play_;
     Session &s = *p.session;
@@ -2022,7 +2023,7 @@ GameModel::publish_sheets(std::string &out)
     // The inventory (sheets.md, section 2): its header of
     // numbers, then the tree's rows.
     const InventoryTotals tot = inventory_totals(g, pc);
-    out += std::format(
+    out.format(
         "#inv_totals\n{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
         grams(tot.carried_g),
         grams(tot.carry_g),
@@ -2040,7 +2041,7 @@ GameModel::publish_sheets(std::string &out)
                            : r.kind == InventoryRow::Kind::pocket
                                ? "p"
                                : "i";
-        out += std::format(
+        out.format(
             "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
             kind,
             r.depth,
@@ -2188,7 +2189,7 @@ GameModel::publish_sheets(std::string &out)
                 terms = std::format("accuracy {:+}, AP +{}", gt.accuracy, gt.ap_add);
             }
         }
-        out += std::format("{}\t{}\t{}\t{}\t{}\t{}\n", h, field(side), in ? g.store.id(in) : 0,
+        out.format("{}\t{}\t{}\t{}\t{}\t{}\n", h, field(side), in ? g.store.id(in) : 0,
                            field(in ? name_of_entity(in) : std::string("empty")),
                            field(in ? std::string(grip_name(grip_of(g, in))) : std::string()), field(terms));
         if (in && hand_of(g, in) == h)
@@ -2200,7 +2201,7 @@ GameModel::publish_sheets(std::string &out)
                 {
                     continue;
                 }
-                out += std::format("hand_do\t{}\t{}\t{}\n", h, acts.size(), check_line(x));
+                out.format("hand_do\t{}\t{}\t{}\n", h, acts.size(), check_line(x));
                 acts.push_back(x.act);
             }
         }
@@ -2223,7 +2224,7 @@ GameModel::publish_sheets(std::string &out)
                 holds += (holds.empty() ? "" : ", ") + (it ? name_of_entity(it) : std::string("(gone)"))
                          + (e.both ? " in both hands" : "");
             }
-            out += std::format("{}\t{}\t{}\t{}\t{}\t{}\n", k, field(l.name), c.cost, c.ok() ? "1" : "0",
+            out.format("{}\t{}\t{}\t{}\t{}\t{}\n", k, field(l.name), c.cost, c.ok() ? "1" : "0",
                                field(c.ok() ? std::string() : std::string(name_of(c.reason))),
                                field(holds.empty() ? std::string("empty hands") : holds));
         }
@@ -2258,7 +2259,7 @@ GameModel::publish_sheets(std::string &out)
         }
         std::string state = ps.severed ? "severed" : ps.broken ? "broken" : "";
         const Handle holds = g.store.find(ps.holds);
-        out += std::format(
+        out.format(
             "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
             ps.index,
             field(ps.id),
@@ -2280,11 +2281,11 @@ GameModel::publish_sheets(std::string &out)
     out += "#pools\n";
     if (const Pools *pl = g.store.get<Pools>(pc))
     {
-        out += std::format("HP\t{}\t{}\nPDC\t{}\t{}\nStamina\t{}\t{}\nFocus\t{}\t{}\n", pl->hp.cur, pl->hp.max,
+        out.format("HP\t{}\t{}\nPDC\t{}\t{}\nStamina\t{}\t{}\nFocus\t{}\t{}\n", pl->hp.cur, pl->hp.max,
                            pl->pdc.cur, pl->pdc.max, pl->stamina.cur, pl->stamina.max, pl->focus.cur, pl->focus.max);
         if (pl->energy.max > 0)
         {
-            out += std::format("Energy\t{}\t{}\n", pl->energy.cur, pl->energy.max);
+            out.format("Energy\t{}\t{}\n", pl->energy.cur, pl->energy.max);
         }
     }
     out += "#conditions\n";
@@ -2292,7 +2293,7 @@ GameModel::publish_sheets(std::string &out)
     {
         for (const ConditionAt &x : c->list)
         {
-            out += std::format("{}\t{}\t{}\t{}\n", name_of(x.kind), x.stacks, field(condition_does(x.kind)),
+            out.format("{}\t{}\t{}\t{}\n", name_of(x.kind), x.stacks, field(condition_does(x.kind)),
                                x.turns < 0 ? std::string("until treated") : std::format("{} turns", x.turns));
         }
     }
@@ -2303,12 +2304,12 @@ GameModel::publish_sheets(std::string &out)
         for (std::size_t i = 0; i < attr_count; ++i)
         {
             const auto a = static_cast<Attr>(i);
-            out += std::format("{}\t{}\t{:+}\t{}\n", attr_name(a), sh->current[a], sh->current.modifier(a),
+            out.format("{}\t{}\t{:+}\t{}\n", attr_name(a), sh->current[a], sh->current.modifier(a),
                                sh->potential[a]);
         }
         const Derived d = g.derived(pc);
         out += "#derived\n";
-        out += std::format(
+        out.format(
             "HP\t{}\nPDC\t{}\nWound threshold\t{}\nAP a turn\t{}\nStamina\t{}\nFocus\t{}\nCarry\t{}\n"
             "Walk\t{}.{} m a second\nRun\t{}.{} m a second\nJump\t{} cm\nLeap\t{} cm\n",
             d.hp_max, d.pdc_max, d.wound_threshold, g.budget(pc), d.stamina_max, d.focus_max, grams(d.carry_g),
@@ -2329,7 +2330,7 @@ GameModel::publish_sheets(std::string &out)
                     unused = std::max<std::int64_t>(0, static_cast<std::int64_t>(g.day()) - e.last_used);
                 }
             }
-            out += std::format("{}\t{}\t{}\n", field(k.name), sh->skills.level(k.id),
+            out.format("{}\t{}\t{}\n", field(k.name), sh->skills.level(k.id),
                                unused < 0 ? std::string("never used") : std::format("{} days unused", unused));
         }
         out += "#traits\n";
@@ -2337,7 +2338,7 @@ GameModel::publish_sheets(std::string &out)
         {
             for (std::size_t i = 0; i < engine_trait_count && i < m->traits.size(); ++i)
             {
-                out += std::format("{}\t{}\n", name_of(static_cast<Trait>(i)), m->traits[i]);
+                out.format("{}\t{}\n", name_of(static_cast<Trait>(i)), m->traits[i]);
             }
         }
         if (g.ambidextrous(pc))
@@ -2359,7 +2360,7 @@ GameModel::publish_sheets(std::string &out)
     {
         const Location here = g.store.place(pc);
         const TileAbs cell = here.cell + *p.transfer;
-        out += std::format("#transfer\n{}\t{}\n", p.transfer->x, p.transfer->y);
+        out.format("#transfer\n{}\t{}\n", p.transfer->x, p.transfer->y);
         if (here.kind == PlaceKind::grid)
         {
             for (const Handle h : g.store.at(here.grid, cell))
@@ -2368,11 +2369,11 @@ GameModel::publish_sheets(std::string &out)
                 {
                     continue;
                 }
-                out += std::format("item\t{}\t{}\t{}\n", g.store.id(h), field(name_of_entity(h)),
+                out.format("item\t{}\t{}\t{}\n", g.store.id(h), field(name_of_entity(h)),
                                    field(grams(g.mass_g(h)) + " · " + litres(g.volume_ml(h))));
                 for (const Held &x : g.store.held_by(h))
                 {
-                    out += std::format("inside\t{}\t{}\t{}\n", g.store.id(x.what), field(name_of_entity(x.what)),
+                    out.format("inside\t{}\t{}\t{}\n", g.store.id(x.what), field(name_of_entity(x.what)),
                                        field(grams(g.mass_g(x.what))));
                 }
             }
@@ -2593,7 +2594,7 @@ GameModel::publish_names(Telegraph &t)
     {
         return;
     }
-    std::string out;
+    sq::ArenaText out(sq::scratch());
     for (const std::string_view kind :
          {"terrain",
           "furniture",
@@ -2614,7 +2615,7 @@ GameModel::publish_names(Telegraph &t)
             {
                 symbol = name.substr(0, 1);
             }
-            out += std::format(
+            out.format(
                 "{}\t{}\t{}\t{}\t{}\t{}\n",
                 kind,
                 r.number,
@@ -2630,7 +2631,9 @@ GameModel::publish_names(Telegraph &t)
 void
 GameModel::publish_info(Telegraph &t)
 {
-    std::string out;
+    // Built in the turn's scratch and copied by the send: no heap
+    // block for the text, however long it grows.
+    sq::ArenaText out(sq::scratch());
     out += "#campaigns\n";
     for (const Installed &i : library_.cartridges())
     {
@@ -2651,7 +2654,7 @@ GameModel::publish_info(Telegraph &t)
                                : u->manifest.title;
             }
         }
-        out += std::format(
+        out.format(
             "{}\t{}\t{}\n",
             field(i.manifest.id),
             field(
@@ -2665,7 +2668,7 @@ GameModel::publish_info(Telegraph &t)
     {
         const auto when = std::chrono::sys_seconds(
             std::chrono::seconds(s.written));
-        out += std::format(
+        out.format(
             "{}\t{}\t{}\t{:%Y-%m-%d %H:%M}\t{}\n",
             field(s.slot),
             field(s.campaign),
@@ -2677,7 +2680,7 @@ GameModel::publish_info(Telegraph &t)
     out += "#cartridges\n";
     for (const Installed &i : library_.cartridges())
     {
-        out += std::format(
+        out.format(
             "{}\t{}\t{}\t{}\n",
             kind_name(i.manifest.kind),
             field(i.manifest.id),
@@ -2733,7 +2736,7 @@ GameModel::publish_info(Telegraph &t)
                         = b.keys[k].slots[slot];
                     if (!a.empty())
                     {
-                        out += std::format(
+                        out.format(
                             "{}\t{}\t{}\n",
                             k,
                             slot,
@@ -2826,7 +2829,7 @@ GameModel::publish_info(Telegraph &t)
                 {
                     name = r->id;
                 }
-                out += std::format(
+                out.format(
                     "{}\t{}\t{}\t{}:{}",
                     kind,
                     field(std::string(prefix) + name),
@@ -3120,7 +3123,7 @@ GameModel::publish_info(Telegraph &t)
             for (std::size_t i = 0; i < attr_count; ++i)
             {
                 const auto a = static_cast<Attr>(i);
-                out += std::format(
+                out.format(
                     "Stats\t{}\t{}\n",
                     attr_name(a),
                     sh->current[a]);
@@ -3131,7 +3134,7 @@ GameModel::publish_info(Telegraph &t)
         {
             for (const ConditionAt &x : c->list)
             {
-                out += std::format(
+                out.format(
                     "Conditions\t{}\t{}\n",
                     name_of(x.kind),
                     x.stacks);
@@ -3143,7 +3146,7 @@ GameModel::publish_info(Telegraph &t)
                 = x.how == PlaceKind::wielded ? "in hand"
                   : x.how == PlaceKind::worn  ? "worn"
                                               : "carried";
-            out += std::format(
+            out.format(
                 "Inventory\t{}\t{}\n",
                 field(name_of_entity(x.what)),
                 how);

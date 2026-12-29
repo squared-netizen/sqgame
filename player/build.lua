@@ -41,6 +41,12 @@ app = {
   -- And sq.plugin: the debug build is also sqIDE's game library for test
   -- play (app.play below; sq_app/src/play_window.cppm).
   uses = {"sq.settings", "sq.dialogs", "sq.preferences", "sq.declare", "sq.code", "sq.plugin"},
+  -- Android 15 (API 35), so sqIDE can update the player with no prompt
+  -- after its first install (Jesse, 2026-12-29: "Go with the newer
+  -- target"). Android skips the prompt only for an app that targets 33 or
+  -- later on Android 15, and the bar rises with each Android (squared's
+  -- docs/developer/android.md). The template's default is 28.
+  target_sdk = 35,
   console = true,
   -- The release build is -O3 (player-app.md, section 1); the template's
   -- -O2 comes first, so this one wins. The debug build keeps -O2 and adds

@@ -1,15 +1,20 @@
 {
-  "note": "The game: the map with the HUD over it. The status and the clock are their own nodes (docs/plans/hud-layout.md, step 2); the rest is still the play view's own, drawn over the map.",
+  "note": "The game: the map with the HUD over it (docs/plans/hud-layout.md). The status, the clock, the drawer tabs, the minimap and the wielded and armour cards are their own nodes; the keys, the pad, the log, the attack window and the look pane are still the play view's own, drawn over the map.",
   "rows": [
     [{"type": "stack", "grow": true, "nodes": [
       {"type": "custom", "name": "play"},
       {"type": "table", "rows": [
         [{"type": "space", "grow_x": true}, {"type": "custom", "name": "hud.clock", "align": ["center", "start"], "pad": 12}, {"type": "space", "grow_x": true}],
-        [{"type": "space", "grow_y": true, "span": 3}]
+        [{"type": "space", "grow_y": true, "span": 3}],
+        [{"type": "space", "grow_x": true}, {"type": "custom", "name": "hud.minimap", "align": ["center", "end"], "pad": 12}, {"type": "space", "grow_x": true}]
       ]},
       {"type": "table", "rows": [
         [{"type": "space", "grow_x": true}, {"type": "custom", "name": "hud.status", "align": ["end", "start"], "pad": 12}],
+        [{"type": "space", "grow_x": true}, {"type": "custom", "name": "hud.cards", "align": ["end", "start"], "pad": 12}],
         [{"type": "space", "grow_y": true, "span": 2}]
+      ]},
+      {"type": "table", "rows": [
+        [{"type": "custom", "name": "hud.social_tab", "align": ["start", "center"], "pad": 0}, {"type": "space", "grow": true}, {"type": "custom", "name": "hud.character_tab", "align": ["end", "center"], "pad": 0}]
       ]}
     ]}]
   ]

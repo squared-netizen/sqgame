@@ -64,7 +64,7 @@ if root then
   -- repository's root, where test/data/ is.
   for _, src in ipairs(glob("test/*_test.cpp")) do
     local t = src:match("([^/]+)%.cpp$")
-    if t ~= "player_test" and t ~= "test_play_test" and t ~= "plugin_tool_test" then
+    if t ~= "player_test" and t ~= "player_walk_test" and t ~= "test_play_test" and t ~= "plugin_tool_test" then
       engine_tests[#engine_tests + 1] = exe{name = "test/" .. t, srcs = {src}, deps = {engine},
                                             flags = engine_flags, default = false}
     end
@@ -105,6 +105,8 @@ if root then
                                         deps = {player}, flags = engine_flags, default = false}
   engine_tests[#engine_tests + 1] = exe{name = "test/test_play_test", srcs = {"test/test_play_test.cpp"},
                                         deps = {player}, flags = engine_flags, default = false}
+  engine_tests[#engine_tests + 1] = exe{name = "test/player_walk_test", srcs = {"test/player_walk_test.cpp"},
+                                        deps = {player, squared.walk}, flags = engine_flags, default = false}
   -- The sqgame plugin's program (plugin/, sqgame-plugin.md): an SDK tool
   -- sqIDE calls, build/<mode>/sqgame. `sqmake tool` builds it, `sqmake
   -- install-tool` puts it in $PREFIX/bin, and `sqmake plugin` writes the

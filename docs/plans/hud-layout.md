@@ -58,7 +58,10 @@ until the last step, since every other part needs it under them:
    red for a pool at a third or less and for AP debt; a tap opens the
    conditions or the calendar, as before. The play view draws neither
    while their nodes are there, and mirrors their tables when left-handed.
-3. The drawer tabs, the minimap and the HUD cards.
+3. The drawer tabs (`hud.social_tab`, `hud.character_tab`, at the screen's
+   edges), the minimap (`hud.minimap`, bottom centre between the keys) and
+   the wielded and armour cards (`hud.cards`, under the status): done. Every
+   node hides while a drawer is open, as the play view's own controls do.
 4. The swipe keys and the pad.
 5. The attack window, the log line, and the map as its own node.
 

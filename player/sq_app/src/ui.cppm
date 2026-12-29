@@ -3680,6 +3680,37 @@ struct HudNodes
 {
     sq::gui::Widget *status = nullptr;
     sq::gui::Widget *clock = nullptr;
+    sq::gui::Widget *minimap = nullptr;
+    sq::gui::Widget *social_tab = nullptr;
+    sq::gui::Widget *character_tab = nullptr;
+    sq::gui::Widget *cards = nullptr;
+
+    /// The node that has `p`, or none.
+    [[nodiscard]] sq::gui::Widget *
+    of(Part p) const
+    {
+        switch (p)
+        {
+        case Part::status:
+            return status;
+        case Part::compass:
+            return clock;
+        case Part::minimap:
+            return minimap;
+        case Part::social_tab:
+            return social_tab;
+        case Part::character_tab:
+            return character_tab;
+        default:
+            return nullptr;
+        }
+    }
+    /// Every node, for what they all do (hidden under a drawer, mirrored).
+    [[nodiscard]] std::array<sq::gui::Widget *, 6>
+    all() const
+    {
+        return {status, clock, minimap, social_tab, character_tab, cards};
+    }
 };
 HudNodes hud_nodes;
 
@@ -4462,6 +4493,22 @@ private:
     draw_hud(Painter &p, float ox, float oy) const;
     void
     draw_window_map(Painter &p, Rectangle r) const;
+
+public:
+    /// The minimap in `r` (hud.minimap draws it with this).
+    void
+    draw_minimap(Painter &p, Rectangle r) const;
+    /// A thing's tile picture (the HUD cards' node).
+    [[nodiscard]] sq::gui::DrawablePtr
+    picture_for(std::string_view kind_id) const
+    {
+        return picture_of(kind_id);
+    }
+    /// The HUD cards shown: the view's own, or play.json's `hud.cards`.
+    void
+    use_cards(HudCards *cards);
+
+private:
     [[nodiscard]] sq::gui::DrawablePtr
     picture_of(std::string_view kind_id) const;
     [[nodiscard]] std::string
@@ -4510,6 +4557,7 @@ private:
     InspectView *inspect_ = nullptr;
     AttackWindow *attack_ = nullptr;
     HudCards *cards_ = nullptr;
+    HudCards *own_cards_ = nullptr;  ///< its own, hidden while play.json has hud.cards
     /// the view a held pad's last step was sent from
     std::uint64_t step_view_ = 0;
     bool pad_running_ = false;
@@ -4611,7 +4659,9 @@ public:
     preferred_size(Painter &p, const Skin &s) const override
     {
         const Size t = table_->preferred_size(p, s);
-        return {t.width + 16.0F + extra_width(), t.height + 12.0F};
+        const Size least = least_size();
+        return {std::max(least.width, t.width + 16.0F + extra_width()),
+                std::max(least.height, t.height + 12.0F)};
     }
 
     void
@@ -4624,7 +4674,7 @@ public:
     void
     paint(Painter &p, const Skin & /*s*/, float x, float y) const override
     {
-        panel(p, Rectangle{x, y, width(), height()});
+        panel(p, Rectangle{x, y, width(), height()}, alpha());
         paint_extra(p, x, y);
     }
 
@@ -4675,6 +4725,17 @@ protected:
     extra_width() const
     {
         return 0.0F;
+    }
+    /// At least this big, whatever its text (a tab's thumb-sized strip).
+    [[nodiscard]] virtual Size
+    least_size() const
+    {
+        return {};
+    }
+    [[nodiscard]] virtual std::uint8_t
+    alpha() const
+    {
+        return 170;
     }
     virtual void
     paint_extra(Painter & /*p*/, float /*x*/, float /*y*/) const
@@ -4771,6 +4832,132 @@ private:
     }
 };
 
+/// A drawer tab, play.json's `hud.social_tab` or `hud.character_tab`: "S"
+/// or "C" on a strip at the screen's edge; a tap opens its drawer.
+class HudTab final : public HudPart
+{
+public:
+    HudTab(sq::gui::Widget *&slot, std::string_view screen, std::string_view letter)
+        : HudPart(slot, screen, 1, 1)
+        , letter_(letter)
+    {
+    }
+
+private:
+    void
+    update(const PlayView & /*play*/) override
+    {
+        show(0, letter_, false);
+    }
+    [[nodiscard]] Size
+    least_size() const override
+    {
+        return {40.0F, 160.0F};
+    }
+    [[nodiscard]] std::uint8_t
+    alpha() const override
+    {
+        return 140;
+    }
+
+    std::string_view letter_;
+};
+
+/// The minimap, play.json's `hud.minimap`: what the window holds, a dot a
+/// cell (between the Settings and Action pane keys, Jesse, 2026-12-23); a
+/// tap opens the map.
+class HudMinimap final : public HudPart
+{
+public:
+    HudMinimap()
+        : HudPart(hud_nodes.minimap, "map", 0, 1)
+    {
+    }
+
+private:
+    void
+    update(const PlayView & /*play*/) override
+    {
+    }
+    [[nodiscard]] Size
+    least_size() const override
+    {
+        return {160.0F, 120.0F};
+    }
+    [[nodiscard]] std::uint8_t
+    alpha() const override
+    {
+        return 200;
+    }
+    void
+    paint_extra(Painter &p, float x, float y) const override
+    {
+        if (live_play != nullptr)
+        {
+            live_play->draw_minimap(p, Rectangle{x, y, width(), height()});
+        }
+    }
+};
+
+/// The wielded and armour cards, play.json's `hud.cards`: the play view's
+/// HudCards, in the layout's place (under the status).
+class HudCardsNode final : public sq::gui::Widget
+{
+public:
+    explicit HudCardsNode(sq::Stage &stage)
+    {
+        auto cards = std::make_unique<HudCards>(
+            stage,
+            [](std::string_view kind_id)
+            { return live_play != nullptr ? live_play->picture_for(kind_id) : sq::gui::DrawablePtr{}; },
+            []
+            {
+                if (live_play != nullptr)
+                {
+                    live_play->open_named("hands");
+                }
+            });
+        cards_ = cards.get();
+        add_actor(std::move(cards));
+        hud_nodes.cards = this;
+        if (live_play != nullptr)
+        {
+            live_play->use_cards(cards_);
+        }
+    }
+    ~HudCardsNode() override
+    {
+        if (hud_nodes.cards == this)
+        {
+            hud_nodes.cards = nullptr;
+            if (live_play != nullptr)
+            {
+                live_play->use_cards(nullptr);
+            }
+        }
+    }
+    HudCardsNode(const HudCardsNode &) = delete;
+    HudCardsNode &
+    operator=(const HudCardsNode &) = delete;
+
+    [[nodiscard]] Size
+    preferred_size(Painter &p, const Skin &s) const override
+    {
+        return {width_, cards_->wanted_height(p, s, width_)};
+    }
+    void
+    layout(Painter &p, const Skin &s) override
+    {
+        cards_->set_bounds(0.0F, 0.0F, width(), height());
+        cards_->validate_layout(p, s);
+    }
+
+private:
+    // HudCards::show invalidates the layout up to here when the cards change.
+    static constexpr float width_ = 340.0F;
+    HudCards *cards_ = nullptr;
+};
+
 std::unique_ptr<sq::gui::Widget>
 make_watch_title(sq::Stage &stage)
 {
@@ -4833,13 +5020,9 @@ Rectangle
 PlayView::rect_of(Part p) const
 {
     // A part that is play.json's own node is where the layout put it.
-    if (p == Part::status && hud_nodes.status != nullptr)
+    if (const sq::gui::Widget *node = hud_nodes.of(p))
     {
-        return rect_in(*hud_nodes.status, *this);
-    }
-    if (p == Part::compass && hud_nodes.clock != nullptr)
-    {
-        return rect_in(*hud_nodes.clock, *this);
+        return rect_in(*node, *this);
     }
     return rects_[static_cast<std::size_t>(p)];
 }
@@ -4997,6 +5180,7 @@ PlayView::make_controls()
         stage_,
         [this](std::string_view kind_id) { return picture_of(kind_id); },
         [this] { open_screen("hands"); })));
+    own_cards_ = cards_;
     drawer_view_ = &static_cast<DrawerView &>(add_actor(std::move(drawer)));
     drawer_view_->set_visible(false);
     inspect_ = &static_cast<InspectView &>(add_actor(std::make_unique<InspectView>(
@@ -5045,8 +5229,16 @@ PlayView::place_controls()
     drawer_view_->set_visible(drawer_ != Drawer::closed);
     put(*inspect_, Part::pane);
     inspect_->set_visible(drawer_ == Drawer::closed && info_.value.has("inspect"));
-    // An open drawer covers the HUD: its controls with it.
+    // An open drawer covers the HUD: its controls with it, and
+    // play.json's own HUD nodes, which lie over this view.
     const bool shown = drawer_ == Drawer::closed;
+    for (sq::gui::Widget *node : hud_nodes.all())
+    {
+        if (node != nullptr)
+        {
+            node->set_visible(shown);
+        }
+    }
     pad_->set_visible(shown);
     for (sq::gui::SwipeKey *k : keys_)
     {
@@ -5136,6 +5328,10 @@ PlayView::label_controls()
 void
 PlayView::place_cards(Painter &painter, const Skin &skin)
 {
+    if (cards_ != own_cards_)
+    {
+        return;  // play.json's hud.cards: where the layout puts it
+    }
     // Under the status, where the look pane opens over them;
     // never down into the keys.
     const Rectangle pane = rect_of(Part::pane);
@@ -5143,6 +5339,15 @@ PlayView::place_cards(Painter &painter, const Skin &skin)
                              std::max(0.0F, rect_of(Part::key2).y - pane.y - 8.0F));
     cards_->set_bounds(pane.x, pane.y, pane.width, h);
     cards_->validate_layout(painter, skin);
+}
+
+void
+PlayView::use_cards(HudCards *cards)
+{
+    own_cards_->set_visible(cards == nullptr && drawer_ == Drawer::closed);
+    cards_ = cards != nullptr ? cards : own_cards_;
+    cards_->show(info_.value.rows("wielded"), info_.value.rows("armour"));
+    invalidate_layout();
 }
 
 void
@@ -5374,8 +5579,7 @@ PlayView::part_at(float x, float y) const
           Part::character_tab})
     {
         // A node's touches are its own (it lies over the map).
-        if ((p == Part::status && hud_nodes.status != nullptr)
-            || (p == Part::compass && hud_nodes.clock != nullptr))
+        if (hud_nodes.of(p) != nullptr)
         {
             continue;
         }
@@ -5393,7 +5597,7 @@ PlayView::act(double delta)
     Widget::act(delta);
     // The left-handed HUD mirrors left to right (hud.md, section 1): the
     // tables play.json lays over the map, as place() mirrors its own parts.
-    for (sq::gui::Widget *node : {hud_nodes.status, hud_nodes.clock})
+    for (sq::gui::Widget *node : hud_nodes.all())
     {
         sq::gui::Table *top = nullptr;
         for (sq::gui::Actor *a = node; a != nullptr; a = a->parent())
@@ -6394,6 +6598,10 @@ PlayView::draw_hud(Painter &p, float ox, float oy) const
     for (const Part t :
          {Part::social_tab, Part::character_tab})
     {
+        if (hud_nodes.of(t) != nullptr)
+        {
+            continue;
+        }
         const Rectangle r = at(t);
         panel(p, r, 140);
         centred(
@@ -6403,62 +6611,9 @@ PlayView::draw_hud(Painter &p, float ox, float oy) const
             grey(200));
     }
     // The minimap: the window, a dot a cell.
+    if (hud_nodes.minimap == nullptr)
     {
-        const Rectangle r = at(Part::minimap);
-        panel(p, r, 200);
-        if (v.width > 0)
-        {
-            const float s = std::min(
-                r.width / static_cast<float>(v.width),
-                r.height / static_cast<float>(v.height));
-            const float mx
-                = r.x
-                  + (r.width
-                     - s * static_cast<float>(v.width))
-                        * 0.5F;
-            const float my
-                = r.y
-                  + (r.height
-                     - s * static_cast<float>(v.height))
-                        * 0.5F;
-            for (std::int32_t y = 0; y < v.height; ++y)
-            {
-                for (std::int32_t x = 0; x < v.width; ++x)
-                {
-                    const ViewCell &c = v.cell(x, y, 0);
-                    if (c.seen() == Visibility::unseen)
-                    {
-                        continue;
-                    }
-                    const NameRow *n = names_.value.get(
-                        c.furniture != 0 ? "furniture"
-                                         : "terrain",
-                        c.furniture != 0 ? c.furniture
-                                         : c.terrain);
-                    Color col = n ? color_named(n->color)
-                                  : grey(120);
-                    if (c.seen() == Visibility::remembered)
-                    {
-                        col = scaled(col, 6, 10);
-                    }
-                    p.fill_rectangle(
-                        Rectangle{
-                            mx + static_cast<float>(x) * s,
-                            my + static_cast<float>(y) * s,
-                            s,
-                            s},
-                        col);
-                }
-            }
-            const auto [px, py] = self_at();
-            p.fill_rectangle(
-                Rectangle{
-                    mx + static_cast<float>(px) * s - 1.0F,
-                    my + static_cast<float>(py) * s - 1.0F,
-                    s + 2.0F,
-                    s + 2.0F},
-                Color::from_rgba8(255, 240, 120, 255));
-        }
+        draw_minimap(p, at(Part::minimap));
     }
     // Choosing a target: what, and how to finish.
     const auto &ch = info_.value.rows("choosing");
@@ -6548,6 +6703,68 @@ PlayView::picture_of(std::string_view kind_id) const
         }
     }
     return nullptr;
+}
+
+/// The minimap in `r`: the window, a dot a cell, the player's brighter
+/// (play.json's `hud.minimap`, or drawn here without it).
+void
+PlayView::draw_minimap(Painter &p, Rectangle r) const
+{
+    const View &v = view_.value;
+    panel(p, r, 200);
+    if (v.width > 0)
+    {
+        const float s = std::min(
+            r.width / static_cast<float>(v.width),
+            r.height / static_cast<float>(v.height));
+        const float mx
+            = r.x
+              + (r.width
+                 - s * static_cast<float>(v.width))
+                    * 0.5F;
+        const float my
+            = r.y
+              + (r.height
+                 - s * static_cast<float>(v.height))
+                    * 0.5F;
+        for (std::int32_t y = 0; y < v.height; ++y)
+        {
+            for (std::int32_t x = 0; x < v.width; ++x)
+            {
+                const ViewCell &c = v.cell(x, y, 0);
+                if (c.seen() == Visibility::unseen)
+                {
+                    continue;
+                }
+                const NameRow *n = names_.value.get(
+                    c.furniture != 0 ? "furniture"
+                                     : "terrain",
+                    c.furniture != 0 ? c.furniture
+                                     : c.terrain);
+                Color col = n ? color_named(n->color)
+                              : grey(120);
+                if (c.seen() == Visibility::remembered)
+                {
+                    col = scaled(col, 6, 10);
+                }
+                p.fill_rectangle(
+                    Rectangle{
+                        mx + static_cast<float>(x) * s,
+                        my + static_cast<float>(y) * s,
+                        s,
+                        s},
+                    col);
+            }
+        }
+        const auto [px, py] = self_at();
+        p.fill_rectangle(
+            Rectangle{
+                mx + static_cast<float>(px) * s - 1.0F,
+                my + static_cast<float>(py) * s - 1.0F,
+                s + 2.0F,
+                s + 2.0F},
+            Color::from_rgba8(255, 240, 120, 255));
+    }
 }
 
 void
@@ -7047,6 +7264,20 @@ install(sq::App &app)
     static_cast<void>(stage.custom(
         "hud.clock",
         [](sq::Stage &) -> std::unique_ptr<sq::gui::Widget> { return std::make_unique<HudClock>(); }));
+    static_cast<void>(stage.custom(
+        "hud.minimap",
+        [](sq::Stage &) -> std::unique_ptr<sq::gui::Widget> { return std::make_unique<HudMinimap>(); }));
+    static_cast<void>(stage.custom(
+        "hud.social_tab",
+        [](sq::Stage &) -> std::unique_ptr<sq::gui::Widget>
+        { return std::make_unique<HudTab>(hud_nodes.social_tab, "social", "S"); }));
+    static_cast<void>(stage.custom(
+        "hud.character_tab",
+        [](sq::Stage &) -> std::unique_ptr<sq::gui::Widget>
+        { return std::make_unique<HudTab>(hud_nodes.character_tab, "character", "C"); }));
+    static_cast<void>(stage.custom(
+        "hud.cards",
+        [](sq::Stage &st) -> std::unique_ptr<sq::gui::Widget> { return std::make_unique<HudCardsNode>(st); }));
 #if defined(SQGAME_CONSOLE)
     static_cast<void>(stage.add<ConsoleScreen>());
     static_cast<void>(stage.custom("console_view", make_console));

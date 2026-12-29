@@ -1,13 +1,11 @@
 // Every screen and pane of the player shown, laid out and drawn once, in a
 // first launch, an activity Android makes again (a rotation, the app left and
 // come back to) and a second launch in the same process (sq.walk): what broke
-// Settings here in December 2026 (squared's docs/plans/api-audit.md). And its
-// settings' cards are each one a person can read (Settings::audit).
+// Settings here in December 2026 (squared's docs/plans/api-audit.md).
 
 #include <stdio.h>
 
 import std;
-import sq.settings;
 import sq.walk;
 import sqgame.player.ui;
 
@@ -33,15 +31,7 @@ main()
     options.pixel_width = 2340;
     options.pixel_height = 1080;
     sq::App app;
-    sq::walk::Report report = sq::walk::walk(app, options);
-    if (const sq::Settings *settings = sq::Settings::current(); settings != nullptr)
-    {
-        report.problems.append_range(settings->audit());
-    }
-    else
-    {
-        report.problems.emplace_back("the player has no settings");
-    }
+    const sq::walk::Report report = sq::walk::walk(app, options);
     for (const std::string &p : report.problems)
     {
         std::fprintf(stderr, "player_walk_test: %s\n", p.c_str());

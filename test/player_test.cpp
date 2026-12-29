@@ -1120,6 +1120,9 @@ main()
     // little while turns pass: the info is parsed into the
     // storage of the last (squared's counter, per thread).
     {
+        // This test's keeper of log lines allocates each one it
+        // keeps: put away while frames are counted.
+        sq::dev::set_log_listener(nullptr, nullptr);
         const auto count = [&](auto &&step, int n)
         {
             std::uint64_t total = 0;
@@ -1159,11 +1162,15 @@ main()
         // open (Jesse's log, 2026-12-26): nothing either.
         // The walk's last step settles first (the game's thread
         // can answer some frames later): its view is a turn's
-        // cost, counted above. Settled: 20 quiet frames running.
+        // cost, counted above. Settled: a command sent after the
+        // walk is answered, so every step before it was, and
+        // then 20 quiet frames.
         {
-            const auto until = Steady::now() + std::chrono::seconds(5);
-            int quiet = 0;
-            while (quiet < 20 && Steady::now() < until)
+            const auto seq = app.telegraph().value(keys::console_seq).value_or(0);
+            static_cast<void>(app.telegraph().do_(keys::command, std::string_view("stats")));
+            CHECK(pump(platform, app, [&] { return app.telegraph().value(keys::console_seq).value_or(0) > seq; },
+                       10000));
+            for (int quiet = 0, i = 0; quiet < 20 && i < 1000; ++i)
             {
                 quiet = count([&] { platform.frame(app); }, 1) == 0 ? quiet + 1 : 0;
                 std::this_thread::sleep_for(std::chrono::milliseconds(2));
@@ -1177,6 +1184,7 @@ main()
         // lines (once) and a new date's glyphs.
         CHECK(turns < 60);
         CHECK(walking < 12);
+        sq::dev::set_log_listener(keep_dev_line, nullptr);
     }
 
     // Soak (the console's god mode on, from the hound fight):

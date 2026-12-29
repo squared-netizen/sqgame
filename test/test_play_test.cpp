@@ -235,9 +235,9 @@ main()
     Platform platform(local.string());
     sq::App app;
     platform.open(app);
-    const bool up = pump(platform, app, [&] { return app.stage.top_name() == "play"; });
-    CHECK(up);
-    if (!up)
+    const bool playing = pump(platform, app, [&] { return app.stage.top_name() == "play"; });
+    CHECK(playing);
+    if (!playing)
     {
         std::println(std::cerr, "top {} message: {}", app.stage.top_name(),
                      app.telegraph().value(keys::message).value_or(""));

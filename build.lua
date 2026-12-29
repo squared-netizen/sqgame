@@ -4,7 +4,12 @@
 --   sqmake          pack cartridge/ into dist/package.sqgame.sq (and check it)
 --   sqmake install  install it, exploded, where sqpg and square find it
 --   sqmake test     the engine's tests (test/*_test.cpp, headless) and the
---                   Lua tools' own tests (tools/lib's PNG and JSON)
+--                   Lua tools' own tests (tools/lib's PNG and JSON).
+--                   `sqmake --debug test` has squared's and the engine's
+--                   asserts on; SQUARED_SANITIZE=1 before it adds
+--                   AddressSanitizer and UndefinedBehaviorSanitizer
+--                   (squared's build/sanitize.lua). CI runs all three
+--                   (.github/workflows/test.yml)
 --
 -- The engine is C++23 with `import std;` (clang and libc++ 19 or later),
 -- built on squared. Which squared: $SQUARED (its squared/ folder), else
@@ -28,12 +33,15 @@ end
 
 local root = find_squared()
 local engine_tests = {}
+local sanitize = {on = false, flags = {}, command = function(program) return {program} end}
 if root then
   local opt = mode.debug and {"-O0", "-g"} or {"-O2", "-g"}
-  toolchain.cxxflags = {"-std=c++23", "-stdlib=libc++", opt}
-  toolchain.cflags = {opt}
-  toolchain.ldflags = {"-stdlib=libc++", "-pthread"}
-  toolchain.build = mode.debug and "build/debug" or "build/release"
+  -- An installed squared from before 1.72.0 has no sanitize.lua.
+  if #glob(root .. "/build/sanitize.lua") > 0 then sanitize = include(root .. "/build/sanitize.lua") end
+  toolchain.cxxflags = {"-std=c++23", "-stdlib=libc++", opt, sanitize.flags}
+  toolchain.cflags = {opt, sanitize.flags}
+  toolchain.ldflags = {"-stdlib=libc++", "-pthread", sanitize.flags}
+  toolchain.build = sanitize.on and "build/sanitize" or mode.debug and "build/debug" or "build/release"
   squared_settings = {root = root, platform = "host", graphics = "null", debug = mode.debug}
   local squared = include(root .. "/build/squared.lua")
 
@@ -126,7 +134,7 @@ verb("test", {needs = engine_tests, call = function()
     print("engine tests skipped: no squared (set SQUARED, clone squared beside this, or pkg install squared)")
   end
   for _, t in ipairs(engine_tests) do
-    if exec{t} ~= 0 then failed = failed + 1 end
+    if exec{sanitize.command(t)} ~= 0 then failed = failed + 1 end
   end
   if exec{"lua5.4", "tools/test/png_test.lua"} ~= 0 then failed = failed + 1 end
   print(failed == 0 and "tests passed" or (failed .. " test(s) failed"))

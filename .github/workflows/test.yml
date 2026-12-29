@@ -1,0 +1,151 @@
+# sqgame's tests and the player's Android builds, on every change
+# (squared's docs/plans/test-gaps.md, Sprint 2).
+#
+#   Release      sqmake test: the engine's, the player's and the plugin's
+#                tests as they are optimized; a compiler warning fails it
+#   Asserts      sqmake --debug test: squared's and the engine's asserts on
+#   Sanitizers   the same under AddressSanitizer and
+#                UndefinedBehaviorSanitizer (squared's build/sanitize.lua)
+#   Player       player/'s debug APK, the game library sqIDE's play window
+#                loads, the release APK, and no debug command in it
+#
+# Built against squared's main, as Jesse's phone builds from ~/squared
+# beside ~/sqgame. So a change in squared can turn this red with nothing
+# changed here: the weekly run says so before the next change meets it.
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 13 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LLVM: 23
+  SQMAKE_VERSION: v0.14.1
+  SQEDIT_VERSION: v0.4.1
+  SQGUI_VERSION: v0.9.0
+  SQUARED: squared/packages/package.squared-core/tree/squared
+  CC: clang
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Release, mode: "", sanitize: ""}
+          - {name: Asserts, mode: --debug, sanitize: ""}
+          - {name: Sanitizers, mode: --debug, sanitize: "1"}
+    steps:
+      # squared beside sqgame, where build.lua looks for it.
+      - uses: actions/checkout@v6
+        with: {path: sqgame}
+      - uses: actions/checkout@v6
+        with: {repository: squared-netizen/squared, path: squared}
+
+      - name: clang ${{ env.LLVM }}, sqmake, sqedit, squared's third-party sources
+        uses: ./squared/.github/actions/toolchain
+        with:
+          llvm: ${{ env.LLVM }}
+          sqmake: ${{ env.SQMAKE_VERSION }}
+          sqedit: ${{ env.SQEDIT_VERSION }}
+          squared: ${{ env.SQUARED }}
+
+      - name: sqgui-gen ${{ env.SQGUI_VERSION }} (the player's layouts)
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth 1 --branch "$SQGUI_VERSION" https://github.com/squared-netizen/sqgui "$RUNNER_TEMP/sqgui"
+          CXX="clang++ -stdlib=libc++" SQUARED="$PWD/$SQUARED" sqmake -C "$RUNNER_TEMP/sqgui" -j4 build/sqgui-gen
+          echo "$RUNNER_TEMP/sqgui/build" >> "$GITHUB_PATH"
+
+      - name: sqmake ${{ matrix.mode }} test
+        working-directory: sqgame
+        env:
+          CXX: clang++
+          SQUARED: ""
+          SQUARED_SANITIZE: ${{ matrix.sanitize }}
+        run: |
+          set -euo pipefail
+          sqmake ${{ matrix.mode }} -j4 test 2>&1 | tee "$RUNNER_TEMP/build.log"
+          if sqedit match '": warning: "' < "$RUNNER_TEMP/build.log"; then
+            echo "::error::the build printed warnings (above); sqgame builds without any"
+            exit 1
+          fi
+
+  player:
+    name: Player
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with: {path: sqgame}
+      - uses: actions/checkout@v6
+        with: {repository: squared-netizen/squared, path: squared}
+      # Its recipes say which sysroot, runtimes and apkpack the phone has.
+      - uses: actions/checkout@v6
+        with: {repository: squared-netizen/sqterm, path: sqterm}
+
+      - name: clang ${{ env.LLVM }}, sqmake, sqedit, squared's third-party sources
+        uses: ./squared/.github/actions/toolchain
+        with:
+          llvm: ${{ env.LLVM }}
+          sqmake: ${{ env.SQMAKE_VERSION }}
+          sqedit: ${{ env.SQEDIT_VERSION }}
+          squared: ${{ env.SQUARED }}
+
+      - name: Android's sysroot and runtimes (sqterm's packages), apkpack, sqgui-gen
+        run: |
+          set -euo pipefail
+          prefix=$RUNNER_TEMP/prefix
+          mkdir -p "$prefix"
+          bash sqterm/packages/build.sh --keys > keys.txt
+          for name in sysroot runtimes; do
+            version= key=
+            while read -r n v k _; do if [ "$n" = "$name" ]; then version=$v key=$k; fi; done < keys.txt
+            file=$name-$version-$key.tar.zst
+            gh release download packages -R squared-netizen/sqterm -p "$file" -D "$RUNNER_TEMP" ||
+              { echo "::error::$file is not in sqterm's packages release (its main publishes it)"; exit 1; }
+            tar --zstd -xf "$RUNNER_TEMP/$file" -C "$prefix"
+          done
+          {
+            echo "SQ_SYSROOT=$prefix/share/sysroot"
+            echo "SQ_RUNTIMES=$prefix"
+            echo "SQ_LLVM_BIN=/usr/lib/llvm-$LLVM/bin"
+          } >> "$GITHUB_ENV"
+          tag=$(bash -c ". sqterm/packages/apkpack/recipe.sh; echo v\$version")
+          git clone --quiet --depth 1 --branch "$tag" https://github.com/squared-netizen/apkpack "$RUNNER_TEMP/apkpack"
+          CXX=clang++ sqmake -C "$RUNNER_TEMP/apkpack" -j4 build/apkpack
+          git clone --quiet --depth 1 --branch "$SQGUI_VERSION" https://github.com/squared-netizen/sqgui "$RUNNER_TEMP/sqgui"
+          CXX="clang++ -stdlib=libc++" SQUARED="$PWD/$SQUARED" sqmake -C "$RUNNER_TEMP/sqgui" -j4 build/sqgui-gen
+          echo "$RUNNER_TEMP/apkpack/build" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/sqgui/build" >> "$GITHUB_PATH"
+
+      # No NDK: ANDROID_NDK_* would find the runner's.
+      - name: The debug APK, and the game library sqIDE's play window loads
+        working-directory: sqgame/player
+        env: {SQUARED: "", ANDROID_NDK_HOME: "", ANDROID_NDK_ROOT: "", ANDROID_NDK: "", ANDROID_NDK_LATEST_HOME: ""}
+        run: |
+          set -euo pipefail
+          sqmake --debug -j4
+          sqmake --debug -j4 build/debug/libsqgame-play.so
+          ls -l build/debug/*.apk build/debug/libsqgame-play.so
+
+      - name: The release APK, with no debug command in it
+        working-directory: sqgame/player
+        env: {SQUARED: "", ANDROID_NDK_HOME: "", ANDROID_NDK_ROOT: "", ANDROID_NDK: "", ANDROID_NDK_LATEST_HOME: ""}
+        run: |
+          set -euo pipefail
+          sqmake -j4
+          sqmake check-release
+          ls -l build/*.apk

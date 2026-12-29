@@ -62,7 +62,19 @@ until the last step, since every other part needs it under them:
    edges), the minimap (`hud.minimap`, bottom centre between the keys) and
    the wielded and armour cards (`hud.cards`, under the status): done. Every
    node hides while a drawer is open, as the play view's own controls do.
-4. The swipe keys and the pad.
+4. The pad (`hud.pad`, bottom left) and the five swipe keys (`hud.key1` to
+   `hud.key3` in their own small table bottom right, `hud.settings_key` and
+   `hud.action_key` either side of the minimap): done. Each node holds a
+   squared Joystick or SwipeKey that the play view sets up as it did its
+   own, so the steps, the repeat, the labels and the swipes are as before.
+   The cards now share the right-hand column with the status and the keys:
+   they grow down to the keys and scroll there instead of covering key 2,
+   as they did in step 3. squared PR 334 lets a table inside a HUD table
+   pass taps through its empty space too. The look pane and the attack
+   window now open in `hud.over`, the top layer, so they lie over the HUD
+   nodes as they did over the view's own parts (the attack window over key
+   1, the look pane over the cards and the right-hand tab); the look pane
+   opens under the status wherever play.json puts it.
 5. The attack window, the log line, and the map as its own node.
 
 The plan as first written:

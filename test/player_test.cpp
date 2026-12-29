@@ -447,8 +447,14 @@ main()
         CHECK(!now.hud_cards.empty() && now.hud_cards.back().starts_with("Armour\npadded jacket"));
         if (!now.hud_card_rects.empty())
         {
+            // The middle of what shows of it: the cards scroll when they
+            // are taller than the room down to the keys.
             const auto r = now.hud_card_rects.back();
-            tap_point(app, r.x + r.width * 0.5F, r.y + r.height * 0.5F);
+            const auto v = now.hud_cards_view;
+            const float top = std::max(r.y, v.y);
+            const float bottom = std::min(r.y + r.height, v.y + v.height);
+            CHECK(bottom > top);
+            tap_point(app, r.x + r.width * 0.5F, (top + bottom) * 0.5F);
         }
         pump(platform, app, [&] { return !seen_play().armour_texts.empty(); });
         CHECK(!seen_play().armour_texts.empty() && seen_play().armour_texts[0].find("Tap for details") != std::string::npos);
@@ -657,6 +663,15 @@ main()
         // Shown as squared Cards, a thing each (decision 62).
         pump(platform, app, [&] { return !seen_play().inspect_cards.empty(); });
         CHECK(seen_play().inspect_cards.size() + 1 == seen_play().info.rows("inspect").size());
+        // It opens under the status and over the cards, wherever play.json
+        // puts them.
+        {
+            const auto now = seen_play();
+            const auto pane = now.parts.at("pane");
+            const auto status = now.parts.at("status");
+            CHECK(pane.y >= status.y + status.height);
+            CHECK(!now.hud_cards_shown);
+        }
         // A thing the map draws (the cell's terrain at
         // least) has its picture, its tile or glyph, on its
         // card.
@@ -949,6 +964,8 @@ main()
             CHECK(std::ranges::any_of(texts, [](const std::string &t) { return t.starts_with("Kick  45 AP"); }));
             CHECK(std::ranges::any_of(texts, [](const std::string &t) { return t.starts_with("Power fist"); }));
             CHECK(seen_play().info.has("aim"));
+            // It lies over key 1, which is play.json's node under it.
+            CHECK(seen_play().attack_over_key1);
             const auto aim_at = seen_play().info.rows("aim");
             const auto where = self_of(seen_play().view);
             static_cast<void>(app.telegraph().do_(keys::pad, std::int64_t{4}));

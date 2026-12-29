@@ -3759,6 +3759,8 @@ struct HudNodes
     /// `hud.over`, the top layer: the play view's look pane and attack
     /// window move into it, so they open over the HUD nodes.
     sq::gui::Widget *over = nullptr;
+    /// `hud.log`: the play view's newest log lines, in the node's text.
+    sq::gui::Widget *log = nullptr;
 
     /// The node that has `p`, or none.
     [[nodiscard]] sq::gui::Widget *
@@ -3778,6 +3780,8 @@ struct HudNodes
             return character_tab;
         case Part::pad:
             return pad;
+        case Part::log:
+            return log;
         case Part::key1:
             return keys[0];
         case Part::key2:
@@ -3793,10 +3797,10 @@ struct HudNodes
         }
     }
     /// Every node, for what they all do (hidden under a drawer, mirrored).
-    [[nodiscard]] std::array<sq::gui::Widget *, 12>
+    [[nodiscard]] std::array<sq::gui::Widget *, 13>
     all() const
     {
-        return {status, clock, minimap, social_tab, character_tab, cards, pad, keys[0], keys[1], keys[2], keys[3], keys[4]};
+        return {status, clock, minimap, social_tab, character_tab, cards, pad, keys[0], keys[1], keys[2], keys[3], keys[4], log};
     }
 };
 HudNodes hud_nodes;
@@ -4555,6 +4559,8 @@ private:
     void
     configure_key(sq::gui::SwipeKey &key, std::size_t k);
     void
+    configure_log(sq::gui::SelectableText &log);
+    void
     place_controls();
     void
     fit_log(Painter &painter, const Skin &skin);
@@ -4670,7 +4676,9 @@ private:
     };
     sq::gui::Joystick *pad_ = nullptr;
     sq::gui::Joystick *own_pad_ = nullptr;
-    sq::gui::Widget *over_ = nullptr;  ///< hud.over while the pane and window live there  ///< its own, hidden while play.json has hud.pad
+    sq::gui::Widget *over_ = nullptr;  ///< hud.over while the pane and window live there
+    sq::gui::SelectableText *own_log_ = nullptr;
+    bool log_tapped_ = false;  ///< opens the log on the next frame (on_log_tap)  ///< its own, hidden while play.json has hud.log  ///< its own, hidden while play.json has hud.pad
     std::array<sq::gui::SwipeKey *, 5> keys_{};
     std::array<sq::gui::SwipeKey *, 5> own_keys_{};  ///< its own, hidden while play.json has them
     std::array<KeyHook, 5> key_hooks_{};
@@ -5037,6 +5045,59 @@ private:
 
 /// The wielded and armour cards, play.json's `hud.cards`: the play view's
 /// HudCards, in the layout's place (under the status).
+/// `hud.log`, the log's newest lines (docs/plans/hud-layout.md step 5): a
+/// squared SelectableText that the play view fills and sizes as it did its
+/// own; at least 300 by 120, taller when the newest line alone needs it.
+class HudLog final : public sq::gui::Widget
+{
+public:
+    HudLog()
+    {
+        text_ = &static_cast<sq::gui::SelectableText &>(add_actor(std::make_unique<sq::gui::SelectableText>()));
+        hud_nodes.log = this;
+    }
+    ~HudLog() override
+    {
+        if (hud_nodes.log == this)
+        {
+            hud_nodes.log = nullptr;
+            controls_gone();
+        }
+    }
+    HudLog(const HudLog &) = delete;
+    HudLog &
+    operator=(const HudLog &) = delete;
+
+    static constexpr float least_height = 120.0F;
+
+    [[nodiscard]] sq::gui::SelectableText &
+    text()
+    {
+        return *text_;
+    }
+    [[nodiscard]] Size
+    preferred_size(Painter & /*p*/, const Skin & /*s*/) const override
+    {
+        return {300.0F, std::max(least_height, text_->height())};
+    }
+    void
+    layout(Painter &p, const Skin &s) override
+    {
+        // The play view sizes the text (fit_log); laid out here too, as a
+        // tap on it is read in its layout.
+        text_->validate_layout(p, s);
+    }
+    [[nodiscard]] sq::gui::Actor *
+    hit(float x, float y, bool require_touchable) noexcept override
+    {
+        sq::gui::Actor *found = Widget::hit(x, y, require_touchable);
+        return found == this ? nullptr : found;
+    }
+
+private:
+    sq::gui::SelectableText *text_ = nullptr;
+};
+
 /// `hud.over`, play.json's top layer (docs/plans/hud-layout.md step 4):
 /// the play view's look pane and attack window move into it, so they open
 /// over the HUD nodes as they did over the view's own parts. Its own space
@@ -5222,6 +5283,12 @@ PlayView::rect_of(Part p) const
         return rect_in(*node, *this);
     }
     Rectangle r = rects_[static_cast<std::size_t>(p)];
+    // The target banner sits under the clock, wherever play.json puts it.
+    if (p == Part::banner && hud_nodes.clock != nullptr && hud_nodes.clock->visible())
+    {
+        const Rectangle clock = rect_in(*hud_nodes.clock, *this);
+        r.y = std::max(r.y, clock.y + clock.height + 8.0F);
+    }
     // The look pane opens under the status, wherever play.json puts it.
     if (p == Part::pane && hud_nodes.status != nullptr && hud_nodes.status->visible())
     {
@@ -5371,6 +5438,13 @@ PlayView::configure_key(sq::gui::SwipeKey &key, std::size_t k)
 }
 
 void
+PlayView::configure_log(sq::gui::SelectableText &log)
+{
+    log.set_clipboard(stage_.clipboard());
+    log.set_on_tap(&PlayView::on_log_tap, this);
+}
+
+void
 PlayView::sync_controls()
 {
     // play.json's own pad and keys, when it has them: this view's controls
@@ -5406,6 +5480,20 @@ PlayView::sync_controls()
         }
         own_keys_[k]->set_visible(keys_[k] == own_keys_[k] && drawer_ == Drawer::closed);
     }
+    sq::gui::SelectableText *want_log = hud_nodes.log != nullptr
+                                            ? &static_cast<HudLog *>(hud_nodes.log)->text()
+                                            : own_log_;
+    if (want_log != log_)
+    {
+        log_ = want_log;
+        if (log_ != own_log_)
+        {
+            configure_log(*log_);
+        }
+        log_fitted_ = false;  // its lines go to the one shown now
+        changed = true;
+    }
+    own_log_->set_visible(log_ == own_log_ && drawer_ == Drawer::closed);
     if (changed)
     {
         label_controls();
@@ -5418,10 +5506,10 @@ void
 PlayView::make_rest()
 {
     auto log = std::make_unique<sq::gui::SelectableText>();
-    log->set_clipboard(stage_.clipboard());
-    log->set_on_tap(&PlayView::on_log_tap, this);
+    configure_log(*log);
     log_ = &static_cast<sq::gui::SelectableText &>(
         add_actor(std::move(log)));
+    own_log_ = log_;
     auto drawer = std::make_unique<DrawerView>(
         stage_.clipboard(),
         this,
@@ -5679,8 +5767,13 @@ PlayView::fit_log(Painter &painter, const Skin &skin)
 {
     // The newest lines that fit the panel whole (the full log
     // is a tap away); the newest one always, the panel as
-    // tall as it needs.
-    const Rectangle box = rect_of(Part::log);
+    // tall as it needs. In hud.log the node's least height (it grows to
+    // the text, so its own height would never let it shrink again).
+    Rectangle box = rect_of(Part::log);
+    if (log_ != own_log_)
+    {
+        box.height = HudLog::least_height;
+    }
     if (log_fitted_ && box.width == log_box_.width && box.height == log_box_.height
         && box.x == log_box_.x && box.y == log_box_.y)
     {
@@ -5715,7 +5808,18 @@ PlayView::fit_log(Painter &painter, const Skin &skin)
     {
         log_->set_text("");
     }
-    log_->set_bounds(box.x, box.y, box.width, std::max(box.height, tall));
+    if (log_ == own_log_)
+    {
+        log_->set_bounds(box.x, box.y, box.width, std::max(box.height, tall));
+    }
+    else
+    {
+        // In hud.log: the node grows to the text when the newest line
+        // alone is taller than it.
+        // act() grows the node to it (not here: a layout asked for inside
+        // another layout is not done).
+        log_->set_bounds(0.0F, 0.0F, box.width, std::max(box.height, tall));
+    }
     log_->validate_layout(painter, skin);
 }
 
@@ -5801,7 +5905,10 @@ PlayView::on_log_tap(
     sq::gui::SelectableText & /*text*/,
     std::size_t /*offset*/) noexcept
 {
-    static_cast<PlayView *>(self)->open_screen("log");
+    // Next frame, not now: a tap on the text is read in its layout, and
+    // the drawer opened inside another widget's layout would not be laid
+    // out until something else asked.
+    static_cast<PlayView *>(self)->log_tapped_ = true;
 }
 
 void
@@ -5905,6 +6012,17 @@ PlayView::act(double delta)
 {
     Widget::act(delta);
     sync_controls();
+    if (log_tapped_)
+    {
+        log_tapped_ = false;
+        open_screen("log");
+    }
+    // hud.log as tall as its text (the newest line alone may need more).
+    if (hud_nodes.log != nullptr && log_ != own_log_ && log_->height() != hud_nodes.log->height())
+    {
+        hud_nodes.log->invalidate_layout();
+        log_fitted_ = false;
+    }
     // The left-handed HUD mirrors left to right (hud.md, section 1): the
     // tables play.json lays over the map, as place() mirrors its own parts.
     for (sq::gui::Widget *node : hud_nodes.all())
@@ -7655,6 +7773,9 @@ install(sq::App &app)
         hud_keys[4].first,
         [](sq::Stage &) -> std::unique_ptr<sq::gui::Widget>
         { return std::make_unique<HudControl<sq::gui::SwipeKey>>(hud_nodes.keys[4], Size{96.0F, 96.0F}); }));
+    static_cast<void>(stage.custom(
+        "hud.log",
+        [](sq::Stage &) -> std::unique_ptr<sq::gui::Widget> { return std::make_unique<HudLog>(); }));
     static_cast<void>(stage.custom(
         "hud.over",
         [](sq::Stage &) -> std::unique_ptr<sq::gui::Widget> { return std::make_unique<HudOver>(); }));

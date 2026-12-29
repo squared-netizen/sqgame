@@ -75,7 +75,14 @@ until the last step, since every other part needs it under them:
    nodes as they did over the view's own parts (the attack window over key
    1, the look pane over the cards and the right-hand tab); the look pane
    opens under the status wherever play.json puts it.
-5. The attack window, the log line, and the map as its own node.
+5. The log line (`hud.log`, top left): done. A squared SelectableText
+   that the play view fills with the newest lines that fit, as tall as the
+   newest line needs; a tap opens the log. The target banner now sits under
+   the clock wherever play.json puts it. The attack window and the look pane
+   moved to `hud.over` in step 4. The map stays the `play` node: it is
+   already its own node, and what it still draws itself (the target
+   banner, toasts, the walking notice, the drawers) are messages and
+   screens over the map, not parts to place.
 
 The plan as first written:
 

@@ -137,6 +137,8 @@ jobs:
         env: {SQUARED: "", ANDROID_NDK_HOME: "", ANDROID_NDK_ROOT: "", ANDROID_NDK: "", ANDROID_NDK_LATEST_HOME: ""}
         run: |
           set -euo pipefail
+          mkdir -p ~/.android
+          apkpack keygen ~/.android/apkpack.pem  # this run's own: nothing here is released
           sqmake --debug -j4
           sqmake --debug -j4 build/debug/libsqgame-play.so
           ls -l build/debug/*.apk build/debug/libsqgame-play.so

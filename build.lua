@@ -42,7 +42,11 @@ if root then
   toolchain.cflags = {opt, sanitize.flags}
   toolchain.ldflags = {"-stdlib=libc++", "-pthread", sanitize.flags}
   toolchain.build = sanitize.on and "build/sanitize" or mode.debug and "build/debug" or "build/release"
-  squared_settings = {root = root, platform = "host", graphics = "null", debug = mode.debug}
+  -- SQGAME_PICTURES=1 sqmake widgets: the player's own widgets, pictured for
+  -- sqIDE's GUI editor with the backend a phone draws with (test/pictures).
+  local pictures = os.getenv("SQGAME_PICTURES") ~= nil
+  if pictures then toolchain.build = "build/pictures" end
+  squared_settings = {root = root, platform = "host", graphics = pictures and "gles" or "null", debug = mode.debug}
   local squared = include(root .. "/build/squared.lua")
 
   -- The engine: the package's own build file names its sources and the
@@ -101,6 +105,16 @@ if root then
                          deps = {engine, squared.all, squared.settings, squared.dialogs, squared.code,
                                  squared.term, squared.plugin},
                          flags = {engine_flags, "-I" .. player_gen}, default = false}
+  if pictures then
+    local wraps = {}
+    for _, w in ipairs({"eglGetDisplay", "eglChooseConfig", "eglCreateWindowSurface"}) do
+      wraps[#wraps + 1] = "-Wl,--wrap=" .. w
+    end
+    local program = exe{name = "widgets", srcs = {"test/pictures/widgets.cpp", "test/pictures/window.cpp"},
+                        deps = {player}, flags = engine_flags, link = {wraps, "-lEGL", "-lGLESv2"}, default = false}
+    action{name = "widgets", desc = "player/widgets: a picture and the size of each of the player's own widgets",
+           needs = {program}, cmd = {program}}
+  end
   engine_tests[#engine_tests + 1] = exe{name = "test/player_test", srcs = {"test/player_test.cpp"},
                                         deps = {player}, flags = engine_flags, default = false}
   engine_tests[#engine_tests + 1] = exe{name = "test/test_play_test", srcs = {"test/test_play_test.cpp"},

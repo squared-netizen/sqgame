@@ -162,6 +162,31 @@ main()
     CHECK(!is_ok(none) && code_of(none) == "no_campaign");
     CHECK(code_of(tool::handle(request("run", {}, {}))) == "no_workspace");
 
+    // This program older than the workspace's plugin/
+    // sources: Run says so, with the step (an old installed
+    // program once answered "no campaign" from the player,
+    // Jesse Dec 29).
+    {
+        const auto stale = fixtures::work / "stale";
+        std::filesystem::create_directories(
+            stale / "plugin");
+        {
+            std::ofstream(stale / "plugin" / "tool.cpp")
+                << "// newer\n";
+        }
+        std::error_code ec;
+        std::filesystem::last_write_time(
+            stale / "plugin" / "tool.cpp",
+            std::filesystem::file_time_type::clock::now()
+                + std::chrono::hours(1),
+            ec);
+        const JsonValue old = tool::handle(request(
+            "run",
+            {},
+            {{"workspace", JsonValue(stale.string())}}));
+        CHECK(!is_ok(old) && code_of(old) == "stale");
+    }
+
     // Run: play, with the cartridges packed into the plugin's folder.
     const auto ws = workspace(true);
     const auto data = fixtures::work / "data";

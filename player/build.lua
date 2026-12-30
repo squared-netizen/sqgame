@@ -132,7 +132,7 @@ local lib = "build/libsqgame.so"
 action{name = "check-release", group = "test", desc = "look for debug code in the release library", cmd = {"sh", "-c",
   "nm=$(command -v llvm-nm || echo nm); " ..
   "if [ ! -f " .. lib .. " ]; then echo 'build the release first: sqmake'; exit 1; fi; " ..
-  "found=$($nm -C " .. lib .. " | grep -E 'debug_commands|sqgame::Registry|connect_console|sqgame_console' | head -5); " ..
+  "found=$($nm -C " .. lib .. " | grep -E 'debug_commands|sqgame::Registry|connect_console|squared_console' | head -5); " ..
   "if [ -n \"$found\" ]; then echo 'the release library carries debug code:'; echo \"$found\"; exit 1; fi; " ..
   "echo 'the release library carries no debug command'"}}
 

@@ -28,6 +28,9 @@
 --     debuggable = false,         -- a release build that run-as reaches
 --     console = true,             -- the debug build's Console (CONSOLE=app)
 --     dev_log = 5555,             -- and its log, to this UDP port (DEV_LOG=1)
+--     tool_api = nil,             -- "Name": it serves the API the sqterm-*
+--                                 -- commands ask Android through (an app with
+--                                 -- sqterm's shell), by this name to a person
 --     libraries = {},             -- uses' old name, without "sq.": "settings"
 --     shared = {},                -- what the app and squared must agree on:
 --                                 -- -DSQUARED_TELEGRAPH_...=, -DSQUARED_CONSOLE=1
@@ -36,6 +39,9 @@
 --     device = {"bash", "tools/device.sh"},
 --                                 -- what talks to the device (build/android.lua)
 --     sqgui_gen = "sqgui-gen",    -- for sq/names.json, sq/layouts/
+--     setting_keys = false,       -- true: settings.json's keys as constants
+--                                 -- (settings.hpp: settings::code_tab_width),
+--                                 -- sqgui-gen 0.9.0 or later
 --     sqconsole = "sqconsole",    -- `sqmake console`: a debug build's Console
 --     assets = "sq_app/assets",   -- the folder packed as assets/: another
 --                                 -- (one the build file fills) gives a debug
@@ -56,8 +62,9 @@
 -- sq/build/package_*.lua (below).
 --
 -- The template's layout: sq_app/src/**/*.cpp and *.cppm (the app: its own
--- modules too, ordered by what they import), sq_android/*.cpp
--- (the platform side), sq_app/third_party/**/*.c, sq_android/AndroidManifest.xml,
+-- modules too, ordered by what they import), sq_android/ (the manifest, res/,
+-- and any *.cpp of its own; how the app meets Android is squared's, its
+-- android/app/), sq_app/third_party/**/*.c, sq_android/AndroidManifest.xml,
 -- res/ and assets/. classes.dex is squared's shims (tools/dexgen/shims.dex,
 -- committed): nothing is built to run during the build. An app with
 -- sq/names.json or sq/layouts/ needs sqgui-gen, the SDK's (pkg
@@ -77,8 +84,9 @@ for _, lib in ipairs(app and type(app) == "table" and app.libraries or {}) do
 end
 local s = include("sq/build/app.lua").read{
   template = "template.android.cpp", squared = true, uses = libraries,
-  extra = {"min_sdk", "target_sdk", "background", "debuggable", "console", "dev_log", "libraries", "shared",
-           "key", "package", "device", "sqgui_gen", "sqgen", "sqconsole", "assets", "native", "play"},
+  extra = {"min_sdk", "target_sdk", "background", "debuggable", "console", "dev_log", "tool_api", "libraries", "shared",
+           "key", "package", "device", "sqgui_gen", "sqgen", "sqconsole", "assets", "native", "play",
+           "setting_keys"},
 }
 local a = s.app
 local name = s.name
@@ -183,6 +191,15 @@ add(glob("sq_app/modules/**/*.cppm"))
 add(glob("sq_app/src/**/*.cppm"))
 add(glob("sq_app/src/**/*.cpp"))
 add(glob("sq_android/*.cpp"))
+-- How the app meets Android: squared's platform layer, compiled with the
+-- app's flags (its Console's port is the app's). A project with an entry.cpp
+-- of its own in sq_android/ keeps it: the expert's way, and an older one's.
+local platform_flags = {}
+if #glob("sq_android/entry.cpp") == 0 then
+  add(glob(sq .. "/android/app/*.cpp"))
+  platform_flags = {"-DSQUARED_APP_NAME=\"" .. name .. "\"",
+                    a.tool_api and "-DSQUARED_TOOL_API=\"" .. a.tool_api .. "\"" or {}}
+end
 add(glob("sq_app/third_party/**/*.c"))
 -- Which build this is (docs/plans/versions.md): the version stamp, a source
 -- of the app's library written again only when a number changes
@@ -207,21 +224,26 @@ end
 -- sqgui-gen (sqgui's; once squared's sqgen): sq/names.json and sq/layouts/*.json
 -- into C++ (names.hpp, layouts.hpp, layouts.cpp in build/gen), for an app
 -- with either; the app's sources include them, so every compile waits. An
--- app with neither builds without it. sqgui-gen is the SDK's, on PATH (or
+-- app with neither builds without it. With app.setting_keys, the assets'
+-- settings.json too: settings.hpp, every setting's key a constant (squared's
+-- settings cards plan, question 3), so a mistyped key fails to compile. sqgui-gen is the SDK's, on PATH (or
 -- app.sqgui_gen; app.sqgen, its old name, still says so), as sqedit is.
 local gen_flags, after = {}, {}
 local names = glob("sq/names.json")
 local layouts = glob("sq/layouts/*.json")
-if #names + #layouts > 0 then
+local settings_json = a.setting_keys and glob((a.assets or "sq_app/assets") .. "/settings.json") or {}
+if #names + #layouts + #settings_json > 0 then
   local gen = toolchain.build .. "/gen"
   -- Which files there are, so adding or removing one regenerates too.
   local inputs = {}
   for _, f in ipairs(names) do inputs[#inputs + 1] = f end
   for _, f in ipairs(layouts) do inputs[#inputs + 1] = f end
+  for _, f in ipairs(settings_json) do inputs[#inputs + 1] = f end
   local listed = write_file(gen .. "/inputs", table.concat(inputs, "\n") .. "\n")
   local cmd = {a.sqgui_gen or a.sqgen or "sqgui-gen"}
   if #names > 0 then cmd[#cmd + 1] = {"--names", names[1]} end
   if #layouts > 0 then cmd[#cmd + 1] = {"--layouts", "sq/layouts"} end
+  if #settings_json > 0 then cmd[#cmd + 1] = {"--settings", settings_json[1]} end
   cmd[#cmd + 1] = {"--out", gen}
   local cpp = gen .. "/layouts.cpp"
   -- touch: sqgui-gen leaves an unchanged file as it was.
@@ -249,9 +271,10 @@ end
 -- squared's libraries the app uses (app.uses, sq/build/uses.lua), before
 -- squared.all: what they use is in it.
 local deps = s.link(squared)
+if #platform_flags > 0 then deps[#deps + 1] = squared.android end
 deps[#deps + 1] = squared.all
 for _, d in ipairs(kit_deps) do deps[#deps + 1] = d end
-local app_flags = {"-std=" .. s.std, gen_flags, debug_flags, optimise and {"-O2"} or {"-O0", "-g"}, "-Wall", "-Wextra", "-Wpedantic", "-fPIC", "-fvisibility=hidden", "-DANDROID", "-I" .. glue, kit_flags, a.flags or {}}
+local app_flags = {"-std=" .. s.std, gen_flags, debug_flags, platform_flags, optimise and {"-O2"} or {"-O0", "-g"}, "-Wall", "-Wextra", "-Wpedantic", "-fPIC", "-fvisibility=hidden", "-DANDROID", "-I" .. glue, kit_flags, a.flags or {}}
 local runtime_link = {"-Wl,--exclude-libs,libsquared_font.a",
                       "-Wl,--exclude-libs,libsquared_freetype.a", "-Wl,--exclude-libs,libc++.a:libc++abi.a:libunwind.a", "-pthread", "-landroid", "-llog"}
 local so = shlib{
@@ -304,10 +327,15 @@ end
 
 -- The APK's copy is stripped (--strip-unneeded keeps the dynamic symbols the
 -- loader and dladdr() read); build/libNAME.so keeps its symbols for addr2line.
--- llvm-objcopy, which sqterm's llvm package has (llvm-strip it may not).
+-- A debug build's copy keeps its function table (.symtab; --strip-debug
+-- drops only debug information), so the Console's allocation lines name
+-- functions on the phone (sq.dev reads the table from the APK); a release
+-- build's has none. llvm-objcopy, which sqterm's llvm package has (llvm-strip
+-- it may not).
+local strip = mode.debug and "--strip-debug" or "--strip-unneeded"
 local stripped = toolchain.build .. "/apk/" .. name .. "/lib" .. name .. ".so"
 target{out = stripped, ins = {so}, desc = "strip lib" .. name .. ".so", cmds = {
-  {t.llvm_bin .. "/llvm-objcopy", "--strip-unneeded", so, stripped},
+  {t.llvm_bin .. "/llvm-objcopy", strip, so, stripped},
 }}
 
 -- More native libraries in the APK (app.native): each built with the app's
@@ -331,7 +359,7 @@ for _, n in ipairs(a.native or {}) do
   }
   local out = toolchain.build .. "/apk/" .. n.name .. "/lib" .. n.name .. ".so"
   target{out = out, ins = {lib}, desc = "strip lib" .. n.name .. ".so", cmds = {
-    {t.llvm_bin .. "/llvm-objcopy", "--strip-unneeded", lib, out},
+    {t.llvm_bin .. "/llvm-objcopy", strip, lib, out},
   }}
   apk_files[#apk_files + 1] = {"lib/arm64-v8a/lib" .. n.name .. ".so", out}
 end

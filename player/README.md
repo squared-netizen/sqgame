@@ -61,7 +61,7 @@ left by an older build is never packed; it can be removed
 | `sq_app/src/library.cppm` | the cartridges and saves in the app's storage: import, export, slots |
 | `sq_app/src/model.cppm` | the game on the model thread: telegrams in, snapshots out |
 | `sq_app/src/ui.cppm` | the screens, the play view (map and HUD), Settings |
-| `sq_android/entry.cpp` | the template's platform side; it hands the Console to sqgame |
+| `sq_android/play.cpp` | what a run in sqIDE's play window needs of Android; the rest is squared's platform layer |
 | `../test/player_test.cpp` | the app driven on the desktop, as a finger would |
 
 The decisions made while building it are in

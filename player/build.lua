@@ -47,6 +47,10 @@ app = {
   -- later on Android 15, and the bar rises with each Android (squared's
   -- docs/developer/android.md). The template's default is 28.
   target_sdk = 35,
+  -- Landscape to play; while the keyboard is up the window turns as the
+  -- phone is held (Jesse, 2026-12-30: "I type in portrait, because its
+  -- easier").
+  turn_to_type = true,
   console = true,
   -- The release build is -O3 (player-app.md, section 1); the template's
   -- -O2 comes first, so this one wins. The debug build keeps -O2 and adds

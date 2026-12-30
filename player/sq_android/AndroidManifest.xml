@@ -26,7 +26,7 @@
   There is no Java in this project. The activity, dev.squared.SquaredActivity,
   is a NativeActivity from squared's shim dex (about 1 KB, generated with no
   Java: tools/dexgen), whose one method of its own takes the text a keyboard
-  sends whole, a paste, which the NDK cannot read (sq_android/entry.cpp). With
+  sends whole, a paste, which the NDK cannot read (squared's android/app). With
   BACKGROUND=1 (running in the background, app.keep_running) the build gives
   the APK a copy of this file with squared's service in it; this file stays
   as it is (sq_android/README.md).
@@ -57,15 +57,16 @@
             android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|density|uiMode">
             <!-- Landscape, either way up (hud.md; Jesse, 2026-12-23: "lock
-                 to landscape"). Portrait while typing needs squared to
-                 change the orientation at run time: a squared to-do. -->
+                 to landscape"). While the keyboard is up the window turns
+                 as the phone is held, so he can type in portrait
+                 (build.lua, turn_to_type; Jesse, 2026-12-30). -->
 
             <!-- Tells NativeActivity which library to dlopen. Must match the
                  SQ_PROJECT name the build produces. -->
             <meta-data android:name="android.app.lib_name" android:value="sqgame" />
 
             <!-- Which function in it starts the activity: squared_on_create
-                 (sq_android/entry.cpp), on Android's UI thread, which gives
+                 (squared's android/app), on Android's UI thread, which gives
                  the native thread a way to that thread (hiding the system
                  bars needs it) and then starts the glue. Without this line
                  the glue starts alone: the bars stay, and the rest works. -->

@@ -14,6 +14,7 @@ import std;
 import sq.app;
 import sq.dialogs;
 import sq.files;
+import sq.function;
 import sq.graphics;
 import sq.gui;
 import sq.messaging;
@@ -178,7 +179,7 @@ struct PlaySeen
     std::string calendar_text;
     /// where window cells are drawn: (x, y) to the top
     /// left of the cell, on the stage
-    std::function<
+    sq::Callback<
         std::pair<float, float>(std::int32_t, std::int32_t)>
         cell_at;
 };
@@ -819,13 +820,13 @@ pending()
 }
 
 void
-navigate(void * /*context*/) noexcept;
+navigate() noexcept;
 
 void
 go(sq::Stage &stage, Go g, bool pause = false)
 {
     pending() = Pending{&stage, g, pause};
-    stage.after_next_frame(navigate, nullptr);
+    stage.after_next_frame(navigate);
 }
 
 // --- the menu screens' widgets
@@ -1140,8 +1141,7 @@ private:
                 o.title = "Export " + r[i][1];
                 o.name = r[i][1] + ".sq";
                 o.extensions = {".sq"};
-                o.chosen = &exported;
-                o.context = &stage_;
+                o.chosen = sq::bind_front<&exported>(&stage_);
                 static_cast<void>(sq::FileDialog::show(
                     stage_,
                     std::move(o)));
@@ -1151,16 +1151,15 @@ private:
     }
 
     static void
-    exported(void *context, std::string_view path) noexcept
+    exported(sq::Stage *stage, std::string_view path) noexcept
     {
-        if (path.empty() || context == nullptr)
+        if (path.empty())
         {
             return;
         }
-        auto &stage = *static_cast<sq::Stage *>(context);
         const std::string line
             = kept().exporting + "\t" + std::string(path);
-        static_cast<void>(stage.telegraph().do_(
+        static_cast<void>(stage->telegraph().do_(
             keys::export_file,
             std::string_view(line)));
     }
@@ -1208,8 +1207,7 @@ public:
             o.mode = sq::FileDialogMode::open;
             o.title = "Import a cartridge or save";
             o.extensions = {".sq"};
-            o.chosen = &chosen;
-            o.context = &stage_;
+            o.chosen = sq::bind_front<&chosen>(&stage_);
             static_cast<void>(
                 sq::FileDialog::show(stage_, std::move(o)));
         }
@@ -1217,16 +1215,13 @@ public:
     }
 
     static void
-    chosen(void *context, std::string_view path) noexcept
+    chosen(sq::Stage *stage, std::string_view path) noexcept
     {
-        if (path.empty() || context == nullptr)
+        if (path.empty())
         {
             return;
         }
-        static_cast<void>(
-            static_cast<sq::Stage *>(context)
-                ->telegraph()
-                .do_(keys::import_file, path));
+        static_cast<void>(stage->telegraph().do_(keys::import_file, path));
     }
 
 private:
@@ -1310,7 +1305,7 @@ enum class Drawer : std::uint8_t
 class MapPage final : public sq::gui::Widget
 {
 public:
-    using Draw = std::function<void(Painter &, Rectangle)>;
+    using Draw = sq::Callback<void(Painter &, Rectangle)>;
     explicit MapPage(Draw draw)
         : draw_(std::move(draw))
     {
@@ -1825,9 +1820,9 @@ public:
 private:
     /// A button of view `v`, kept so tests can press it.
     std::unique_ptr<sq::gui::Button>
-    button(View v, std::string text, std::function<void()> run, bool on = true)
+    button(View v, std::string text, sq::Callback<void()> run, bool on = true)
     {
-        presses_.emplace_back(text, on, std::pair<View, std::function<void()>>{v, run});
+        presses_.emplace_back(text, on, std::pair<View, sq::Callback<void()>>{v, run});
         auto b = std::make_unique<sq::gui::Button>(std::move(text), std::move(run));
         b->set_enabled(on);
         b->set_shrink_text(true);
@@ -2002,7 +1997,7 @@ private:
     std::int32_t ground_dx_ = 0;
     std::int32_t ground_dy_ = 0;
     bool asked_ground_ = false;
-    std::vector<std::tuple<std::string, bool, std::pair<View, std::function<void()>>>> presses_;
+    std::vector<std::tuple<std::string, bool, std::pair<View, sq::Callback<void()>>>> presses_;
 };
 
 /// The Body tab (sheets.md, section 7): a card a body part,
@@ -2133,34 +2128,29 @@ private:
 class DrawerView final : public sq::gui::Widget, public SheetHost
 {
 public:
-    using Closed = void (*)(void *context) noexcept;
-    using Acted = void (*)(
-        void *context,
-        std::int32_t key,
-        std::int32_t slot) noexcept;
-    using Changed = void (*)(void *context, std::int32_t tab) noexcept;
-    using Send = void (*)(void *context, std::string_view line) noexcept;
+    using Closed = sq::Callback<void()>;
+    using Acted = sq::Callback<void(std::int32_t key, std::int32_t slot)>;
+    using Changed = sq::Callback<void(std::int32_t tab)>;
+    using Send = sq::Callback<void(std::string_view line)>;
 
     DrawerView(
         sq::app::ClipboardService *clipboard,
-        void *context,
         Closed closed,
         Acted acted,
         Changed changed,
         Send send,
         MapPage::Draw map)
         : clipboard_(clipboard)
-        , context_(context)
-        , closed_(closed)
-        , acted_(acted)
-        , changed_(changed)
-        , send_(send)
+        , closed_(std::move(closed))
+        , acted_(std::move(acted))
+        , changed_(std::move(changed))
+        , send_(std::move(send))
         , map_(std::move(map))
         , shared_(std::make_shared<Shared>(Shared{this}))
     {
         auto close = std::make_unique<sq::gui::Button>(
             "Close",
-            [this] { closed_(context_); });
+            closed_);
         close_ = &static_cast<sq::gui::Button &>(add_actor(std::move(close)));
     }
 
@@ -2242,12 +2232,7 @@ public:
         }
         tp.select(static_cast<std::size_t>(std::max(tab, 0)));
         tp.set_on_change(
-            [](void *self, sq::gui::TabbedPane & /*p*/, std::size_t i) noexcept
-            {
-                auto &d = *static_cast<DrawerView *>(self);
-                d.changed_(d.context_, static_cast<std::int32_t>(i));
-            },
-            this);
+            [this](sq::gui::TabbedPane & /*p*/, std::size_t i) { changed_(static_cast<std::int32_t>(i)); });
         invalidate_layout();
     }
 
@@ -2411,7 +2396,7 @@ public:
     void
     send(std::string_view line) override
     {
-        send_(context_, line);
+        send_(line);
     }
 
     void
@@ -2448,7 +2433,7 @@ public:
         sheet_action(*sheet, rule_save, "Save");
         sheet_action(*sheet, rule_manual, "Save, by hand only");
         sheet_close(*sheet);
-        sheet->set_on_run(&DrawerView::sheet_ran, this);
+        sheet->set_on_run(sq::bind_front<&DrawerView::sheet_ran>(this));
         rule_holder_ = holder;
         rule_slot_ = slot;
         put_sheet(std::move(sheet), false);
@@ -2525,7 +2510,7 @@ public:
         sheet->body().add(std::move(f)).fill_x().grow_x();
         sheet_action(*sheet, index < 0 ? loadout_save : loadout_rename, index < 0 ? "Save" : "Rename");
         sheet_close(*sheet, "Cancel");
-        sheet->set_on_run(&DrawerView::sheet_ran, this);
+        sheet->set_on_run(sq::bind_front<&DrawerView::sheet_ran>(this));
         loadout_index_ = index;
         put_sheet(std::move(sheet), false);
     }
@@ -2654,7 +2639,7 @@ private:
     /// A button of the sheet being made, kept so tests can
     /// press it.
     std::unique_ptr<sq::gui::Button>
-    sheet_button(std::string text, std::function<void()> run, bool on = true)
+    sheet_button(std::string text, sq::Callback<void()> run, bool on = true)
     {
         sheet_presses_.emplace_back(text, on, run);
         auto b = std::make_unique<sq::gui::Button>(std::move(text), std::move(run));
@@ -2710,14 +2695,10 @@ private:
             sheet_ = nullptr;
         }
         ++generation_;
-        auto token = std::make_unique<Token>(Token{shared_, generation_, tells});
-        Token *raw = token.get();
-        sheet_ = sq::gui::Sheet::open(std::move(sheet), *this, &DrawerView::sheet_closed, raw);
-        if (sheet_ != nullptr)
-        {
-            token_ = token.release(); // freed by sheet_closed
-        }
-        else
+        token_ = std::make_shared<Token>(Token{shared_, generation_, tells});
+        sheet_ = sq::gui::Sheet::open(
+            std::move(sheet), *this, [token = token_] { sheet_closed(*token); });
+        if (sheet_ == nullptr)
         {
             token_ = nullptr;
         }
@@ -2735,29 +2716,27 @@ private:
     }
 
     static void
-    sheet_closed(void *context) noexcept
+    sheet_closed(const Token &token) noexcept
     {
-        const std::unique_ptr<Token> token(static_cast<Token *>(context));
-        DrawerView *v = token->shared->view;
+        DrawerView *v = token.shared->view;
         if (v == nullptr)
         {
             return;
         }
-        if (token->generation == v->generation_)
+        if (token.generation == v->generation_)
         {
             v->sheet_ = nullptr;
             v->token_ = nullptr;
         }
-        if (token->tells)
+        if (token.tells)
         {
             v->send("close");
         }
     }
 
-    static void
-    sheet_ran(void *self, sq::gui::Sheet &sheet, std::uint32_t id)
+    void
+    sheet_ran(sq::gui::Sheet &sheet, std::uint32_t id)
     {
-        auto &v = *static_cast<DrawerView *>(self);
         const auto text_of_field = [](sq::gui::TextField *f)
         {
             std::string s = f != nullptr ? f->text() : std::string();
@@ -2768,26 +2747,26 @@ private:
         switch (id)
         {
             case move_to:
-                v.next_step();
-                v.want_ = Want::move;
-                v.send(std::format("move {}", v.want_item_));
+                next_step();
+                want_ = Want::move;
+                send(std::format("move {}", want_item_));
                 return;
             case rule_save:
             case rule_manual:
             {
-                std::string pr = text_of_field(v.rule_priority_);
+                std::string pr = text_of_field(rule_priority_);
                 if (pr == "-")
                 {
                     pr = "0";
                 }
-                v.send(std::format(
+                send(std::format(
                     "rule {} {} {} {} {} {}",
-                    v.rule_holder_,
-                    v.rule_slot_,
+                    rule_holder_,
+                    rule_slot_,
                     to_int(pr),
                     id == rule_manual ? 1 : 0,
-                    text_of_field(v.rule_allow_),
-                    text_of_field(v.rule_block_)));
+                    text_of_field(rule_allow_),
+                    text_of_field(rule_block_)));
                 return;
             }
             case loadout_save:
@@ -2802,11 +2781,11 @@ private:
                 }
                 if (id == loadout_save)
                 {
-                    v.send("loadout_save " + name);
+                    send("loadout_save " + name);
                 }
                 else
                 {
-                    v.send(std::format("loadout_rename {} {}", v.loadout_index_, name));
+                    send(std::format("loadout_rename {} {}", loadout_index_, name));
                 }
                 return;
             }
@@ -2881,7 +2860,7 @@ private:
             sheet->body().add(std::move(scroll)).fill().grow();
             sheet_action(*sheet, move_to, "Move to…");
             sheet_close(*sheet);
-            sheet->set_on_run(&DrawerView::sheet_ran, this);
+            sheet->set_on_run(sq::bind_front<&DrawerView::sheet_ran>(this));
             put_sheet(std::move(sheet), true);
         }
         else if (want_ == Want::move && head[4] == "1" && info.has("move_to"))
@@ -2953,7 +2932,7 @@ private:
                     f[2],
                     k < names.size() ? names[k] : "?",
                     sl < slots.size() ? slots[sl] : "?"),
-                [this, key, slot] { acted_(context_, key, slot); }));
+                [this, key, slot] { acted_(key, slot); }));
         }
         const auto &mode = info.rows("mode");
         if (!mode.empty() && mode[0].size() > 1)
@@ -2963,7 +2942,6 @@ private:
     }
 
     sq::app::ClipboardService *clipboard_;
-    void *context_;
     Closed closed_;
     Acted acted_;
     Changed changed_;
@@ -2979,7 +2957,7 @@ private:
     const Info *shown_info_ = nullptr;
     std::shared_ptr<Shared> shared_;
     sq::gui::Sheet *sheet_ = nullptr;
-    Token *token_ = nullptr;
+    std::shared_ptr<Token> token_; ///< its sheet's, which holds it until it closes
     std::uint32_t generation_ = 0;
     Want want_ = Want::none;
     std::int64_t want_item_ = 0;
@@ -2989,7 +2967,7 @@ private:
     sq::gui::TextField *rule_allow_ = nullptr;
     sq::gui::TextField *rule_block_ = nullptr;
     std::int32_t loadout_index_ = -1;
-    std::vector<std::tuple<std::string, bool, std::function<void()>>> sheet_presses_;
+    std::vector<std::tuple<std::string, bool, sq::Callback<void()>>> sheet_presses_;
 };
 
 /// A thing's small picture: its map sprite drawn larger,
@@ -2997,7 +2975,7 @@ private:
 class ThingPicture final : public sq::gui::Drawable
 {
 public:
-    using Draw = std::function<void(Painter &, Rectangle)>;
+    using Draw = sq::Callback<void(Painter &, Rectangle)>;
     explicit ThingPicture(Draw draw)
         : draw_(std::move(draw))
     {
@@ -3138,16 +3116,13 @@ private:
         sq::FileDialogOptions o;
         o.mode = sq::FileDialogMode::folder;
         o.title = "Export your stats to";
-        o.chosen = [](void *c, std::string_view path) noexcept
+        o.chosen = [&stage = stage_](std::string_view path)
         {
-            if (!path.empty() && c != nullptr)
+            if (!path.empty())
             {
-                static_cast<void>(
-                    static_cast<sq::Stage *>(c)->telegraph().do_(
-                        keys::export_life, path));
+                static_cast<void>(stage.telegraph().do_(keys::export_life, path));
             }
         };
-        o.context = &stage_;
         static_cast<void>(sq::FileDialog::show(stage_, std::move(o)));
     }
 
@@ -3285,23 +3260,22 @@ make_calendar(sq::Stage &stage)
 class InspectView final : public sq::gui::Widget
 {
 public:
-    using Closed = void (*)(void *context) noexcept;
+    using Closed = sq::Callback<void()>;
     /// A card's action button: the thing's place * 16 + the
     /// action's.
-    using Chose = void (*)(void *context, std::int64_t code) noexcept;
+    using Chose = sq::Callback<void(std::int64_t code)>;
     /// A thing's picture from its "kind:id"; empty for none.
-    using Picture = std::function<sq::gui::DrawablePtr(std::string_view)>;
+    using Picture = sq::Callback<sq::gui::DrawablePtr(std::string_view)>;
 
-    InspectView(void *context, Closed closed, Picture picture, Chose chose = nullptr)
-        : context_(context)
-        , closed_(closed)
-        , chose_(chose)
+    InspectView(Closed closed, Picture picture, Chose chose = {})
+        : closed_(std::move(closed))
+        , chose_(std::move(chose))
         , picture_(std::move(picture))
     {
         title_ = &static_cast<sq::gui::Label &>(
             add_actor(std::make_unique<sq::gui::Label>("Look")));
         close_ = &static_cast<sq::gui::Button &>(add_actor(
-            std::make_unique<sq::gui::Button>("Close", [this] { closed_(context_); })));
+            std::make_unique<sq::gui::Button>("Close", closed_)));
         auto scroll = std::make_unique<sq::gui::ScrollPane>();
         auto list = std::make_unique<sq::gui::LinearLayout>();
         list_ = list.get();
@@ -3325,8 +3299,6 @@ public:
             static_cast<void>(list_->remove_actor(*list_->child_at(list_->child_count() - 1)));
         }
         cards_.clear();
-        hooks_.clear();
-        hooks_.reserve(rows.size());
         for (std::size_t i = 1; i < rows.size(); ++i)
         {
             const auto &f = rows[i];
@@ -3338,17 +3310,12 @@ public:
             // Its action buttons (Jesse, 2026-12-24: "One can
             // press the small bottons as shortcuts"), the fields
             // after the picture.
-            if (f.size() > 4 && chose_ != nullptr)
+            if (f.size() > 4 && chose_)
             {
                 card->set_actions(std::vector<std::string>(f.begin() + 4, f.end()));
-                hooks_.push_back(Hook{this, static_cast<std::int64_t>(i - 1)});
                 card->set_on_action(
-                    [](void *h, std::size_t k) noexcept
-                    {
-                        const Hook &hook = *static_cast<Hook *>(h);
-                        hook.view->chose_(hook.view->context_, hook.row * 16 + static_cast<std::int64_t>(k));
-                    },
-                    &hooks_.back());
+                    [this, row = static_cast<std::int64_t>(i - 1)](std::size_t k)
+                    { chose_(row * 16 + static_cast<std::int64_t>(k)); });
             }
             if (f.size() > 2 && !f[2].empty())
             {
@@ -3398,16 +3365,8 @@ public:
     }
 
 private:
-    struct Hook
-    {
-        InspectView *view;
-        std::int64_t row;
-    };
-
-    void *context_;
     Closed closed_;
-    Chose chose_ = nullptr;
-    std::vector<Hook> hooks_;
+    Chose chose_;
     Picture picture_;
     sq::gui::Label *title_ = nullptr;
     sq::gui::Button *close_ = nullptr;
@@ -3447,18 +3406,15 @@ public:
         cells->set_glyphs(glyphs.get(), std::max(1.0F, stage.pixels_per_unit()));
         cells->set_font_size(kept().console_font);
         cells->set_on_zoom(
-            [](void *, float size) noexcept { kept().console_font = size; },
-            nullptr);
+            [](float size) { kept().console_font = size; });
         // A drag scrolls the older lines into view (Jesse,
         // 2026-12-24: "I cant scroll on the console").
         cells->set_on_scroll(
-            [](void *self, int rows) noexcept { static_cast<ConsoleView *>(self)->scroll(rows); },
-            this);
+            [this](int rows) { scroll(rows); });
         cells_ = &static_cast<sq::code::CellView &>(add_actor(std::move(cells)));
         auto field = std::make_unique<sq::gui::TextField>();
         field->set_on_commit(
-            [](void *self, sq::gui::TextField &) noexcept { static_cast<ConsoleView *>(self)->run(); },
-            this);
+            [this](sq::gui::TextField &) { run(); });
         field_ = &static_cast<sq::gui::TextField &>(add_actor(std::move(field)));
         run_ = &static_cast<sq::gui::Button &>(add_actor(
             std::make_unique<sq::gui::Button>("Run", [this] { run(); })));
@@ -3836,9 +3792,9 @@ rect_in(const sq::gui::Actor &node, const sq::gui::Actor &view)
 class HudCards final : public sq::gui::Widget
 {
 public:
-    using Picture = std::function<sq::gui::DrawablePtr(std::string_view)>;
+    using Picture = sq::Callback<sq::gui::DrawablePtr(std::string_view)>;
 
-    HudCards(sq::Stage &stage, Picture picture, std::function<void()> wielded_tap)
+    HudCards(sq::Stage &stage, Picture picture, sq::Callback<void()> wielded_tap)
         : stage_(stage)
         , picture_(std::move(picture))
         , wielded_tap_(std::move(wielded_tap))
@@ -3955,7 +3911,7 @@ public:
 private:
     sq::Stage &stage_;
     Picture picture_;
-    std::function<void()> wielded_tap_;
+    sq::Callback<void()> wielded_tap_;
     std::vector<sq::gui::Card *> cards_;
     std::vector<std::vector<std::string>> wielded_;
     std::vector<std::vector<std::string>> armour_;
@@ -4570,12 +4526,12 @@ private:
     place_cards(Painter &painter, const Skin &skin);
     void
     label_controls();
-    static void
-    on_step(void *self, int direction, bool repeat) noexcept;
-    static void
-    on_pad_tap(void *self) noexcept;
-    static void
-    on_pad_hold(void *self) noexcept;
+    void
+    on_step(int direction, bool repeat) noexcept;
+    void
+    on_pad_tap() noexcept;
+    void
+    on_pad_hold() noexcept;
 
 public:
     /// Settings' Quit to title, shown while opened from play:
@@ -4584,11 +4540,10 @@ public:
     quit_from_settings(void *context) noexcept;
 
 private:
-    static void
-    on_key(void *hook, int direction) noexcept;
-    static void
+    void
+    on_key(std::int32_t key, int direction) noexcept;
+    void
     on_log_tap(
-        void *self,
         sq::gui::SelectableText &text,
         std::size_t offset) noexcept;
     void
@@ -4669,11 +4624,6 @@ private:
     // (player-ui-on-squared.md): the pad a Joystick in pad
     // mode, the five keys SwipeKeys, the log a
     // SelectableText (wraps, never cut, hold to copy).
-    struct KeyHook
-    {
-        PlayView *view = nullptr;
-        std::int32_t key = 0;
-    };
     sq::gui::Joystick *pad_ = nullptr;
     sq::gui::Joystick *own_pad_ = nullptr;
     sq::gui::Widget *over_ = nullptr;  ///< hud.over while the pane and window live there
@@ -4681,7 +4631,6 @@ private:
     bool log_tapped_ = false;  ///< opens the log on the next frame (on_log_tap)  ///< its own, hidden while play.json has hud.log  ///< its own, hidden while play.json has hud.pad
     std::array<sq::gui::SwipeKey *, 5> keys_{};
     std::array<sq::gui::SwipeKey *, 5> own_keys_{};  ///< its own, hidden while play.json has them
-    std::array<KeyHook, 5> key_hooks_{};
     sq::gui::SelectableText *log_ = nullptr;
     /// the log's last three lines, before fit_log
     std::vector<std::string> log_rows_;
@@ -5393,7 +5342,6 @@ PlayView::make_controls()
     own_pad_ = pad_;
     for (std::size_t k = 0; k < keys_.size(); ++k)
     {
-        key_hooks_[k] = {this, static_cast<std::int32_t>(k)};
         auto key = std::make_unique<sq::gui::SwipeKey>();
         configure_key(*key, k);
         keys_[k] = &static_cast<sq::gui::SwipeKey &>(
@@ -5417,9 +5365,9 @@ PlayView::configure_pad(sq::gui::Joystick &pad_widget)
     // CDDA's 300 ms first repeat, then a step whenever the
     // model is ready again (on_step), at most every 90 ms.
     pad->set_repeat(pad_repeat_ms / 1000.0, 0.09);
-    pad->set_on_step(&PlayView::on_step, this);
-    pad->set_on_tap(&PlayView::on_pad_tap, this);
-    pad->set_on_long_press(&PlayView::on_pad_hold, this);
+    pad->set_on_step(sq::bind_front<&PlayView::on_step>(this));
+    pad->set_on_tap(sq::bind_front<&PlayView::on_pad_tap>(this));
+    pad->set_on_long_press(sq::bind_front<&PlayView::on_pad_hold>(this));
     static constexpr std::array<std::string_view, 8> arrows{
         "N", "NE", "E", "SE", "S", "SW", "W", "NW"};
     for (std::size_t d = 0; d < arrows.size(); ++d)
@@ -5434,14 +5382,15 @@ PlayView::configure_pad(sq::gui::Joystick &pad_widget)
 void
 PlayView::configure_key(sq::gui::SwipeKey &key, std::size_t k)
 {
-    key.set_on_chosen(&PlayView::on_key, &key_hooks_[k]);
+    key.set_on_chosen(
+        [this, at = static_cast<std::int32_t>(k)](int direction) { on_key(at, direction); });
 }
 
 void
 PlayView::configure_log(sq::gui::SelectableText &log)
 {
     log.set_clipboard(stage_.clipboard());
-    log.set_on_tap(&PlayView::on_log_tap, this);
+    log.set_on_tap(sq::bind_front<&PlayView::on_log_tap>(this));
 }
 
 void
@@ -5512,30 +5461,23 @@ PlayView::make_rest()
     own_log_ = log_;
     auto drawer = std::make_unique<DrawerView>(
         stage_.clipboard(),
-        this,
-        [](void *self) noexcept
+        [this]
         {
-            auto &v = *static_cast<PlayView *>(self);
-            v.drawer_view_->closing();
-            v.drawer_ = Drawer::closed;
-            v.place_controls();
+            drawer_view_->closing();
+            drawer_ = Drawer::closed;
+            place_controls();
         },
-        [](void *self, std::int32_t key, std::int32_t slot) noexcept
+        [this](std::int32_t key, std::int32_t slot)
         {
-            auto &v = *static_cast<PlayView *>(self);
-            v.drawer_ = Drawer::closed;
-            v.place_controls();
-            static_cast<void>(v.stage_.telegraph().do_(
+            drawer_ = Drawer::closed;
+            place_controls();
+            static_cast<void>(stage_.telegraph().do_(
                 keys::key,
                 std::int64_t{key} * 16 + (slot == 0 ? 15 : slot - 1)));
         },
-        [](void *self, std::int32_t tab) noexcept
-        { static_cast<PlayView *>(self)->tab_ = tab; },
-        [](void *self, std::string_view line) noexcept
-        {
-            static_cast<void>(
-                static_cast<PlayView *>(self)->stage_.telegraph().do_(keys::sheet, line));
-        },
+        [this](std::int32_t tab) { tab_ = tab; },
+        [this](std::string_view line)
+        { static_cast<void>(stage_.telegraph().do_(keys::sheet, line)); },
         [this](Painter &p, Rectangle r) { draw_window_map(p, r); });
     // The wielded and armour cards, under the look pane.
     cards_ = &static_cast<HudCards &>(add_actor(std::make_unique<HudCards>(
@@ -5546,18 +5488,10 @@ PlayView::make_rest()
     drawer_view_ = &static_cast<DrawerView &>(add_actor(std::move(drawer)));
     drawer_view_->set_visible(false);
     inspect_ = &static_cast<InspectView &>(add_actor(std::make_unique<InspectView>(
-        this,
-        [](void *self) noexcept
-        {
-            static_cast<void>(
-                static_cast<PlayView *>(self)->stage_.telegraph().do_(keys::cancel));
-        },
+        [this] { static_cast<void>(stage_.telegraph().do_(keys::cancel)); },
         [this](std::string_view kind_id) { return picture_of(kind_id); },
-        [](void *self, std::int64_t code) noexcept
-        {
-            static_cast<void>(
-                static_cast<PlayView *>(self)->stage_.telegraph().do_(keys::inspect_do, code));
-        })));
+        [this](std::int64_t code)
+        { static_cast<void>(stage_.telegraph().do_(keys::inspect_do, code)); })));
     inspect_->set_visible(false);
     attack_ = &static_cast<AttackWindow &>(add_actor(std::make_unique<AttackWindow>(stage_)));
     attack_->set_visible(false);
@@ -5824,41 +5758,40 @@ PlayView::fit_log(Painter &painter, const Skin &skin)
 }
 
 void
-PlayView::on_step(void *self, int direction, bool repeat) noexcept
+PlayView::on_step(int direction, bool repeat) noexcept
 {
-    auto &v = *static_cast<PlayView *>(self);
     if (repeat
-        && (v.view_.sequence == v.step_view_
-            || (v.view_.value.flags
+        && (view_.sequence == step_view_
+            || (view_.value.flags
                 & static_cast<std::uint16_t>(ViewFlag::activity))
                    != 0))
     {
         // Held: a step each time the model is ready again.
         return;
     }
-    v.step_view_ = v.view_.sequence;
-    static_cast<void>(v.stage_.telegraph().do_(
+    step_view_ = view_.sequence;
+    static_cast<void>(stage_.telegraph().do_(
         keys::pad,
         std::int64_t{direction}));
 }
 
 void
-PlayView::on_pad_tap(void *self) noexcept
+PlayView::on_pad_tap() noexcept
 {
     // The centre: wait a turn.
     static_cast<void>(
-        static_cast<PlayView *>(self)->stage_.telegraph().do_(
+        stage_.telegraph().do_(
             keys::pad,
             std::int64_t{-1}));
 }
 
 void
-PlayView::on_pad_hold(void *self) noexcept
+PlayView::on_pad_hold() noexcept
 {
     // Held at the centre: rest until something happens
     // (hud.md, section 4).
     static_cast<void>(
-        static_cast<PlayView *>(self)->stage_.telegraph().do_(
+        stage_.telegraph().do_(
             keys::pad,
             std::int64_t{-2}));
 }
@@ -5879,36 +5812,33 @@ PlayView::quit_from_settings(void * /*context*/) noexcept
 }
 
 void
-PlayView::on_key(void *hook, int direction) noexcept
+PlayView::on_key(std::int32_t key, int direction) noexcept
 {
-    const auto &h = *static_cast<KeyHook *>(hook);
-    PlayView &v = *h.view;
-    if (direction < 0 && h.key == 3)
+    if (direction < 0 && key == 3)
     {
-        v.open_screen("settings");
+        open_screen("settings");
         return;
     }
-    if (direction < 0 && h.key == 4)
+    if (direction < 0 && key == 4)
     {
-        v.open_screen("action_pane");
+        open_screen("action_pane");
         return;
     }
-    static_cast<void>(v.stage_.telegraph().do_(
+    static_cast<void>(stage_.telegraph().do_(
         keys::key,
-        std::int64_t{h.key} * 16
+        std::int64_t{key} * 16
             + (direction < 0 ? 15 : (direction & 7))));
 }
 
 void
 PlayView::on_log_tap(
-    void *self,
     sq::gui::SelectableText & /*text*/,
     std::size_t /*offset*/) noexcept
 {
     // Next frame, not now: a tap on the text is read in its layout, and
     // the drawer opened inside another widget's layout would not be laid
     // out until something else asked.
-    static_cast<PlayView *>(self)->log_tapped_ = true;
+    log_tapped_ = true;
 }
 
 void
@@ -7278,17 +7208,13 @@ export_crash_logs(void *context) noexcept
     sq::FileDialogOptions o;
     o.mode = sq::FileDialogMode::folder;
     o.title = "Export crash logs to";
-    o.chosen = [](void *c, std::string_view path) noexcept
+    o.chosen = [stage](std::string_view path)
     {
-        if (!path.empty() && c != nullptr)
+        if (!path.empty())
         {
-            static_cast<void>(
-                static_cast<sq::Stage *>(c)
-                    ->telegraph()
-                    .do_(keys::export_crash, path));
+            static_cast<void>(stage->telegraph().do_(keys::export_crash, path));
         }
     };
-    o.context = stage;
     static_cast<void>(
         sq::FileDialog::show(*stage, std::move(o)));
 }
@@ -7396,7 +7322,7 @@ namespace
 {
 
 void
-navigate(void * /*context*/) noexcept
+navigate() noexcept
 {
     Pending p = pending();
     pending() = Pending{};

@@ -57,8 +57,9 @@
             android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|density|uiMode">
             <!-- Landscape, either way up (hud.md; Jesse, 2026-12-23: "lock
-                 to landscape"). Portrait while typing needs squared to
-                 change the orientation at run time: a squared to-do. -->
+                 to landscape"). While the keyboard is up the window turns
+                 as the phone is held, so he can type in portrait (entry.cpp,
+                 UiJob::orientation_typing; Jesse, 2026-12-30). -->
 
             <!-- Tells NativeActivity which library to dlopen. Must match the
                  SQ_PROJECT name the build produces. -->

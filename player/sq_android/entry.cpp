@@ -564,6 +564,10 @@ enum class UiJob : std::uint8_t {
     background = 4,
     /// The drawer tags the App keeps clear of the system gestures (gesture_exclusion).
     gesture_exclusion = 5,
+    /// The keyboard up: the window turns as the phone is held (portrait to type).
+    orientation_typing = 6,
+    /// The keyboard down: landscape again, either way up (the manifest's).
+    orientation_play = 7,
 };
 
 /// One activity's way to its UI thread.
@@ -683,6 +687,21 @@ void move_task_to_back(JNIEnv* env, jobject activity) {
     if (env->ExceptionCheck() != JNI_FALSE) env->ExceptionClear();
 }
 
+/// Activity.setRequestedOrientation: on the UI thread.
+void set_orientation(JNIEnv* env, jobject activity, int way) {
+    if (env == nullptr || activity == nullptr) return;
+    jclass type = env->GetObjectClass(activity);
+    jmethodID set = type != nullptr ? env->GetMethodID(type, "setRequestedOrientation", "(I)V") : nullptr;
+    if (set != nullptr) env->CallVoidMethod(activity, set, static_cast<jint>(way));
+    if (type != nullptr) env->DeleteLocalRef(type);
+    if (env->ExceptionCheck() != JNI_FALSE) env->ExceptionClear();
+}
+
+/// ActivityInfo's: the window as the phone is held, unless rotation is
+/// locked (FULL_USER), and landscape either way up (SENSOR_LANDSCAPE).
+constexpr int kOrientationTyping = 13;
+constexpr int kOrientationPlay = 6;
+
 /// The looper's callback, on the UI thread: run each job waiting in the pipe.
 int on_ui_jobs(int fd, int events, void* data) {
     auto& thread = *static_cast<UiThread*>(data);
@@ -705,6 +724,12 @@ int on_ui_jobs(int fd, int events, void* data) {
                     break;
                 case UiJob::gesture_exclusion:
                     set_gesture_exclusion(activity->env, activity->clazz, activity->sdkVersion);
+                    break;
+                case UiJob::orientation_typing:
+                    set_orientation(activity->env, activity->clazz, kOrientationTyping);
+                    break;
+                case UiJob::orientation_play:
+                    set_orientation(activity->env, activity->clazz, kOrientationPlay);
                     break;
             }
         }
@@ -1996,6 +2021,13 @@ struct Platform {
         if (keyboard != keyboard_up) {
             keyboard_up = keyboard;
             fast_measure_frames = std::max(fast_measure_frames, 24);
+            // Landscape to play, but while the keyboard is up (a text field,
+            // the console) the window may turn upright with the phone: Jesse
+            // types in portrait ("its easier", Dec 30; hud.md: "lock to
+            // landscape but maybe when typing text input provide the option
+            // of portrait"). Down again, landscape again. In the play window too.
+            static_cast<void>(post_ui_job(
+                native_activity, keyboard ? UiJob::orientation_typing : UiJob::orientation_play));
         }
         constexpr auto measure_interval = std::chrono::milliseconds(500);
         if (fast_measure_frames > 0) {

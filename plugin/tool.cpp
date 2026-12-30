@@ -711,6 +711,29 @@ handle(const JsonValue &request)
                                      : c.workspace / "build" / "plugin";
     }
     c.settings = context != nullptr ? context->find("settings") : nullptr;
+    if ((command == "run" || command == "run.here")
+        && !c.workspace.empty())
+    {
+        // This program older than the plugin's sources in
+        // the workspace: it may answer as an older plugin
+        // did, as it once said "no campaign" from the
+        // player (Jesse, Dec 29). Said, with the step.
+        std::error_code ec;
+        const auto self = std::filesystem::last_write_time(
+            "/proc/self/exe",
+            ec);
+        if (!ec
+            && newest_under(c.workspace / "plugin") > self)
+        {
+            return fail(
+                "stale",
+                "sqgame's program is older than this "
+                "workspace's plugin/ sources: in "
+                "sqIDE's terminal, cd "
+                    + c.workspace.string()
+                    + " && sqmake install-tool updates it");
+        }
+    }
     if (command == "run")
     {
         return run(c, args, false);

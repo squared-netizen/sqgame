@@ -244,6 +244,13 @@ main()
     }
     CHECK(app.telegraph().value(keys::playing).value_or(false));
     // The three powers are on: typed again, each goes off.
+    // An answer too large for the link says so, never
+    // nothing
+    // (`commands` sent to the model: Jesse, Dec 30).
+    CHECK(
+        console_answer(platform, app, "commands")
+            .find("bytes, more than")
+        != std::string::npos);
     CHECK(console_answer(platform, app, "god").starts_with("god mode off"));
     CHECK(console_answer(platform, app, "walk_through").starts_with("walls stop you again"));
     // Run here's cell: the player character stands on the

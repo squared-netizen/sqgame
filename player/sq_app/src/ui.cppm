@@ -7925,6 +7925,34 @@ forward(
     }
 }
 
+/// `commands`, answered on the console's own thread from
+/// the registry: each line of the JSON a console line,
+/// which sqIDE joins back up (editor-link.md section 4).
+void
+list_commands(
+    sq::console::Console &c,
+    const sq::console::Args & /*args*/,
+    void * /*context*/)
+{
+    static const std::string text
+        = debug_commands().declares();
+    std::size_t at = 0;
+    while (at < text.size())
+    {
+        const std::size_t end = text.find('\n', at);
+        const std::size_t stop
+            = end == std::string::npos ? text.size() : end;
+        if (stop > at)
+        {
+            c.print(
+                std::string_view(text).substr(
+                    at,
+                    stop - at));
+        }
+        at = stop + 1;
+    }
+}
+
 } // namespace
 
 std::string
@@ -7956,10 +7984,17 @@ connect_console(sq::console::Console &console)
     }
     for (std::size_t i = 0; i < names.size(); ++i)
     {
+        // `commands`: the list is the registry's, here as
+        // well as in the model, so it is printed here. Sent
+        // to the model, its answer (some 20 KB) was too
+        // large for the telegraph's state and came back
+        // empty (Jesse, Dec 30: sqIDE asked on connect and
+        // heard nothing).
         static_cast<void>(console.add(
             names[i].c_str(),
             helps[i].c_str(),
-            forward));
+            names[i] == "commands" ? list_commands
+                                   : forward));
     }
 }
 

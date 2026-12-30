@@ -1155,6 +1155,21 @@ main()
             }
             return total;
         };
+        // The game's thread can answer some frames later. Settled:
+        // a command sent now is answered, so every step before it
+        // was, and then 20 quiet frames.
+        const auto settle = [&]
+        {
+            const auto seq = app.telegraph().value(keys::console_seq).value_or(0);
+            static_cast<void>(app.telegraph().do_(keys::command, std::string_view("stats")));
+            CHECK(pump(platform, app, [&] { return app.telegraph().value(keys::console_seq).value_or(0) > seq; },
+                       10000));
+            for (int quiet = 0, i = 0; quiet < 20 && i < 1000; ++i)
+            {
+                quiet = count([&] { platform.frame(app); }, 1) == 0 ? quiet + 1 : 0;
+                std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            }
+        };
         for (int i = 0; i < 30; ++i)
         {
             platform.frame(app);
@@ -1164,6 +1179,7 @@ main()
             static_cast<void>(app.telegraph().do_(keys::pad, std::int64_t{-1}));
             platform.frame(app);
         }, 60);
+        settle();  // the last turns' views: counted as theirs, not the walk's
         // Walking east and west, a step each ten frames, the
         // beings sliding between (Jesse's phone log, 2026-12-25:
         // a turn's view was read into new memory, about 20 KB,
@@ -1181,22 +1197,9 @@ main()
                     static_cast<unsigned long long>(walking));
         // Drawn whole each frame, as while the in-app console is
         // open (Jesse's log, 2026-12-26): nothing either.
-        // The walk's last step settles first (the game's thread
-        // can answer some frames later): its view is a turn's
-        // cost, counted above. Settled: a command sent after the
-        // walk is answered, so every step before it was, and
-        // then 20 quiet frames.
-        {
-            const auto seq = app.telegraph().value(keys::console_seq).value_or(0);
-            static_cast<void>(app.telegraph().do_(keys::command, std::string_view("stats")));
-            CHECK(pump(platform, app, [&] { return app.telegraph().value(keys::console_seq).value_or(0) > seq; },
-                       10000));
-            for (int quiet = 0, i = 0; quiet < 20 && i < 1000; ++i)
-            {
-                quiet = count([&] { platform.frame(app); }, 1) == 0 ? quiet + 1 : 0;
-                std::this_thread::sleep_for(std::chrono::milliseconds(2));
-            }
-        }
+        // The walk's last step settles first: its view is a
+        // turn's cost, counted above.
+        settle();
         const auto whole = count([&] { app.redraw_all(); platform.frame(app); }, 120);
         CHECK(whole == 0);
         CHECK(idle == 0);
@@ -1297,6 +1300,25 @@ main()
                     inspected, away);
         CHECK(seen_play().view.turn > start_turn);
         CHECK(inspected > 0);
+        // The last touches may open a screen (a key's swipe,
+        // the Console) once the game's thread has them: a
+        // command sent now is answered after them. Once left
+        // covering play, the fight below waited 500 ms a turn
+        // on a map that was not shown.
+        {
+            const auto seq = app.telegraph().value(keys::console_seq).value_or(0);
+            static_cast<void>(app.telegraph().do_(keys::command, std::string_view("stats")));
+            CHECK(pump(platform, app, [&] { return app.telegraph().value(keys::console_seq).value_or(0) > seq; },
+                       20000));
+        }
+        for (int i = 0; i < 10 && !seen_play().shown; ++i)
+        {
+            sq::app::Event back;
+            back.type = sq::app::Event::Type::BackRequested;
+            app.handle_event(back);
+            pump(platform, app, [] { return seen_play().shown; }, 500);
+        }
+        CHECK(seen_play().shown);
         // A long fight's log, past the 40 lines the info
         // carries: the top left still shows its newest line.
         {
@@ -1340,12 +1362,16 @@ main()
                 platform.frame(app);
             }
         }
-        for (int i = 0; i < 3000 && seen_play().death_text.empty(); ++i)
+        int stood = 0;  // turns that did not pass
+        for (int i = 0; i < 3000 && stood < 20 && seen_play().death_text.empty(); ++i)
         {
             const auto turn = seen_play().view.turn;
             static_cast<void>(app.telegraph().do_(keys::pad, std::int64_t{-1}));
-            pump(platform, app, [&] { return seen_play().view.turn > turn || !seen_play().death_text.empty(); }, 500);
+            stood += pump(platform, app, [&] { return seen_play().view.turn > turn || !seen_play().death_text.empty(); }, 500)
+                         ? 0
+                         : 1;
         }
+        CHECK(stood < 20);
         const std::string record = seen_play().death_text;
         std::printf("player_test: the death pane reads:\n%s", record.c_str());
         CHECK(record.starts_with("You died on day "));

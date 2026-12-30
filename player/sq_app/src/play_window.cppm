@@ -6,7 +6,7 @@
 // loads it in the play window's process through squared's
 // sq.plugin and asks for its Play, whose on_create runs the
 // activity Android made, as the player app's own entry does.
-// The platform layer (sq_android/entry.cpp) sets that entry
+// sq_android/play.cpp sets that entry
 // here, so this module names no Android type.
 
 export module sqgame.player.play_window;
@@ -17,7 +17,7 @@ import sq.plugin;
 export namespace sqgame::player::play_window
 {
 
-/// The activity's entry in test play (entry.cpp's): the
+/// The activity's entry in test play (play.cpp's): the
 /// activity, its saved state and that state's size.
 using Entry = void (*)(void *activity, const void *saved, std::size_t size) noexcept;
 

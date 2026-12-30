@@ -47,6 +47,10 @@ app = {
   -- later on Android 15, and the bar rises with each Android (squared's
   -- docs/developer/android.md). The template's default is 28.
   target_sdk = 35,
+  -- Landscape to play; while the keyboard is up the window turns as the
+  -- phone is held (Jesse, 2026-12-30: "I type in portrait, because its
+  -- easier").
+  turn_to_type = true,
   console = true,
   -- The release build is -O3 (player-app.md, section 1); the template's
   -- -O2 comes first, so this one wins. The debug build keeps -O2 and adds
@@ -132,7 +136,7 @@ local lib = "build/libsqgame.so"
 action{name = "check-release", group = "test", desc = "look for debug code in the release library", cmd = {"sh", "-c",
   "nm=$(command -v llvm-nm || echo nm); " ..
   "if [ ! -f " .. lib .. " ]; then echo 'build the release first: sqmake'; exit 1; fi; " ..
-  "found=$($nm -C " .. lib .. " | grep -E 'debug_commands|sqgame::Registry|connect_console|sqgame_console' | head -5); " ..
+  "found=$($nm -C " .. lib .. " | grep -E 'debug_commands|sqgame::Registry|connect_console|squared_console' | head -5); " ..
   "if [ -n \"$found\" ]; then echo 'the release library carries debug code:'; echo \"$found\"; exit 1; fi; " ..
   "echo 'the release library carries no debug command'"}}
 

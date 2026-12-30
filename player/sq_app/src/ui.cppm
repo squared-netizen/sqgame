@@ -7903,7 +7903,7 @@ namespace
 
 void
 forward(
-    sq::console::Console & /*c*/,
+    sq::console::Console &c,
     const sq::console::Args &args,
     void * /*context*/)
 {
@@ -7922,6 +7922,17 @@ forward(
         static_cast<void>(k.stage->telegraph().do_(
             keys::command,
             std::string_view(line)));
+    }
+    else
+    {
+        // Typed (or sent by sqIDE's link) before the game's
+        // window and model are up: said, never silently
+        // dropped (Jesse's log, Dec 30: `time` before
+        // "window created" had no answer).
+        c.print(
+            "the game is not up yet: type it again in a "
+            "moment",
+            sq::console::Level::warning);
     }
 }
 

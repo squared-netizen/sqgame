@@ -88,7 +88,7 @@ end
 local s = include("sq/build/app.lua").read{
   template = "template.android.cpp", squared = true, uses = libraries,
   extra = {"min_sdk", "target_sdk", "background", "debuggable", "console", "dev_log", "tool_api", "libraries", "shared",
-           "key", "package", "device", "sqgui_gen", "sqgen", "sqconsole", "assets", "native", "play",
+           "key", "package", "device", "sqgui_gen", "sqgen", "sqconsole", "assets", "native", "play", "turn_to_type",
            "setting_keys"},
 }
 local a = s.app

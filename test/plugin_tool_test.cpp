@@ -193,6 +193,21 @@ main()
     const Object context{{"workspace", JsonValue(ws.string())},
                          {"data", JsonValue(data.string())},
                          {"settings", JsonValue(Object{{"power_god", JsonValue(true)}})}};
+    // The player's window held landscape: the play window
+    // too.
+    std::filesystem::create_directories(
+        ws / "player" / "sq_android");
+    {
+        std::ofstream(
+            ws / "player" / "sq_android"
+            / "AndroidManifest.xml")
+            << "<activity "
+               "android:name=\"dev.squared."
+               "SquaredActivity\"\n"
+               "    "
+               "android:screenOrientation="
+               "\"sensorLandscape\" />\n";
+    }
     const JsonValue ran = tool::handle(request("run", {}, context));
     CHECK(is_ok(ran));
     if (is_ok(ran))
@@ -201,6 +216,8 @@ main()
         CHECK(str(result.find("kind")) == "play" && str(result.find("action")) == "start");
         const JsonValue &start = *result.find("start");
         CHECK(str(start.find("start")) == "campaign");
+        CHECK(
+            str(start.find("orientation")) == "landscape");
         CHECK(str(start.find("library")) == (ws / "player/build/debug/libsqgame-play.so").string());
         CHECK(str(start.find("assets")) == (ws / "player/build/debug-assets").string());
         CHECK(start.find("build") == nullptr);

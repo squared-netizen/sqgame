@@ -95,6 +95,42 @@ flag_at(const JsonValue *v, std::string_view key, bool fallback)
     return fallback;
 }
 
+/// The way up the player's own window is held, as its
+/// Android manifest says (android:screenOrientation):
+/// "landscape", "portrait", or empty for any. The play
+/// window holds the same (test-play.md section 3), so test
+/// play looks as the player does: it came up upright
+/// (Jesse, Dec 30).
+std::string
+orientation_of(const std::filesystem::path &manifest)
+{
+    std::ifstream in(manifest, std::ios::binary);
+    const std::string xml(
+        (std::istreambuf_iterator<char>(in)),
+        std::istreambuf_iterator<char>());
+    constexpr std::string_view key
+        = "android:screenOrientation=\"";
+    const std::size_t at = xml.find(key);
+    if (at == std::string::npos)
+    {
+        return {};
+    }
+    const std::size_t from = at + key.size();
+    const std::string value
+        = xml.substr(from, xml.find('"', from) - from);
+    if (value.find("andscape") != std::string::npos)
+    {
+        return "landscape"; // landscape, sensorLandscape,
+                            // userLandscape,
+                            // reverseLandscape
+    }
+    if (value.find("ortrait") != std::string::npos)
+    {
+        return "portrait";
+    }
+    return {};
+}
+
 /// The newest write under `dir` (its files, recursively),
 /// or none.
 std::filesystem::file_time_type
@@ -435,6 +471,13 @@ run(const Context &c, const JsonValue *args, bool here)
         }
     }
     start.emplace("library", text(library->path));
+    if (const std::string way = orientation_of(
+            c.workspace / "player" / "sq_android"
+            / "AndroidManifest.xml");
+        !way.empty())
+    {
+        start.emplace("orientation", text(way));
+    }
     if (!library->assets.empty())
     {
         start.emplace("assets", text(library->assets));

@@ -196,7 +196,12 @@ add(glob("sq_android/*.cpp"))
 -- of its own in sq_android/ keeps it: the expert's way, and an older one's.
 local platform_flags = {}
 if #glob("sq_android/entry.cpp") == 0 then
-  add(glob(sq .. "/android/app/*.cpp"))
+  local layer = glob(sq .. "/android/app/*.cpp")
+  if #layer == 0 then
+    error("this squared (" .. sq .. ") is older than 1.76.0 and has no Android platform layer: " ..
+          "pkg upgrade squared, or keep an entry.cpp in sq_android/", 0)
+  end
+  add(layer)
   platform_flags = {"-DSQUARED_APP_NAME=\"" .. name .. "\"",
                     a.tool_api and "-DSQUARED_TOOL_API=\"" .. a.tool_api .. "\"" or {}}
 end

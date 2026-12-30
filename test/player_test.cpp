@@ -765,6 +765,27 @@ main()
             pump(platform, app, [&] { return console_text().find("> help") != std::string::npos; });
             CHECK(console_text().find("> help") != std::string::npos);
         }
+        // `commands` (sqIDE asks it on connect,
+        // editor-link.md section 4) answers here, the whole
+        // list: it once went to the model, whose answer was
+        // too large to come back, and printed nothing
+        // (Jesse, Dec 30).
+        {
+            console.run("commands");
+            std::string all;
+            for (const sq::console::Line line :
+                 console.lines())
+            {
+                all += line.text;
+                all += '\n';
+            }
+            CHECK(
+                all.find("{\"command\": [")
+                != std::string::npos);
+            CHECK(
+                all.find("\"console\": \"time\"")
+                != std::string::npos);
+        }
         // Scrolling (Jesse, 2026-12-24: "I cant scroll on the
         // console"): 200 more lines push "console up" off the
         // top; a finger dragged down the lines brings older

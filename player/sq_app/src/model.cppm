@@ -2415,8 +2415,18 @@ GameModel::on_command(Telegraph &t, std::string_view line)
         out = ok ? "ok\n" : "failed\n";
     }
     ++console_seq_;
-    static_cast<void>(
-        t.state(keys::console, std::string_view(out)));
+    if (t.state(keys::console, std::string_view(out))
+        == sq::messaging::SendResult::too_large)
+    {
+        // Never an empty answer: what came of it, in a
+        // line.
+        const std::string said = std::format(
+            "the answer was {} bytes, more than the "
+            "console's link to the game takes\n",
+            out.size());
+        static_cast<void>(
+            t.state(keys::console, std::string_view(said)));
+    }
     static_cast<void>(
         t.state(keys::console_seq, console_seq_));
     run_until_waiting();

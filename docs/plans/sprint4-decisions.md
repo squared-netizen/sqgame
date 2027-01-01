@@ -232,6 +232,9 @@ be changed in play.
     the HUD's own panels are dark greys that match it. Settings > Look
     still offers the others. The app adds squared's Settings screen
     itself, as squared's Settings registers only its view (PR 191).
+    (2027-01-01: squared's `start_settings` makes all of it, the same cards
+    as every squared app's after the Game card; the game still starts in
+    Bunker, decision 60. squared's docs/plans/shared-settings.md.)
 49. **No CDDA art in the repo** (Jesse, 2026-12-23: "Just sqgame, do
     both"): `dev/tilesets/`, `dev/tiles/`, `tools/compose.lua`,
     `tools/tilesets.lua` and `tools/cdda_tileset.lua` are removed going

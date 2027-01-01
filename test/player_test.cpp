@@ -25,6 +25,7 @@ import sq.files;
 import sq.graphics;
 import sq.gui;
 import sq.messaging;
+import sq.settings;
 import sq.stage;
 import sqgame;
 import sqgame.player.library;
@@ -355,6 +356,12 @@ main()
     pump(platform, app, [&] { return app.stage.top_name() == "settings"; });
     CHECK(app.stage.top_name() == "settings");
     CHECK(!reported("no layout or added screen"));
+    // The game adds its card; the others are squared's, as in every app.
+    {
+        const sq::Settings *settings = sq::Settings::current();
+        CHECK(settings != nullptr && settings->sections().size() == 1
+              && settings->sections()[0].id == "game");
+    }
     {
         sq::app::Event back;
         back.type = sq::app::Event::Type::BackRequested;

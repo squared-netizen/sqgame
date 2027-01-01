@@ -302,11 +302,9 @@ using Clock = std::chrono::steady_clock;
 
 // --- what the app keeps on the UI thread ----------------
 
-/// The app's preferences and settings, made at install.
+/// What the UI keeps for the process.
 struct Kept
 {
-    std::optional<sq::preferences::Preferences> preferences;
-    std::unique_ptr<sq::Settings> settings;
     sq::Stage *stage = nullptr;
 #if defined(SQGAME_CONSOLE)
     sq::console::Console *console = nullptr;
@@ -334,9 +332,7 @@ kept()
 bool
 left_handed()
 {
-    Kept &k = kept();
-    return settings::left_handed.get_bool(
-        k.preferences ? &*k.preferences : nullptr);
+    return settings::left_handed.get_bool(sq::preferences::current());
 }
 
 /// CDDA's colour names (the test universe's), as colours.
@@ -5171,9 +5167,9 @@ make_watch_title(sq::Stage &stage)
     // Settings opened from the title has no Quit to title (the play
     // screen's widgets are gone while Settings shows, so the title clears
     // it, not the play view). Here, as the title (title.json) is built.
-    if (kept().settings)
+    if (sq::Settings *settings = sq::Settings::current())
     {
-        kept().settings->set_actions({});
+        settings->set_actions({});
     }
     return std::make_unique<Watcher>(stage, true);
 }
@@ -5800,9 +5796,9 @@ void
 PlayView::quit_from_settings(void * /*context*/) noexcept
 {
     Kept &k = kept();
-    if (k.settings)
+    if (sq::Settings *settings = sq::Settings::current())
     {
-        k.settings->set_actions({});
+        settings->set_actions({});
     }
     if (k.stage != nullptr)
     {
@@ -6026,9 +6022,7 @@ PlayView::act(double delta)
                 }
                 const bool animate
                     = settings::animations.get_choice(
-                          kept().preferences
-                              ? &*kept().preferences
-                              : nullptr)
+                          sq::preferences::current())
                       != "off";
                 slides_.clear();
                 if (next_view_.turn != view_.value.turn)
@@ -6271,7 +6265,7 @@ PlayView::open_screen(std::string_view s)
     }
     else if (s == "settings")
     {
-        if (kept().settings)
+        if (sq::Settings *settings = sq::Settings::current())
         {
             // From play: Quit to title first, under Back (Jesse's
             // play, 2026-12-24: "There need to be a quit to title
@@ -6280,7 +6274,7 @@ PlayView::open_screen(std::string_view s)
                 "Quit to title",
                 &PlayView::quit_from_settings,
                 nullptr)};
-            kept().settings->set_actions(in_play);
+            settings->set_actions(in_play);
             static_cast<void>(stage_.push<sq::SettingsScreen>());
         }
     }
@@ -7731,64 +7725,29 @@ install(sq::App &app)
         stage.custom("import_button", make_import));
     static_cast<void>(
         stage.custom("continue_button", make_continue));
-    // Settings: squared's sections and the game's.
-    if (!k.preferences && stage.files() != nullptr)
-    {
-        if (auto opened
-            = sq::preferences::Preferences::open(
-                *stage.files(),
-                "dev.squared.sqgame");
-            opened.has_value())
-        {
-            k.preferences.emplace(std::move(*opened));
-        }
-    }
-    // A later launch in the same process (Android ended the last one and
-    // kept the process): the preferences read through this launch's files,
-    // not the last one's, which went with it (sqIDE crashed so, Dec 25).
-    if (k.preferences && k.settings && stage.files() != nullptr)
-    {
-        k.preferences->use_files(*stage.files());
-    }
-    // Made again at each launch: Android can start the app
-    // again in the same process, where this library's statics
-    // live on but the Stage is new, and only a Settings made
-    // with it registers its view there (Jesse's log, 2026-12-26:
-    // "settings: no custom type of that name").
-    if (k.preferences)
-    {
-        k.settings.reset();
-        static const std::array game_entries{
-            settings::left_handed,
-            settings::animations,
-            sq::SettingEntry::action(
-                "Export crash logs...",
-                export_crash_logs,
-                &stage),
-        };
-        k.settings = std::make_unique<sq::Settings>(
-            stage,
-            *k.preferences);
-        static_cast<void>(
-            k.settings->add({.title = "Game",
-                             .entries = game_entries,
-                             .plugin = {},
-                             .id = "game",
-                             .icon = {}}));
-        // The game's own settings first (Jesse's play,
-        // 2026-12-24: "when one goes to settings in the game it
-        // should go first to the apps settings").
-        k.settings->set_app_first(true);
-        // Bunker until the player picks another look in
-        // Settings (decision 60): squared's look made from
-        // the HUD's own colours, which Jesse liked.
-        static_cast<void>(
-            k.settings->set_default_look("look.bunker"));
-        k.settings->apply();
-        // The screen itself is the app's to add (squared's
-        // Settings registers only its view): `push settings`.
-        static_cast<void>(stage.add<sq::SettingsScreen>());
-    }
+    // Settings: the game's card, then squared's, the same as every squared
+    // app's (squared's docs/plans/shared-settings.md). Started again at each
+    // launch, which Android can make in the same process with a new Stage.
+    // Bunker until the player picks another look (decision 60): squared's
+    // look made from the HUD's own colours, which Jesse liked.
+    static const std::array game_entries{
+        settings::left_handed,
+        settings::animations,
+        sq::SettingEntry::action(
+            "Export crash logs...",
+            export_crash_logs,
+            &stage),
+    };
+    static const std::array game_sections{sq::SettingSection{
+        .title = "Game",
+        .entries = game_entries,
+        .plugin = {},
+        .id = "game",
+        .icon = {}}};
+    static_cast<void>(sq::start_settings(
+        stage,
+        "dev.squared.sqgame",
+        {.sections = game_sections, .game_look = "look.bunker"}));
 #if defined(ANDROID) && !defined(SQUARED_CONSOLE)
     // The release build keeps a crash log too
     // (player-app.md, section 1); the debug build's Console
